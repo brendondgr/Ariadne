@@ -473,18 +473,24 @@ def judge(sname: str, row: dict[str, Any], g: dict[str, Any], known: set[str],
         out["exact"] = not answered
         return out
     if exact:
-        out["label"] = "exact"
+        out["label"] = "ok"
         return out
     found = bool(anchors & (ids | form_anchors)) if anchors else bool(ids)
     rels = _query_relations(row, known)
     want = {_norm_rel(r) for r in g["relations"]}
+    ref_rels = g.get("reference_relations")
     if not found:
         if ids:
             out["label"] = "L2"
         else:
             out["label"] = "L6" if row["tier"] in NO_NAME_TIERS else "L1"
         return out
-    if not want:
+    if not want and ref_rels is not None:
+        # Amendment 1: no relation slot in the gold. The relations the gold question's
+        # own reference queries named stand in for it.
+        ref = set(ref_rels)
+        out["label"] = "L5" if rels == ref else ("L3" if ref and not rels else "L4")
+    elif not want:
         out["label"] = "L5"
     elif not rels:
         out["label"] = "L3"
@@ -516,6 +522,10 @@ def cmd_label(args: argparse.Namespace) -> int:
         for sname in ("variants", "dev", "card"):
             path = out / sname / f"scored_{cfg}.json"
             rows = json.loads(path.read_text())
+            ref_by_case = {}
+            if sname == "variants":
+                ref_by_case = {r["case_id"]: sorted(_query_relations(r, known))
+                               for r in json.loads((out / sname / "reference.json").read_text())}
             by_tier: dict[str, Counter] = defaultdict(Counter)
             lat: dict[str, list[float]] = defaultdict(list)
             errors = 0
@@ -523,7 +533,9 @@ def cmd_label(args: argparse.Namespace) -> int:
                 if "error" in row:
                     errors += 1
                     continue
-                g = sets[sname]["gold"][_key(row)]
+                g = dict(sets[sname]["gold"][_key(row)])
+                if sname == "variants" and not g["relations"]:
+                    g["reference_relations"] = ref_by_case.get(row["case_id"], [])
                 j = judge(sname, row, g, known, authored)
                 tiers = [row["tier"]]
                 if sname == "dev" and row["case_id"] in lost77:
@@ -558,7 +570,7 @@ def cmd_label(args: argparse.Namespace) -> int:
             metrics["configs"][cfg][sname] = {"tiers": cell, "errors": errors, "rows": len(rows)}
     (out / "labelled.jsonl").write_text("".join(json.dumps(r, sort_keys=True) + "\n" for r in labelled))
     # The hand-read sample: 40 non-exact, non-refusal questions, fixed seed.
-    pool = [r for r in labelled if r["label"] not in ("exact", "L7")]
+    pool = [r for r in labelled if r["label"] not in ("ok", "L7")]
     random.Random(SEED).shuffle(pool)
     (out / "handread_sample.json").write_text(json.dumps(pool[:40], indent=1, sort_keys=True) + "\n")
     comp = out / "components.json"

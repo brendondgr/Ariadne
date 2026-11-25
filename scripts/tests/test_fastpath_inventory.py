@@ -38,7 +38,7 @@ KNOWN = {"MITIGATES", "USES"}
 @pytest.mark.parametrize(
     ("row", "gold", "label"),
     [
-        ({"tier": "x", "entity_ids": ["T1047", "M1026", "M1040"], "queries": ["()-[:MITIGATES]->()"]}, _gold(), "exact"),
+        ({"tier": "x", "entity_ids": ["T1047", "M1026", "M1040"], "queries": ["()-[:MITIGATES]->()"]}, _gold(), "ok"),
         ({"tier": "x", "entity_ids": [], "queries": []}, _gold(), "L1"),
         ({"tier": "T4", "entity_ids": [], "queries": []}, _gold(), "L6"),
         ({"tier": "x", "entity_ids": ["T9999"], "queries": []}, _gold(), "L2"),

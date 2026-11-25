@@ -4,72 +4,79 @@
 # a gap.
 id: EXP-2026-11-023
 slug: era2-fastpath-baseline
-title: <one line, the question this answers>
-status: planned            # planned | running | complete | failed | superseded
+title: "Era 2 Step 10 Phase A: what the rules-only path answers today, and which stage loses the rest (baseline R, the unmeasured no-model shipped configuration F0, and the look-ups on their own)"
+status: complete            # planned | running | complete | failed | superseded
 date_started: 2026-11-25
-date_completed: null       # null until status is complete/failed
-authors: []
+date_completed: 2026-11-25       # null until status is complete/failed
+authors: ["brendondgr", "Claude Opus 5.5"]
 
 purpose: >
-  One paragraph. What question does this answer, and which paper claim
-  does it support or refute?
+  Step 10 builds grounding, link search by meaning and a rules-only router. Before building, this fixes the baseline the fast path starts from (the rules-only pipeline in two configurations, no model called) and labels each question it does not answer exactly by the stage that lost it, so each later phase has a ceiling. Engineering baseline; no paper claim.
 
 hypothesis: >
-  Stated before the run. If exploratory, write "exploratory — no prior hypothesis".
+  H1 R reproduces EXP-2026-11-018. H2 F0 equals R on T1/T2. H3 F0 T3 in (0.1782, 0.3762]. H4 F0 T4/T5 exact 0, abstains >= 0.80. H5 >= 0.80 of T1/T2 losses are link losses. H6 >= half of F0 T3 losses have the entity found. H7 name index recall@10 >= 0.65 (T4), >= 0.85 (T5); Step 6 no-name items recall@8 in 0.65-0.80. H8 find_schema recall@3 >= 0.70 on T1/T2. H9 ranked found precision < 0.80.
 
 # --- Reproducibility block (all fields mandatory) ---
 code:
-  commit: fc4deb6e97eae96728fa4a554c24cb5565439551          # 40-char sha, or "unknown" for a back-filled experiment
+  commit: 765e3ea73e7206efcec60c730f7d90e4d141095f          # 40-char sha, or "unknown" for a back-filled experiment
   branch: main
-  entrypoint: "<exact command>"
+  entrypoint: "PROTOCOL.md Procedure (variant_harness capture/compare with --rewrite off|fast0; era2_fastpath_inventory.py build|components|label)"
   dirty: true             # uncommitted changes at run time? if true, explain in ISSUES.md
 config:
   path: null               # repo-relative path, or null if the run takes no config file
   hash: null               # sha256:... of that file
 data:
-  name: <dataset>
-  version: <version>
-  split: <split>
-  n_examples: 0
+  name: "reworded bank (699), dev (284), Step 6 Sonnet tuning banks (433)"
+  version: "variants-2026-08-29; bank-dev.json; card-sonnet-2026-11-16 tuning banks"
+  split: "dev and tuning only; sealed held-out banks unread"
+  n_examples: 1416
   dvc_path: null           # this repository does not use DVC; leave null
   hash: null               # md5:... or sha256:... of the dataset artifact
-seeds: []                  # [] means seeds were not recorded — say so in ISSUES.md
+seeds: [20261125]                  # [] means seeds were not recorded — say so in ISSUES.md
 n_runs: 1                  # SYSTEM runs over the question set — grading passes are not runs
 environment:
   python: "3.13"
   lockfile: env/requirements.lock
   container: null
 compute:
-  hardware: "<cpu/gpu, ram>"
-  wall_clock_hours: 0.0
+  hardware: "32-core x86_64 host, 121 GB RAM; no model"
+  wall_clock_hours: 0.15
   estimated_cost_usd: 0.0
-
-# --- LLM / agentic block (delete entirely if no model was in the loop) ---
-llm:
-  model: "<provider>/<model>@<version-or-date>"
-  temperature: 0.0
-  top_p: 1.0
-  max_tokens: 2048
-  prompt_files: []
-  prompt_hash: null
-  tool_schema_hash: null
-  total_input_tokens: null
-  total_output_tokens: null
-  nondeterminism_note: >
-    Provider-side nondeterminism remains even at temperature 0; results
-    are reported as mean ± std over n_runs.
 
 # --- Results block ---
 metrics:
-  primary: <metric name>
-  values: {}               # {metric: {mean: 0.0, std: 0.0, n: 1}} — must be non-empty when status: complete
+  primary: records_exact_T3_F0
+  values:
+    confidently_wrong_T0_T5_F0: {mean: 46, std: 0.0, n: 104}
+    confidently_wrong_T0_T5_R: {mean: 51, std: 0.0, n: 104}
+    dev_confidently_wrong_F0: {mean: 0, std: 0.0, n: 284}
+    dev_confidently_wrong_R: {mean: 4, std: 0.0, n: 284}
+    dev_exact_F0: {mean: 0.2324, std: 0.0, n: 284}
+    dev_exact_R: {mean: 0.2289, std: 0.0, n: 284}
+    find_schema_recall3_T1: {mean: 0.641, std: 0.0, n: 39}
+    find_schema_recall3_T2: {mean: 0.2564, std: 0.0, n: 39}
+    handread_agreement: {mean: 36, std: 0.0, n: 40}
+    lookup_exact_inside_phrase_wrong: {mean: 17, std: 0.0, n: 17}
+    lookup_ranked_found_precision: {mean: 0.8846, std: 0.0, n: 52}
+    name_index_recall10_T4: {mean: 0.7212, std: 0.0, n: 1}
+    name_index_recall10_T5: {mean: 0.8942, std: 0.0, n: 1}
+    records_exact_T1_F0: {mean: 0.3917, std: 0.0, n: 120}
+    records_exact_T1_R: {mean: 0.3917, std: 0.0, n: 120}
+    records_exact_T2_F0: {mean: 0.3667, std: 0.0, n: 120}
+    records_exact_T2_R: {mean: 0.3667, std: 0.0, n: 120}
+    records_exact_T3_F0: {mean: 0.3465, std: 0.0, n: 101}
+    records_exact_T3_R: {mean: 0.1782, std: 0.0, n: 101}
+    records_exact_T4_F0: {mean: 0.0, std: 0.0, n: 104}
+    records_exact_T4_R: {mean: 0.0, std: 0.0, n: 104}
+    records_exact_T5_F0: {mean: 0.0, std: 0.0, n: 104}
+    records_exact_T5_R: {mean: 0.0, std: 0.0, n: 104}
   withdrawn: {}            # values later retracted by amendment: {metric: {mean, std, n, withdrawn_on, reason, replaced_by}}
-baselines_compared: []
-statistical_test: null
+baselines_compared: ["EXP-2026-11-018 arm R", "EXP-2026-09-025 arm form_execute"]
+statistical_test: "none: deterministic captures, each taken twice and identical"
 
 # --- Linkage ---
 supports_claims: []        # every ID here must exist in ../../CLAIMS.md
 figures: []                # every name here must have a file in figures/ and vice versa
 supersedes: null           # set in BOTH manifests or in neither; the validator checks symmetry
 superseded_by: null
-related: []
+related: ["EXP-2026-11-018", "EXP-2026-09-025", "EXP-2026-09-028", "EXP-2026-11-009", "EXP-2026-11-013"]
