@@ -169,6 +169,18 @@ REWRITE_ENV: dict[str, dict[str, str]] = {
                      "ARIADNE_UNANCHORED_RELATION_ABSTAINS": "1",
                      "ORCH_EXPAND_UNBOUND": "0", "ARIADNE_FORM_EXECUTE": "1",
                      "SPECIALIST_GENERIC_ONLY": "false", "ARIADNE_RELATION_PARAPHRASES": "0", "ARIADNE_RERANK": "0", "ARIADNE_ANCHOR_DISCLOSED": "0", "ORCH_CHASE_FACETS": "true"},
+    # EXP-2026-11-023 (Step 10 Phase A): `form_execute` with the rewrite model
+    # off. The shipped deterministic switches and nothing else: the rules-only
+    # path a fast path would start from.
+    "fast0": {"ARIADNE_REWRITE": "1", "ARIADNE_REWRITE_MODEL": "0",
+                     "ARIADNE_REWRITE_DERIVE_RELATION": "1",
+                     "ARIADNE_REWRITE_ONLY_WITHOUT_ID": "1",
+                     "ARIADNE_REWRITE_REQUIRE_RESOLVED_ANCHOR": "1",
+                     "ARIADNE_EXACT_NAME_DISTINCT": "1",
+                     "ARIADNE_ANCHOR_BEFORE_ROUTING": "1",
+                     "ARIADNE_UNANCHORED_RELATION_ABSTAINS": "1",
+                     "ORCH_EXPAND_UNBOUND": "0", "ARIADNE_FORM_EXECUTE": "1",
+                     "SPECIALIST_GENERIC_ONLY": "false", "ARIADNE_RELATION_PARAPHRASES": "0", "ARIADNE_RERANK": "0", "ARIADNE_ANCHOR_DISCLOSED": "0", "ORCH_CHASE_FACETS": "true"},
     # ... and with the D-034 identifier skip lifted: the stage now runs on
     # id-bearing questions too, the anchor stays an exact-id bind (D-035), and
     # the model may fill the relation and target labels.
