@@ -102,6 +102,8 @@ def build_nodes(
             cited = sorted(
                 {i for dataset in cards for i in _ids_in(original, dataset)}
             )
+            if cited and _link_takes_over(original, cards, state, config):
+                cited = []  # Step 10, Phase E: the relation was chosen among the card's options
             if cited:
                 logger.info("rewrite stood down: question cites %s", cited)
                 return {
@@ -323,6 +325,27 @@ def build_nodes(
         "degrade": degrade,
         "route_after_gate": route_after_gate,
     }
+
+
+def _link_takes_over(original: str, cards: Any, state: Any, config: Any) -> bool:
+    """With ``ARIADNE_LINK_BY_MEANING`` on: did the relation choice bind a question that cites an id?
+
+    The stage stands down on a cited identifier because rewriting it lost answers
+    (EXP-2026-09-021). It stays stood down unless the form is fully bound *and* its
+    relation came from the relation choice (rules K3-K7), which the template ladder
+    has no way to read from the question's own words.
+    """
+    from utils.agent import link_choice
+
+    if not link_choice.link_on():
+        return False
+    from utils.planner.canonical import SLOT_RELATION, deterministic_fill
+
+    form = deterministic_fill(
+        original, cards, state.get("intent"),
+        anchor_first=bool(getattr(config, "anchor_before_routing", False)),
+    )
+    return form.is_bound and str(form.sources.get(SLOT_RELATION) or "").startswith("link:")
 
 
 def _provenance(state: PlanningState) -> dict[str, Any] | None:

@@ -46,6 +46,23 @@ def _describe_text(form: IntentForm, card: SourceCardView) -> str:
     return f"In {card.dataset}, describe {label} {cited}".replace("  ", " ").strip()
 
 
+def _typed_plan(form: IntentForm, card: SourceCardView, primary: str, anchor_label: str | None,
+                request: str) -> Plan | None:
+    from utils.specialists.signals import TypedHop, TypedStep
+
+    ids = tuple(form.anchors) or tuple(x for x in (form.sources.get("link_entity"),) if x)
+    if not ids or not anchor_label or not form.relation or not form.direction or not form.target_labels:
+        return None
+    step = TypedStep(kind="expand", anchor_label=anchor_label, anchor_ids=ids,
+                     hops=(TypedHop(form.relation, form.direction, form.target_labels[0]),))
+    plan = Plan(request=request)
+    plan.sub_questions.append(SubQuestion(
+        id="q1", source=primary, text="", entities=step.entities(), limits=Limits(**card.limits()),
+        rationale="form: one typed step from the relation choice", step=step.to_dict()))
+    plan.assumptions.append("planned directly from the rewrite stage's bound form (typed step)")
+    return plan
+
+
 def plan_from_form(
     form: IntentForm,
     cards: dict[str, SourceCardView],
@@ -72,6 +89,11 @@ def plan_from_form(
     card = cards[primary]
 
     anchor_label = next((l for l in form.anchor_labels if card.has_label(l)), None)
+    if str(form.sources.get(SLOT_RELATION) or "").startswith("link:"):
+        # Step 10, Phase E: a relation chosen among the card's options is one exact
+        # reading (entity, relation, direction, target kind). It is executed as a typed
+        # step, which returns exactly that set; the template ladder would widen it.
+        return _typed_plan(form, card, primary, anchor_label, request)
     if form.mode == MODE_DESCRIBE or not form.relation:
         entities = [anchor_label] if anchor_label else [e for e in card.expected_probe_labels()[:1] if e]
         text = _describe_text(form, card)

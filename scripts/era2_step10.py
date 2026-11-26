@@ -20,6 +20,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import sys
 from collections import Counter, defaultdict
@@ -112,9 +113,19 @@ def _judged(out: Path, sname: str, cfg: str, authored: dict[str, set[str]], know
         if "error" in row:
             res[key] = {"row": row, "error": True, "tier": row["tier"]}
             continue
-        j = inv.judge(kind, row, gold[key], known, authored)
+        g = gold[key]
+        if kind == "card" and g.get("gold_ids"):
+            # The pipeline reports an ATT&CK taxonomy entry under the ATT&CK id it denotes; the
+            # bank's gold holds its storage id. Both name one node, so they are compared as one.
+            g = {**g, "gold_ids": [_public_id(x) for x in g["gold_ids"]]}
+        j = inv.judge(kind, row, g, known, authored)
         res[key] = {"row": row, "tier": row["tier"], "gold": gold[key], **j}
     return res
+
+
+def _public_id(storage_id: str) -> str:
+    m = re.match(r"^CAPEC:TAXONOMY:ATTACK:(\d+(?:\.\d+)?)$", str(storage_id))
+    return f"T{m.group(1)}" if m else storage_id
 
 
 def _answered(v: dict) -> bool:

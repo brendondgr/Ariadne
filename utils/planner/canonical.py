@@ -698,6 +698,18 @@ def _anchor_owners(
     return tuple(owners), ambiguity
 
 
+_LINK_CATALOGS: dict[str, Any] = {}
+
+
+def _link_catalog(dataset: str, card: SourceCardView) -> Any:
+    """The agent catalog for a card, built once per dataset (the relation choice reads its options)."""
+    if dataset not in _LINK_CATALOGS:
+        from utils.agent.catalog import catalog_for
+
+        _LINK_CATALOGS[dataset] = catalog_for(card)
+    return _LINK_CATALOGS[dataset]
+
+
 def deterministic_fill(
     question: str,
     cards: dict[str, SourceCardView],
@@ -928,6 +940,46 @@ def deterministic_fill(
         )
         if direction:
             sources[SLOT_DIRECTION] = "schema-registry"
+
+    # -- Step 10, Phase E (rules K1-K9): when the shape needs a relation and the
+    #    card's own words did not bind one, choose among the options the card
+    #    lists for the found entity's kind. Only behind ARIADNE_LINK_BY_MEANING.
+    from utils.agent import link_choice as _link
+
+    takeover = _link.takeover()
+    if (
+        _link.link_on()
+        and mode is not MODE_DESCRIBE
+        and (relation is None or direction is None or takeover in ("card_word", "off"))
+        and anchor_labels
+        and sources.get(SLOT_ANCHORS) in ("exact-id", "exact-name", "exact-alias")
+    ):
+        import json as _json
+
+        mentions = list(anchors) + list(anchor_titles)
+        if "ladder" in sources:
+            mentions += [m.get("matched") or m.get("name") or "" for m in _json.loads(sources["ladder"])["matches"]]
+        choice = _link.choose(
+            question, mentions=[m for m in mentions if m], kinds=anchor_labels,
+            catalog=_link_catalog(primary, card),
+            other_catalogs=[_link_catalog(ds, c) for ds, c in cards.items() if ds != primary],
+        )
+        sources["link"] = _json.dumps(choice.to_dict(), sort_keys=True)
+        unbound_today = relation is None or direction is None
+        if takeover != "off" and choice.status == _link.ACCEPTED and len(choice.accepted) == 1 and (
+            unbound_today or choice.rule.startswith("K3")
+        ):
+            option = choice.accepted[0]
+            relation, direction = option.relation, option.direction
+            target_labels = (option.target,)
+            anchor_labels = (option.label,) + tuple(l for l in anchor_labels if l != option.label)
+            sources[SLOT_RELATION] = f"link:{choice.rule}"
+            sources["link_entity"] = (
+                _json.loads(sources["ladder"])["matches"][0]["id"] if "ladder" in sources
+                else (anchors[0] if anchors else "")
+            )
+            sources[SLOT_DIRECTION] = "card-option"
+            sources[SLOT_TARGET_LABELS] = "card-option"
 
     form = IntentForm(
         anchors=anchors,

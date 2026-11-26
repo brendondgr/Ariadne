@@ -292,8 +292,10 @@ produced. The same request gives the same outcome every time.
 |---|---|---|---|---|
 | `none` floor and gap | L8 | not fitted: tried 2026-11-26 and failed its bar. A floor on the top score, fitted at 5% false alarms on one half of the fresh tuning questions, gave 4 false alarms in 60 on the other half (0.067) and caught 7 of 65 absent entities. The search score does not separate a missing entity from a present one | — | — |
 | unexplained words allowed beside a name: 2 | L11 | fresh tuning half, question scope, the 66 questions where a name matched | the largest value with no wrong `found`: 59 of 59 right kept, 7 of 7 wrong refused. On Step 6's tuning banks: 66 of 66 right kept, 7 of 9 wrong refused | 2026-11-26 |
-| relation floor and margin | K6, K7 | not fitted | — | — |
-| read-back margin | C3 | not fitted | — | — |
+| relation floor and margin | K6, K7 | not fitted: tried 2026-11-26 and failed its bar. On the fresh tuning half the best margin (1.15) accepted 6 options on the judged half and 4 were right (bar 0.98). So no relation is accepted by score, and no near-tie is defined | — | — |
+| read-back margin | C3 | not fitted: tried 2026-11-26 and failed its bar. At its loosest setting read-back rejected 210 of 300 right readings (bar 0.02) | — | — |
+| the kind check ships (C2, C6) | C6 | planted wrong readings on the fresh tuning half, fitted on even base questions, judged on odd | judged half: 1 of 150 right readings rejected (0.007); 121 of 150 wrong relations caught (0.81). It does not catch a wrong entity or a reversed direction | 2026-11-26 |
+| entity-alone answers: 2 unexplained words | amendment 8 | the same value as L11 | 1 was tried: 4 fewer wrong answers on the fresh tuning half, 9 more controls lost | 2026-11-26 |
 
 Fixed, not fitted: 8 candidates (L7); at most two options in a near-tie (K7).
 
@@ -331,8 +333,8 @@ exists. The files arrive with their phases:
 | L11 | `test_question_rest_must_be_accounted_for`, `test_card_and_function_words_are_explained` |
 | K1 | `test_shape_choice_unchanged` |
 | K2 | `test_only_card_options_chosen`, `test_direction_from_option` |
-| K3 | `test_card_word_accepted_without_margin`, `test_search_never_overrules_card_word` |
-| K4 | `test_asked_kind_drops_other_targets` |
+| K3 | `test_card_word_accepted_without_margin`, `test_search_never_overrules_card_word`, `test_card_word_refused_when_another_relations_verb_is_written` |
+| K4 | `test_asked_kind_drops_other_targets`, `test_foreign_kind_refuses` |
 | K5 | `test_query_drops_entity_mention`, `test_one_index_with_find_schema` |
 | K6 | `test_top_option_needs_floor_and_margin` |
 | K7 | `test_near_tie_runs_both_equal_answers`, `test_near_tie_different_no_fast_answer`, `test_three_way_tie_no_fast_answer` |
@@ -386,3 +388,31 @@ exists. The files arrive with their phases:
    on the fresh tuning half: top-1 fell on exact names (54 to 42 of 60) and on descriptions (37
    to 24), and did not move on paraphrased names (18 and 18). L10's second opinion is the only
    reordering.
+6. **2026-11-26, Phase E: K4 reads every live card.** A question that writes a kind only another
+   live graph has ("Which techniques does this pattern map to, and what mitigations apply?")
+   asks for more than one option of one card can return. K3 took such questions over and lost
+   19 controls. The choice now refuses them (`K4.foreign`) and today's rules answer.
+7. **2026-11-26, Phase E: K3 refuses when the question's verb is another relation's name.** A
+   kind word that one option reaches is not enough when the question writes a different
+   relation's own word ("Which techniques does this tool mitigate?" when the tool's only option
+   to a technique is "uses"). Found on the wrong-kind controls. On the tuning data K3 is right
+   on 402 of 402 accepted options with this rule.
+8. **2026-11-26, Phases E to G: how the fast path uses the choice.** Fixed by measurement:
+   - **A chosen option is executed as one typed step,** which returns exactly the entities that
+     option reaches. The older form executor widened it (a question about sub-techniques
+     returned their parents).
+   - **Today's rules answer first.** Their answer stands when it returns something beyond the
+     entity itself and passes the kind check. Otherwise the option K3 chose is executed. Taking
+     over whenever K3 chose an option was also measured: it gains about 40 more exact answers
+     on the fresh tuning half and loses 21 controls on the reworded bank, because the older
+     templates return deliberately wider sets (parents rolled up, related records added). It is
+     kept as a setting (`ARIADNE_LINK_TAKEOVER=card_word`) and is not the default.
+   - **The kind check on today's answers** (C2) asks whether the answer holds an entity of a kind
+     the question writes. The entity's own kind, and a shorter word for it, are not asked kinds.
+   - **The entity alone is an answer** only when the question leaves at most 2 words unexplained
+     beside it (L11's measure) and writes no other kind. "Look up this id" passes; "what
+     write-ups back up this id?" does not, and goes on (R8).
+   - **K8 changes nothing measurable.** With all paraphrases, verbs only, or none, the option
+     chosen by a card word is the same. The verbs-only list is kept for the hint's ordering.
+   - **The router is applied around the pipeline** (`utils/agent/fast_path.py`), not inside the
+     planner. The request's `mode` and the `fast_path` log event are not wired into the API yet.

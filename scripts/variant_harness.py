@@ -248,7 +248,7 @@ REWRITE_ENV: dict[str, dict[str, str]] = {
 STEP10_OFF: dict[str, str] = {
     "ARIADNE_GROUND_LADDER": "0", "ARIADNE_GROUND_DECIDER": "0", "ARIADNE_LINK_BY_MEANING": "0",
     "ARIADNE_READING_CHECK": "0", "ARIADNE_FAST_ROUTER": "0", "ARIADNE_GROUND_NONE": "",
-    "ARIADNE_LINK_MARGIN": "",
+    "ARIADNE_LINK_MARGIN": "", "ARIADNE_LINK_TAKEOVER": "",
 }
 for _posture in REWRITE_ENV.values():
     for _k, _v in STEP10_OFF.items():
@@ -257,6 +257,7 @@ for _posture in REWRITE_ENV.values():
 #: router and whichever reading check shipped (Phases F and G).
 REWRITE_ENV["fast_ladder"] = {**REWRITE_ENV["fast0"], "ARIADNE_GROUND_LADDER": "1"}
 REWRITE_ENV["fast_link"] = {**REWRITE_ENV["fast_ladder"], "ARIADNE_LINK_BY_MEANING": "1"}
+REWRITE_ENV["fast_link_cw"] = {**REWRITE_ENV["fast_link"], "ARIADNE_LINK_TAKEOVER": "card_word"}
 REWRITE_ENV["fast_all"] = {**REWRITE_ENV["fast_link"], "ARIADNE_FAST_ROUTER": "1", "ARIADNE_READING_CHECK": "1"}
 
 #: EXP-2026-11-015's planner arms for ``compare``. ``R`` is the rules-only
@@ -344,6 +345,13 @@ def capture_one(question: str, config: SynthesisConfig,
     other seams back off.
     """
     from utils.orchestration.main import PipelineRun, iter_pipeline
+
+    if planner is None:
+        # Era 2 Step 10: with the router on, the rules-only answer goes through it.
+        from utils.agent import fast_path, router
+
+        if router.router_on() and not fast_path.INSIDE.get():
+            return fast_path.answer(question, lambda q: capture_one(q, config))
 
     run = PipelineRun(question=question, mode="query")
     evidence = answer = plan = None
