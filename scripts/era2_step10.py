@@ -71,6 +71,34 @@ def fresh_set(rel: str = FRESH_TUNING, *, measured: bool = False) -> dict[str, A
     return {"variants": rows, "gold": gold}
 
 
+def cmd_proof(args: argparse.Namespace) -> int:
+    """Part 3's small proof sets: the reworded bank's 120 gold questions, and the fresh tuning
+    half's name, paraphrased and described wordings (180)."""
+    out = REPO / args.out
+    src = REPO / PHASE_A / "variants"
+    d = out / "proof_variants"
+    d.mkdir(parents=True, exist_ok=True)
+    rows = [r for r in json.loads((src / "variants.json").read_text()) if r["tier"] == "T0"]
+    gold = json.loads((src / "gold_slots.json").read_text())
+    (d / "variants.json").write_text(json.dumps(rows, indent=1, sort_keys=True) + "\n")
+    (d / "gold_slots.json").write_text(json.dumps({inv._key(r): gold[inv._key(r)] for r in rows}, indent=1, sort_keys=True) + "\n")
+    shutil.copy(src / "reference.json", d / "reference.json")
+    data = fresh_set(FRESH_TUNING)
+    keep = [r for r in data["variants"] if r["tier"] in ("name", "reworded", "described")]
+    d2 = out / "proof_fresh"
+    d2.mkdir(parents=True, exist_ok=True)
+    (d2 / "variants.json").write_text(json.dumps(keep, indent=1, sort_keys=True) + "\n")
+    (d2 / "gold_slots.json").write_text(json.dumps({inv._key(r): data["gold"][inv._key(r)] for r in keep}, indent=1, sort_keys=True) + "\n")
+    ref = []
+    for v in keep:
+        g = data["gold"][inv._key(v)]
+        ids = sorted(set(g["gold_ids"]) | set(g["anchors"]))
+        ref.append({"case_id": v["case_id"], "entity_ids": ids, "queries": [], "claims": [], "record_count": len(ids)})
+    (d2 / "reference.json").write_text(json.dumps(ref, indent=1, sort_keys=True) + "\n")
+    print(f"proof sets: {len(rows)} gold questions, {len(keep)} fresh tuning questions")
+    return 0
+
+
 def cmd_build(args: argparse.Namespace) -> int:
     out = REPO / args.out
     for name in ("variants", "dev", "card"):
@@ -107,7 +135,7 @@ def _judged(out: Path, sname: str, cfg: str, authored: dict[str, set[str]], know
     gold = json.loads((out / sname / "gold_slots.json").read_text())
     rows = json.loads((out / sname / f"scored_{cfg}.json").read_text())
     res: dict[str, dict] = {}
-    kind = "variants" if sname == "variants" else ("dev" if sname == "dev" else "card")
+    kind = "variants" if sname.endswith("variants") else ("dev" if sname == "dev" else "card")
     for row in rows:
         key = inv._key(row)
         if "error" in row:
@@ -122,8 +150,10 @@ def _judged(out: Path, sname: str, cfg: str, authored: dict[str, set[str]], know
         # "right": exact, or (a "what is X" question) the entity itself is returned. Its
         # dossier may list neighbours, which the strict comparison counts against it.
         ids = {str(i).upper() for i in row.get("entity_ids") or []}
-        right = bool(j["exact"]) or (g.get("shape") == "describe" and not g["negative"] and bool(g["anchors"])
-                                     and set(g["anchors"]) <= ids and not j["abstained"])
+        if g.get("shape") == "describe" and not g["negative"]:
+            right = bool(g["anchors"]) and set(g["anchors"]) <= ids and not j["abstained"]
+        else:
+            right = bool(j["exact"])
         res[key] = {"row": row, "tier": row["tier"], "gold": gold[key], **j, "right": right}
     return res
 
@@ -630,6 +660,9 @@ def main() -> int:
     b.add_argument("--out", required=True)
     b.add_argument("--measured", action="store_true", help="Phase H only: open the sealed measured half")
     b.set_defaults(fn=cmd_build)
+    pf = sub.add_parser("proof")
+    pf.add_argument("--out", required=True)
+    pf.set_defaults(fn=cmd_proof)
     s = sub.add_parser("score")
     s.add_argument("--out", required=True)
     s.add_argument("--configs", required=True)

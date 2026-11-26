@@ -10,7 +10,7 @@ that a dead end is walked into once rather than twice.
 
 | ID | Date | Title | Status | Primary metric | Claims | Link |
 |---|---|---|---|---|---|---|
-| `EXP-2026-11-024` | 2026-11-26 | Era 2 Step 10 Phase H: the routed rules-only fast path (entity ladder, relation choice, kind check, router) against today's fast path on a sealed half no rule was fitted to, and the ladder behind the model path's look-up | planned | <metric name> (not recorded) | — | [era2-fastpath-measured](experiments/EXP-2026-11-024-era2-fastpath-measured/) |
+| `EXP-2026-11-024` | 2026-11-26 | Era 2 Step 10 Phase H: the routed rules-only fast path (entity ladder, relation choice, kind check, router) against today's fast path on a sealed half no rule was fitted to, and the ladder behind the model path's look-up | running | <metric name> (not recorded) | — | [era2-fastpath-measured](experiments/EXP-2026-11-024-era2-fastpath-measured/) |
 | `EXP-2026-07-001` | 2026-07-26 | Arm A — fully deterministic pipeline (planning, extraction, synthesis) | complete | correctness 0.9972 (n=1) | C-001, C-004 | [arm-a-deterministic](experiments/EXP-2026-07-001-arm-a-deterministic/) |
 | `EXP-2026-07-002` | 2026-07-26 | Arm B — LLM planning with deterministic extraction and an LLM writer | complete | correctness 0.8505 (n=1) | C-002, C-003, C-016 | [arm-b-llm-planned](experiments/EXP-2026-07-002-arm-b-llm-planned/) |
 | `EXP-2026-07-003` | 2026-07-26 | Arm C — authored plan with an LLM writer reading raw evidence | complete | correctness 0.9690 (n=1) | C-002, C-005 | [arm-c-llm-writer-evidence](experiments/EXP-2026-07-003-arm-c-llm-writer-evidence/) |
