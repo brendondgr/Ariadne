@@ -484,6 +484,10 @@ class Tools:
 
         text, label = c.args["text"], c.args.get("label")
         labels = [label] if label else None
+        from utils.specialists.resolve import ladder as _ladder
+
+        if _ladder.ladder_on():
+            return self._resolve_by_ladder(text, label)
         exact = ns.exact_name_matches(self.name_dataset, text, labels=labels)
         if len(exact) > 1:
             cands = [_cand(x) for x in exact]
@@ -503,6 +507,37 @@ class Tools:
         if hits:
             return {"ok": True, "status": "candidates", "candidates": [_cand(h) for h in hits],
                     "note": "no confident match; pass a candidate's id to expand or describe, or ask_caller"}
+        return E.refusal("empty", f"no entity of this graph matches {text!r}",
+                         "try other words, a label from: " + E.name_options(self.catalog.labels()),
+                         [E.problem("text", text, self.catalog.labels())], reason="no_entity_match")
+
+    def _resolve_by_ladder(self, text: str, label: str | None) -> dict[str, Any]:
+        """``resolve_entity`` through the entity ladder, phrase scope (Step 10, rules L1-L9)."""
+        from utils.specialists.resolve import ladder as L
+
+        g = L.ground(text, scope="phrase", datasets=(self.name_dataset,), kinds=[label] if label else None)
+        cands = [m.to_dict() for m in g.matches]
+        if g.status == L.FOUND:
+            one = g.entity
+            ids = self._store_ids(one)
+            rec = self.handles.put(one.label, ids, query=f"resolve_entity({text!r})",
+                                   origin={"tool": "resolve_entity", "text": text, "name_id": one.entity_id})
+            out = {"ok": True, "status": "found", "handle": rec.handle, "kind": rec.kind, "total": rec.total,
+                   "complete": True, "ids": list(rec.ids), "candidates": cands,
+                   "match": "exact_name" if one.how == "name" else one.how, "rule": g.rule}
+            if g.settled:
+                out["also"] = [m.to_dict() for m in g.settled]
+            if g.kind_mismatch:
+                out["note"] = f"{one.name} is a {one.label}, not a {label}"
+            return out
+        if g.status == L.AMBIGUOUS:
+            return E.refusal("ambiguous_anchor", f"{text!r} names {len(cands)} entities",
+                             "choose one: " + E.name_options(f"{x['id']} {x['name']} ({x['label']})" for x in cands)
+                             + "; or ask_caller", [E.problem("text", text, [x["id"] for x in cands])],
+                             candidates=cands)
+        if g.status == L.CANDIDATES:
+            return {"ok": True, "status": "candidates", "candidates": cands, "rule": g.rule,
+                    "note": "no exact match; pass a candidate's id to expand or describe, or ask_caller"}
         return E.refusal("empty", f"no entity of this graph matches {text!r}",
                          "try other words, a label from: " + E.name_options(self.catalog.labels()),
                          [E.problem("text", text, self.catalog.labels())], reason="no_entity_match")

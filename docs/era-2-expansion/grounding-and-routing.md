@@ -96,8 +96,8 @@ The same text, scope, graphs and kinds always give the same status.
 | `none` | no exact evidence, and no candidate strong enough | the top scores seen |
 | `not_found` | an identifier was written and the graph does not hold it | the identifier and the scheme it matched |
 
-**L3. Rung 1, a written identifier.** Text that matches a graph's identifier scheme is an
-identifier, not a name.
+**L3. Rung 1, a written identifier.** Text that matches a graph's identifier scheme, or a token
+that is exactly the id of an entity the graph holds, is an identifier, not a name (amendment 3).
 - If the graph holds it: `found`, how `id`.
 - If another live graph holds it: `found` on that graph, with a note.
 - If no live graph holds it: `not_found`. It is never searched by name.
@@ -153,6 +153,17 @@ relation accepted under § 4. They never come from a ranked match or a model's p
 **L10. The second opinion.** With `ARIADNE_GROUND_DECIDER` on, the decision model is shown the
 candidates and "none of these" (G5). Its answer reorders the candidates. The status stays
 `candidates`.
+
+**L11. In question scope, the rest of the question must be accounted for** (amendment 2). A
+name or alias is exact evidence only when at most a fitted number of the question's other words
+are unexplained (G4, § 7). A word is explained when it is part of an exact match, a function
+word, a number, a word that names a live graph, or a word of a live card (a kind, a property, a
+relation, a reading, a gloss or an alias, compared by stem). Otherwise the name is part of a description of something else: its
+entity is listed first among the `candidates`, marked `contained`.
+
+*Example.* "Which taxonomy entry does Application Fingerprinting map to?" leaves nothing
+unexplained. "Which techniques did the 2016 Industroyer assault on an Eastern European nation's
+distribution substations use?" leaves six words, so "Industroyer" is not accepted.
 
 ## 4. Choosing the relation (K)
 
@@ -279,7 +290,8 @@ produced. The same request gives the same outcome every time.
 
 | Value | Rule | Fitted on | Figure there | Date |
 |---|---|---|---|---|
-| `none` floor and gap | L8 | not fitted | — | — |
+| `none` floor and gap | L8 | not fitted: tried 2026-11-26 and failed its bar. A floor on the top score, fitted at 5% false alarms on one half of the fresh tuning questions, gave 4 false alarms in 60 on the other half (0.067) and caught 7 of 65 absent entities. The search score does not separate a missing entity from a present one | — | — |
+| unexplained words allowed beside a name: 2 | L11 | fresh tuning half, question scope, the 66 questions where a name matched | the largest value with no wrong `found`: 59 of 59 right kept, 7 of 7 wrong refused. On Step 6's tuning banks: 66 of 66 right kept, 7 of 9 wrong refused | 2026-11-26 |
 | relation floor and margin | K6, K7 | not fitted | — | — |
 | read-back margin | C3 | not fitted | — | — |
 
@@ -316,6 +328,7 @@ exists. The files arrive with their phases:
 | L8 | `test_no_hits_is_none`, `test_fitted_none_rule_needs_section_7` |
 | L9 | `test_kinds_only_from_caller_or_accepted_relation`, `test_filter_keeps_only_exact_match_marked_mismatch` |
 | L10 | `test_decider_reorders_candidates_only` |
+| L11 | `test_question_rest_must_be_accounted_for`, `test_card_and_function_words_are_explained` |
 | K1 | `test_shape_choice_unchanged` |
 | K2 | `test_only_card_options_chosen`, `test_direction_from_option` |
 | K3 | `test_card_word_accepted_without_margin`, `test_search_never_overrules_card_word` |
@@ -347,4 +360,29 @@ exists. The files arrive with their phases:
 
 ## 9. Amendments
 
-None.
+1. **2026-11-26, Phase D: which graphs the fast path asks.** L4 says a nested match is dropped
+   across graphs and did not say in which order graphs are asked. In question scope the fast
+   path asks the sources the router selected, in the router's order, and the first source with
+   exact evidence answers. This is today's behaviour (D-037), kept so that no exact-name answer
+   changes. A name that two sources hold and the router cannot separate is still reported as a
+   collision, never settled by order. The look-up asks one graph, as today.
+2. **2026-11-26, Phase D: rule L11 added.** Measured on the tuning data before any run: a
+   complete name inside a paraphrase of another entity was accepted and wrong 16 times of 16
+   (for example the tactic "Lateral Movement" inside a description of a sub-technique). L5
+   already refuses this in phrase scope. L11 is the same rule for a whole question. With it,
+   365 of 367 `found` statuses on the tuning data name the right entity (0.9946); without it,
+   365 of 381 (0.958).
+3. **2026-11-26, Phase D: L3 reads any id the graph holds.** The resolver's identifier ladder
+   reads the id families it was written for. Three of 60 fresh base questions write an id of
+   another scheme ("AN0252"), which was then ranked as words. A token that is exactly a held
+   entity's id is now an identifier.
+4. **2026-11-26, Phase D: where the ladder acts in the fast path.** The fast path binds a name
+   in two places: when it fills the question's form, and inside the query builders when the
+   form stood down. The ladder replaces the first. The second is not rewritten: with the router
+   on (§ 6), a question whose status is not `found` never reaches a builder, and a `found`
+   entity reaches it as an id. With the ladder on and the router off, the builders' own name
+   binding still runs, so the ladder alone changes few answers.
+5. **2026-11-26, Phase D: the reranker is not used.** Measured once as an orderer of candidates
+   on the fresh tuning half: top-1 fell on exact names (54 to 42 of 60) and on descriptions (37
+   to 24), and did not move on paraphrased names (18 and 18). L10's second opinion is the only
+   reordering.

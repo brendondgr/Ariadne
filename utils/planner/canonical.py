@@ -669,6 +669,18 @@ def _anchor_owners(
     exclude = {ds: _schema_word_set(card) for ds, card in cards.items()}
     hits = exact_name_matches_all(tuple(cards), question, exclude=exclude)
     if not hits:
+        from utils.specialists.resolve import ladder as _ladder
+
+        if _ladder.ladder_on():
+            # Step 10 (L4): an alias names its source as a complete name does.
+            held_by = {ds: _ladder.held_ids(question, ds) for ds in cards}
+            g = _ladder.ground(
+                question, scope="question", datasets=tuple(cards), schema_words=exclude,
+                ids={ds: v for ds, v in held_by.items() if v} or None,
+                card_words={ds: _ladder.live_vocabulary(cards) for ds in cards},
+            )
+            if g.status in (_ladder.FOUND, _ladder.AMBIGUOUS):
+                return tuple(dict.fromkeys(m.dataset for m in g.matches)), None
         return (), None
     owners: list[str] = []
     for ds, _cand in hits:
@@ -784,8 +796,31 @@ def deterministic_fill(
         # name extraction filters schema words for the same reason.
         from utils.specialists.resolve import _schema_word_set
 
+        from utils.specialists.resolve import ladder as _ladder
+
+        # Step 10, Phase D (rules L1-L6; amendment 1): with the ladder on, the
+        # sources the router selected are asked in its order and the first one
+        # with exact evidence answers. Names and aliases, one policy.
+        grounding = None
+        use_ladder = _ladder.ladder_on()
+        if use_ladder and not anchor_ambiguity:
+            for candidate_ds in datasets:
+                held = _ladder.held_ids(question, candidate_ds)
+                g = _ladder.ground(
+                    question, scope="question", datasets=(candidate_ds,),
+                    ids={candidate_ds: held} if held else None,
+                    schema_words={candidate_ds: _schema_word_set(cards[candidate_ds])},
+                    card_words={candidate_ds: _ladder.live_vocabulary(cards)},
+                )
+                if g.status in (_ladder.FOUND, _ladder.AMBIGUOUS):
+                    grounding, primary, card = g, candidate_ds, cards[candidate_ds]
+                    break
+        if grounding is not None:
+            import json as _json
+
+            sources["ladder"] = _json.dumps(grounding.to_dict(), sort_keys=True)
         exact = []
-        for candidate_ds in datasets:
+        for candidate_ds in () if use_ladder else datasets:
             if anchor_ambiguity:
                 # The same complete name in two sources and nothing to choose
                 # between them: not a bind. Reported on the form so the trace
@@ -800,7 +835,24 @@ def deterministic_fill(
             if hits:
                 exact, primary, card = hits, candidate_ds, cards[candidate_ds]
                 break
-        if anchor_ambiguity:
+        if grounding is not None and grounding.status == _ladder.FOUND:
+            hit = grounding.entity
+            entity_id = hit.entity_id or ""
+            citable = bool(entity_id) and entity_id.upper() in {
+                found.upper() for found in _ids_in(entity_id, primary)
+            }
+            anchors = (entity_id,) if citable else ()
+            anchor_titles = (hit.name,)
+            anchor_labels = (hit.label,) if hit.label else ()
+            tag = {"name": "exact-name", "id": "exact-id"}.get(hit.how, "exact-alias")
+            sources[SLOT_ANCHORS] = tag
+            if anchor_labels:
+                sources[SLOT_ANCHOR_LABELS] = tag
+        elif grounding is not None:
+            sources[SLOT_ANCHORS] = (
+                f"ambiguous: {len(grounding.matches)} complete names in the text"
+            )
+        elif anchor_ambiguity:
             sources[SLOT_ANCHORS] = anchor_ambiguity
         elif len(exact) == 1:
             # Cite the **identifier**, keeping the name for provenance. This is

@@ -243,6 +243,22 @@ REWRITE_ENV: dict[str, dict[str, str]] = {
                   "ARIADNE_RERANK": "1", "ARIADNE_ANCHOR_DISCLOSED": "1", "ORCH_CHASE_FACETS": "true"},
 }
 
+#: Era 2 Step 10's switches (docs/era-2-expansion/grounding-and-routing.md). Stated off in
+#: every posture so an ambient variable cannot turn one on; the postures below turn them on.
+STEP10_OFF: dict[str, str] = {
+    "ARIADNE_GROUND_LADDER": "0", "ARIADNE_GROUND_DECIDER": "0", "ARIADNE_LINK_BY_MEANING": "0",
+    "ARIADNE_READING_CHECK": "0", "ARIADNE_FAST_ROUTER": "0", "ARIADNE_GROUND_NONE": "",
+    "ARIADNE_LINK_MARGIN": "",
+}
+for _posture in REWRITE_ENV.values():
+    for _k, _v in STEP10_OFF.items():
+        _posture.setdefault(_k, _v)
+#: ``fast0`` plus the entity ladder (Phase D); plus the relation choice (Phase E); plus the
+#: router and whichever reading check shipped (Phases F and G).
+REWRITE_ENV["fast_ladder"] = {**REWRITE_ENV["fast0"], "ARIADNE_GROUND_LADDER": "1"}
+REWRITE_ENV["fast_link"] = {**REWRITE_ENV["fast_ladder"], "ARIADNE_LINK_BY_MEANING": "1"}
+REWRITE_ENV["fast_all"] = {**REWRITE_ENV["fast_link"], "ARIADNE_FAST_ROUTER": "1", "ARIADNE_READING_CHECK": "1"}
+
 #: EXP-2026-11-015's planner arms for ``compare``. ``R`` is the rules-only
 #: default (no ``--arm``). Each planner arm is the ``off`` rewrite posture plus
 #: one live seam, the planner: ``E`` the English drafter, ``T-*`` the typed

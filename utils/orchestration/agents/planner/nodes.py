@@ -45,7 +45,7 @@ RUNG_SKIPPED_ANCHOR = "skipped_unresolved_anchor"
 #: Anchor provenances that count as "we know who this question is about".
 #: `deterministic_fill` writes these into the form's `sources`; anything else --
 #: a model pick, an ambiguity, or nothing at all -- is a guess.
-_EXACT_ANCHOR_SOURCES = frozenset({"exact-id", "exact-name"})
+_EXACT_ANCHOR_SOURCES = frozenset({"exact-id", "exact-name", "exact-alias"})
 
 
 def build_nodes(

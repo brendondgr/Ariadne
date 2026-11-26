@@ -85,11 +85,12 @@ def test_named_tests_exist_in_every_test_file_that_exists():
     assert not missing, missing
 
 
-def test_unfitted_values_are_marked_unfitted():
-    """G4: § 7 is the only place a fitted value lives, and it starts empty."""
+def test_fitted_values_carry_their_fit():
+    """G4: § 7 is the only place a fitted value lives, each with its fit or marked unfitted."""
     sec = DOC.read_text().split("## 7. Fitted values", 1)[1].split("\n## ", 1)[0]
     rows = [l for l in sec.splitlines() if l.startswith("| ") and not l.startswith("| Value") and "---" not in l]
-    assert len(rows) == 3
+    assert len(rows) >= 3
     for row in rows:
         cells = [c.strip() for c in row.strip("|").split("|")]
-        assert cells[2] == "not fitted" or re.match(r"\d{4}-\d{2}-\d{2}$", cells[4]), row
+        # a value is either unfitted, or carries what it was fitted on, the figure there, and a date
+        assert cells[2].startswith("not fitted") or (cells[2] and cells[3] and re.match(r"\d{4}-\d{2}-\d{2}$", cells[4])), row

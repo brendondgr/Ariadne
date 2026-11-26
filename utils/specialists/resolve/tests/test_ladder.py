@@ -1,0 +1,277 @@
+"""The entity ladder against its rules (docs/era-2-expansion/grounding-and-routing.md, L1-L10).
+
+Every test here is named in that document's § 8. The graph is a small made-up one, so nothing
+depends on the loaded stores.
+"""
+
+from __future__ import annotations
+
+import inspect
+import json
+
+import pytest
+
+from utils.specialists.resolve import ladder as L
+from utils.specialists.schema import namesearch as ns
+
+G1 = [
+    ("T1", "Technique", "Process Injection", "Code is injected into a running process.", []),
+    ("T2", "Technique", "Phishing", "A message tricks a person into acting.", []),
+    ("T3", "Technique", "Spear Phishing", "A targeted message tricks one person.", []),
+    ("T4", "Technique", "Remote Services", "Logging in over a remote service.", []),
+    ("G1", "Group", "Play", "A ransomware group.", []),
+    ("S1", "Software", "Playcrypt", "Ransomware that encrypts files.", ["Play"]),
+    ("G2", "Group", "Bear One", "An espionage group.", ["Cozy Bear", "Sofa Team"]),
+    ("S2", "Software", "Shell Core", "A downloader.", ["Sofa Team"]),
+    ("S3", "Software", "Software", "A tool literally named Software.", []),
+    ("S4", "Software", "Malware", "A tool literally named Malware.", []),
+]
+G2 = [("PAT-1", "Pattern", "Flooding", "Many requests exhaust a resource.", [])]
+
+
+@pytest.fixture(autouse=True)
+def tiny_graphs(tmp_path, monkeypatch):
+    for ds, rows in (("g1", G1), ("g2", G2)):
+        d = tmp_path / "data" / "graphs" / ds / "canonical"
+        d.mkdir(parents=True)
+        (d / "nodes.jsonl").write_text("\n".join(
+            json.dumps({"id": i, "label": lab, "name": name,
+                        "properties": {"description": desc, "aliases": al}})
+            for i, lab, name, desc, al in rows))
+    monkeypatch.setattr(ns, "REPO", tmp_path)
+    monkeypatch.delenv("ARIADNE_GROUND_NONE", raising=False)
+    for cached in (ns.index_for, ns.descriptions_for, L.exact_index):
+        cached.cache_clear()
+    yield
+    for cached in (ns.index_for, ns.descriptions_for, L.exact_index):
+        cached.cache_clear()
+
+
+def g(text, scope="question", **kw):
+    return L.ground(text, scope=scope, datasets=kw.pop("datasets", ("g1", "g2")), **kw)
+
+
+def held(ds, value):
+    return L.lookup_id(ds, value) is not None
+
+
+# -- L1 ---------------------------------------------------------------------
+
+
+def test_fast_path_and_lookup_share_one_ladder():
+    from utils.agent.tools import Tools
+    from utils.planner import canonical
+
+    assert "_ladder.ground(" in inspect.getsource(canonical.deterministic_fill)
+    assert "L.ground(" in inspect.getsource(Tools._resolve_by_ladder)
+
+
+def test_same_input_same_status():
+    for text, scope in (("What does Cozy Bear use?", "question"), ("some remote login thing", "phrase")):
+        assert g(text, scope).to_dict() == g(text, scope).to_dict()
+
+
+# -- L2 ---------------------------------------------------------------------
+
+
+def test_exactly_one_status():
+    texts = ["What is Process Injection?", "What does Sofa Team use?", "logging in remotely", "zzzz qqqq"]
+    for t in texts:
+        assert g(t).status in L.STATUSES
+    assert g("x", ids={"g1": ("T9",)}, id_exists=held).status == L.NOT_FOUND
+
+
+def test_status_carries_its_evidence():
+    found = g("What does Cozy Bear use?")
+    assert found.entity.entity_id == "G2" and found.how == "alias" and found.entity.text == "Cozy Bear"
+    assert found.rule and found.to_dict()["matches"][0]["matched"] == "Cozy Bear"
+    cands = g("logging in remotely")
+    assert cands.status == L.CANDIDATES and all(m.how == "ranked" for m in cands.matches) and cands.scores
+
+
+# -- L3 ---------------------------------------------------------------------
+
+
+def test_written_id_found():
+    r = g("What is T1?", ids={"g1": ("T1",)}, id_exists=held)
+    assert r.status == L.FOUND and r.how == "id" and r.entity.name == "Process Injection"
+
+
+def test_absent_id_not_found_never_name_searched():
+    # the text also holds a complete name: an absent id is still not searched by name
+    r = g("T9 Process Injection", ids={"g1": ("T9",)}, id_exists=held)
+    assert r.status == L.NOT_FOUND and r.missing_ids == ("T9",) and not r.matches
+
+
+def test_id_of_another_graph():
+    r = g("What is PAT-1?", ids={"g1": ("PAT-1",)}, id_exists=held)
+    assert r.status == L.FOUND and r.entity.dataset == "g2" and r.entity.entity_id == "PAT-1"
+
+
+def test_id_written_skips_name_rung():
+    r = g("How does T1 relate to Phishing?", ids={"g1": ("T1",)}, id_exists=held)
+    assert r.status == L.FOUND and [m.entity_id for m in r.matches] == ["T1"]
+    two = g("T1 and T4", ids={"g1": ("T1", "T4")}, id_exists=held)
+    assert [m.entity_id for m in two.matches] == ["T1", "T4"]
+
+
+# -- L4 ---------------------------------------------------------------------
+
+
+def test_complete_name_found():
+    r = g("What mitigations address process injection?")
+    assert r.status == L.FOUND and r.how == "name" and r.entity.entity_id == "T1"
+
+
+def test_alias_found():
+    r = g("Which tools does cozy bear use?")
+    assert r.status == L.FOUND and r.how == "alias" and r.entity.entity_id == "G2"
+
+
+def test_nested_name_dropped():
+    r = g("What is Spear Phishing?")
+    assert r.status == L.FOUND and r.entity.entity_id == "T3"
+
+
+def test_one_word_needs_proper_noun():
+    assert g("What is Phishing?").entity.entity_id == "T2"
+    assert g("how do attackers use phishing emails").status != L.FOUND
+    assert g("Which Phishing Kit Vendors exist?").status != L.FOUND  # inside a longer capitalised run
+
+
+def test_schema_word_not_a_name():
+    r = g("List the Software entries", schema_words={"g1": {"software"}})
+    assert r.status != L.FOUND
+    assert g("List the Software entries").status == L.FOUND  # without the card's words it is a name
+
+
+# -- L5 ---------------------------------------------------------------------
+
+
+def test_phrase_covered_by_name():
+    for phrase in ("Phishing", "the Phishing technique", "technique Remote Services", "Cozy Bear"):
+        assert g(phrase, "phrase").status == L.FOUND, phrase
+
+
+def test_name_inside_longer_phrase_is_contained_candidate():
+    r = g("credentials stolen through Remote Services", "phrase")
+    assert r.status == L.CANDIDATES and r.rule == "L5"
+    assert r.matches[0].entity_id == "T4" and r.matches[0].contained
+    assert g("credentials stolen through Remote Services", "question").status == L.FOUND
+
+
+# -- L6 ---------------------------------------------------------------------
+
+
+def test_two_exact_matches_ambiguous():
+    r = g("How does Process Injection relate to Remote Services?")
+    assert r.status == L.AMBIGUOUS and {m.entity_id for m in r.matches} == {"T1", "T4"}
+
+
+def test_kind_filter_settles_collision():
+    r = g("Which groups use Play?", kinds=["Software"])
+    assert r.status == L.FOUND and r.entity.entity_id == "S1" and r.rule == "L6.2"
+    assert [m.entity_id for m in r.settled] == ["G1"]
+
+
+def test_name_over_alias():
+    r = g("Which groups use Play?")
+    assert r.status == L.FOUND and r.entity.entity_id == "G1" and r.rule == "L6.3"
+    assert [m.entity_id for m in r.settled] == ["S1"]
+
+
+def test_shared_alias_ambiguous():
+    r = g("What does Sofa Team use?")
+    assert r.status == L.AMBIGUOUS and {m.entity_id for m in r.matches} == {"G2", "S2"}
+
+
+# -- L7 ---------------------------------------------------------------------
+
+
+def test_ranked_match_is_candidates_never_found():
+    r = g("code injected into a running process")  # one entity far ahead of the rest
+    assert r.status == L.CANDIDATES and r.matches[0].entity_id == "T1"
+    assert ns.resolve_in("g1", "code injected into a running process") is not None  # today's rule accepts it
+
+
+def test_at_most_eight_candidates():
+    assert L.TOP_K == 8
+    assert len(g("a message tricks a person into a remote service process group tool").matches) <= 8
+
+
+# -- L8 ---------------------------------------------------------------------
+
+
+def test_no_hits_is_none():
+    r = g("zzzz qqqq")
+    assert r.status == L.NONE and not r.matches
+
+
+def test_fitted_none_rule_needs_section_7(monkeypatch):
+    assert L.none_rule() is None
+    assert g("logging in remotely").status == L.CANDIDATES  # weak, but no fitted value: no rule
+    monkeypatch.setenv("ARIADNE_GROUND_NONE", "999,0")
+    r = g("logging in remotely")
+    assert r.status == L.NONE and r.rule == "L8.fitted"
+    assert g("What is Phishing?").status == L.FOUND  # exact evidence is never touched by the rule
+
+
+# -- L9 ---------------------------------------------------------------------
+
+
+def test_kinds_only_from_caller_or_accepted_relation():
+    assert "kinds" in inspect.signature(L.ground).parameters
+    free = g("ransomware that encrypts files")
+    assert {m.label for m in free.matches} >= {"Software", "Group"}
+    only = g("ransomware that encrypts files", kinds=["Group"])
+    assert only.matches and {m.label for m in only.matches} == {"Group"}
+
+
+def test_filter_keeps_only_exact_match_marked_mismatch():
+    r = g("What mitigates Process Injection?", kinds=["Group"])
+    assert r.status == L.FOUND and r.entity.entity_id == "T1" and r.kind_mismatch
+    assert not g("What mitigates Process Injection?", kinds=["Technique"]).kind_mismatch
+
+
+# -- L10 --------------------------------------------------------------------
+
+
+def test_decider_reorders_candidates_only():
+    r = g("a message tricks a person")
+    assert r.status == L.CANDIDATES and len(r.matches) >= 2
+    last = r.matches[-1].entity_id
+    moved = L.reorder(r, [last])
+    assert moved.status == L.CANDIDATES and moved.matches[0].entity_id == last
+    assert sorted(m.entity_id for m in moved.matches) == sorted(m.entity_id for m in r.matches)
+    found = g("What is Phishing?")
+    assert L.reorder(found, ["T3"]) is found
+
+
+# -- L11 --------------------------------------------------------------------
+
+VOCAB = {"g1": {L.stem(w) for w in "technique group software mitigation mitigates uses tool".split()}, "g2": set()}
+
+
+def test_question_rest_must_be_accounted_for():
+    plain = g("Which groups use Remote Services?", card_words=VOCAB)
+    assert plain.status == L.FOUND and plain.entity.entity_id == "T4"
+    inside = g("Which groups rely on quietly hijacking someone's legitimate desktop login via Remote Services?",
+               card_words=VOCAB)
+    assert inside.status == L.CANDIDATES and inside.rule == "L11"
+    assert inside.matches[0].entity_id == "T4" and inside.matches[0].contained
+    # without the card's words the rule cannot be applied, and the name stands (today's behaviour)
+    assert g("Which groups rely on quietly hijacking someone's legitimate desktop login via Remote Services?"
+             ).status == L.FOUND
+
+
+def test_card_and_function_words_are_explained():
+    rest = L.unexplained("Which mitigations are there for the technique Process Injection in 2024?",
+                         ["Process Injection"], VOCAB["g1"])
+    assert rest == []
+    assert L.unexplained("Pull up everything on Phishing", ["Phishing"], VOCAB["g1"]) == ["pull"]
+    assert L.REST_MAX == 2
+
+
+def test_held_id_of_any_scheme_is_an_identifier():
+    assert L.held_ids("What is pat-1 exactly?", "g2") == ("PAT-1",)
+    assert L.held_ids("What is Phishing?", "g1") == ()
