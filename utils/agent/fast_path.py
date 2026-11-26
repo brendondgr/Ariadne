@@ -36,6 +36,14 @@ _CARDS: dict[str, Any] = {}
 ALONE_MAX = 2
 
 
+def strict() -> bool:
+    """``ARIADNE_FAST_STRICT``: also withhold an answer of today's rules that fails the kind check
+    or is the entity alone for a question about its links. Default off (amendment 9)."""
+    import os
+
+    return os.environ.get("ARIADNE_FAST_STRICT", "").strip().lower() in {"1", "true", "yes", "on"}
+
+
 def _cards() -> dict[str, Any]:
     if not _CARDS:
         from utils.planner.cards import load_source_cards
@@ -174,7 +182,7 @@ def answer(question: str, capture: Callable[[str], dict[str, Any]], *, mode: str
             holds, only = kind_check_answer(question, ids, anchors, mentions, cards, own)
             check = {"ok": holds is not False, "failed": [] if holds is not False else ["C2"],
                      "checks": ["kind"], "kind": holds, "only_asked_kinds": only}
-            weak = not beyond or bool(row.get("abstentions")) or holds is False
+            weak = not beyond or holds is False
             if weak and k3:
                 # -- pass B: the chosen option, as one typed step
                 forced = K.TAKEOVER_OVERRIDE.set("card_word")
@@ -190,11 +198,19 @@ def answer(question: str, capture: Callable[[str], dict[str, Any]], *, mode: str
         holds_now = (check or {}).get("kind")
         asks_other_kind = holds_now is not None or bool(_asked_other(question, mentions, cards, own))
         alone_ok = describes(question, mentions, cards) and not asks_other_kind
+        if not strict() and used == "today":
+            # Amendment 9: by default no answer today's rules give for a found entity is
+            # withheld. The kind check and the entity-alone rule then only decide whether the
+            # chosen option is tried instead; they are recorded, not enforced.
+            alone_ok = True
+            if check is not None and not check["ok"]:
+                check = {**check, "ok": True, "failed": [], "advisory": ["C2"]}
         accepted = used == "link" or bool(beyond) or alone_ok
         empty = (not beyond and not alone_ok) if used != "link" else not ids
         facts = R.Facts(scan=scan, grounding=g, needs_relation=not alone_ok or bool(beyond),
                         relation_accepted=accepted, relation_rule="K3" if used == "link" else "today", link=link,
-                        validator_ok=True, check=check, result_empty=bool(empty or row.get("abstentions")),
+                        validator_ok=True, check=check,
+                        result_empty=bool(empty or (row.get("abstentions") and not ids)),
                         empty_explained=bool(used == "link" and not row.get("abstentions") and ids))
         route = R.route(facts, mode=mode, interactive=interactive)
         if route.outcome != R.ANSWER_NOW:
@@ -217,4 +233,4 @@ def _no_answer(route: R.Route, suppressed: dict[str, Any] | None = None) -> dict
     return out
 
 
-__all__ = ["INSIDE", "answer", "describes", "grounding_of", "kind_check_answer"]
+__all__ = ["INSIDE", "answer", "describes", "grounding_of", "kind_check_answer", "strict"]

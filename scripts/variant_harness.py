@@ -248,7 +248,7 @@ REWRITE_ENV: dict[str, dict[str, str]] = {
 STEP10_OFF: dict[str, str] = {
     "ARIADNE_GROUND_LADDER": "0", "ARIADNE_GROUND_DECIDER": "0", "ARIADNE_LINK_BY_MEANING": "0",
     "ARIADNE_READING_CHECK": "0", "ARIADNE_FAST_ROUTER": "0", "ARIADNE_GROUND_NONE": "",
-    "ARIADNE_LINK_MARGIN": "", "ARIADNE_LINK_TAKEOVER": "",
+    "ARIADNE_LINK_MARGIN": "", "ARIADNE_LINK_TAKEOVER": "", "ARIADNE_FAST_STRICT": "0",
 }
 for _posture in REWRITE_ENV.values():
     for _k, _v in STEP10_OFF.items():
@@ -259,6 +259,8 @@ REWRITE_ENV["fast_ladder"] = {**REWRITE_ENV["fast0"], "ARIADNE_GROUND_LADDER": "
 REWRITE_ENV["fast_link"] = {**REWRITE_ENV["fast_ladder"], "ARIADNE_LINK_BY_MEANING": "1"}
 REWRITE_ENV["fast_link_cw"] = {**REWRITE_ENV["fast_link"], "ARIADNE_LINK_TAKEOVER": "card_word"}
 REWRITE_ENV["fast_all"] = {**REWRITE_ENV["fast_link"], "ARIADNE_FAST_ROUTER": "1", "ARIADNE_READING_CHECK": "1"}
+#: ``fast_all`` that also withholds today's unsupported answers (amendment 9 of the rules document).
+REWRITE_ENV["fast_strict"] = {**REWRITE_ENV["fast_all"], "ARIADNE_FAST_STRICT": "1"}
 
 #: EXP-2026-11-015's planner arms for ``compare``. ``R`` is the rules-only
 #: default (no ``--arm``). Each planner arm is the ``off`` rewrite posture plus
@@ -948,6 +950,9 @@ def main() -> int:
     cmp_.add_argument("--model", default=None,
                       help="registry name of the planner model (utils/llm/models.yaml); default "
                            "the arm's own (qwen38-27b; gemma4-31b for T-lazy-G)")
+    cmp_.add_argument("--lookups", choices=("today", "ladder"), default="today",
+                      help="planner arms: which policy answers resolve_entity. 'ladder' turns on "
+                           "ARIADNE_GROUND_LADDER (Era 2 Step 10); everything else stays the arm's own")
     cmp_.add_argument("--no-gold", action="store_true",
                       help="planner arms: do not also score the 120 gold questions as tier T0")
     cmp_.set_defaults(func=cmd_compare)
@@ -993,6 +998,8 @@ def _main_planner_arm(args: argparse.Namespace) -> int:
     for key, value in BASE_ENV.items():
         os.environ[key] = value
     os.environ.update(REWRITE_ENV["off"])
+    if getattr(args, "lookups", "today") == "ladder":
+        os.environ["ARIADNE_GROUND_LADDER"] = "1"
     os.environ.update({
         "PLANNER_LLM_ENABLED": "true",
         "PLANNER_INTENT_LLM_ENABLED": "false",

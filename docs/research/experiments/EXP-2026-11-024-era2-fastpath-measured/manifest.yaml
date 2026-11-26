@@ -1,0 +1,74 @@
+# Filled by scripts/new_experiment.py. Every field below is required unless
+# marked optional. Do not delete a field you do not know — record it as null or
+# "unknown" and explain in ISSUES.md. Inventing a value is worse than admitting
+# a gap.
+id: EXP-2026-11-024
+slug: era2-fastpath-measured
+title: "Era 2 Step 10 Phase H: the routed rules-only fast path (entity ladder, relation choice, kind check, router) against today's fast path on a sealed half no rule was fitted to, and the ladder behind the model path's look-up"
+status: planned            # planned | running | complete | failed | superseded
+date_started: 2026-11-26
+date_completed: null       # null until status is complete/failed
+authors: ["brendondgr", "Claude Fable 5.2"]
+
+purpose: >
+  Step 10's measured judgment. Does the routed fast path answer more questions correctly than today's rules-only path without answering more wrongly, with no model called, on the sealed measured half of the fresh rewording set; and is the model path unharmed when its entity look-up answers by the same ladder. Engineering gate for the research plan's fast-path step; no paper claim moves.
+
+hypothesis: >
+  H1 Default right on 0.53-0.72 of the measured half, F0 on 0.24-0.38, paired difference above 0. H2 fast accuracy 0.76-0.90 (Default) and 0.80-0.93 (Strict): the 0.98 gate fails. H3 confidently wrong not above F0 on every set. H4 0 controls lost under Default (28, 0, 1 under Strict). H5 Strict answers 0 negative controls; Default no more than F0. H6 paraphrased and described wordings answered fast at most 0.05. H7 answers from the relation choice at least 0.98 right. H8 the run repeats. H9 the model path's gate holds on each setup.
+
+# --- Reproducibility block (all fields mandatory) ---
+code:
+  commit: 6e2ce2686ab025a25423ad8768e661e44264ee80          # 40-char sha, or "unknown" for a back-filled experiment
+  branch: main
+  entrypoint: "PROTOCOL.md Procedure (scripts/era2_step10.py build --measured; variant_harness compare --rewrite fast0|fast_all|fast_strict; era2_step10.py score|pair)"
+  dirty: true             # uncommitted changes at run time? if true, explain in ISSUES.md
+config:
+  path: null               # repo-relative path, or null if the run takes no config file
+  hash: null               # sha256:... of that file
+data:
+  name: "fresh rewording set, measured half (390); reworded bank (699); dev (284); Step 6 Sonnet tuning items (433)"
+  version: "reword-2026-11-25-measured (sealed until this run); variants-2026-08-29; bank-dev.json; card-sonnet-2026-11-16 tuning banks"
+  split: "measured half opened once for this experiment; other sets are regression"
+  n_examples: 1806
+  dvc_path: null           # this repository does not use DVC; leave null
+  hash: null               # md5:... or sha256:... of the dataset artifact
+seeds: [20261125]                  # [] means seeds were not recorded — say so in ISSUES.md
+n_runs: 1                  # SYSTEM runs over the question set — grading passes are not runs
+environment:
+  python: "3.13"
+  lockfile: env/requirements.lock
+  container: null
+compute:
+  hardware: "<cpu/gpu, ram>"
+  wall_clock_hours: 0.0
+  estimated_cost_usd: 0.0
+
+# --- LLM / agentic block (delete entirely if no model was in the loop) ---
+llm:
+  model: "<provider>/<model>@<version-or-date>"
+  temperature: 0.0
+  top_p: 1.0
+  max_tokens: 2048
+  prompt_files: []
+  prompt_hash: null
+  tool_schema_hash: null
+  total_input_tokens: null
+  total_output_tokens: null
+  nondeterminism_note: >
+    Provider-side nondeterminism remains even at temperature 0; results
+    are reported as mean ± std over n_runs.
+
+# --- Results block ---
+metrics:
+  primary: <metric name>
+  values: {}               # {metric: {mean: 0.0, std: 0.0, n: 1}} — must be non-empty when status: complete
+  withdrawn: {}            # values later retracted by amendment: {metric: {mean, std, n, withdrawn_on, reason, replaced_by}}
+baselines_compared: []
+statistical_test: null
+
+# --- Linkage ---
+supports_claims: []        # every ID here must exist in ../../CLAIMS.md
+figures: []                # every name here must have a file in figures/ and vice versa
+supersedes: null           # set in BOTH manifests or in neither; the validator checks symmetry
+superseded_by: null
+related: []

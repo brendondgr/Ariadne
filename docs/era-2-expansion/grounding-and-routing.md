@@ -295,7 +295,7 @@ produced. The same request gives the same outcome every time.
 | relation floor and margin | K6, K7 | not fitted: tried 2026-11-26 and failed its bar. On the fresh tuning half the best margin (1.15) accepted 6 options on the judged half and 4 were right (bar 0.98). So no relation is accepted by score, and no near-tie is defined | — | — |
 | read-back margin | C3 | not fitted: tried 2026-11-26 and failed its bar. At its loosest setting read-back rejected 210 of 300 right readings (bar 0.02) | — | — |
 | the kind check ships (C2, C6) | C6 | planted wrong readings on the fresh tuning half, fitted on even base questions, judged on odd | judged half: 1 of 150 right readings rejected (0.007); 121 of 150 wrong relations caught (0.81). It does not catch a wrong entity or a reversed direction | 2026-11-26 |
-| entity-alone answers: 2 unexplained words | amendment 8 | the same value as L11 | 1 was tried: 4 fewer wrong answers on the fresh tuning half, 9 more controls lost | 2026-11-26 |
+| entity-alone answers (strict setting only): 2 unexplained words | amendments 8, 9 | the same value as L11 | 1 was tried: 4 fewer wrong answers on the fresh tuning half, 9 more controls lost | 2026-11-26 |
 
 Fixed, not fitted: 8 candidates (L7); at most two options in a near-tie (K7).
 
@@ -414,5 +414,17 @@ exists. The files arrive with their phases:
      write-ups back up this id?" does not, and goes on (R8).
    - **K8 changes nothing measurable.** With all paraphrases, verbs only, or none, the option
      chosen by a card word is the same. The verbs-only list is kept for the hint's ordering.
+   - **Superseded in part by amendment 9:** the kind check and the entity-alone rule are
+     enforced on today's answers only under the strict setting.
    - **The router is applied around the pipeline** (`utils/agent/fast_path.py`), not inside the
      planner. The request's `mode` and the `fast_path` log event are not wired into the API yet.
+9. **2026-11-26, Phase G: no answer of today's rules is withheld by default.** With the kind
+   check and the entity-alone rule enforced on today's answers, the tuning run lost 30 controls
+   on the reworded bank (28 of them questions today's rules answer with the entity alone). The
+   plan's bar is 0 lost, never traded. So by default R2.4 and R8 do not withhold an answer
+   today's rules give for a found entity: the two rules only decide whether the option K3 chose
+   is tried instead. `ARIADNE_FAST_STRICT=1` enforces them. Tuning side, default against
+   strict: controls lost 0 against 29; fast answers right on the fresh half 192 of 233 (0.82)
+   against 191 of 223 (0.86); confidently wrong there 4 against 0. Neither reaches R2's intent
+   of 0.98, because the wrong fast answers that remain come from today's rules (a parent
+   returned for "child of", wider sets) and no rule here can see them.

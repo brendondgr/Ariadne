@@ -119,7 +119,12 @@ def _judged(out: Path, sname: str, cfg: str, authored: dict[str, set[str]], know
             # bank's gold holds its storage id. Both name one node, so they are compared as one.
             g = {**g, "gold_ids": [_public_id(x) for x in g["gold_ids"]]}
         j = inv.judge(kind, row, g, known, authored)
-        res[key] = {"row": row, "tier": row["tier"], "gold": gold[key], **j}
+        # "right": exact, or (a "what is X" question) the entity itself is returned. Its
+        # dossier may list neighbours, which the strict comparison counts against it.
+        ids = {str(i).upper() for i in row.get("entity_ids") or []}
+        right = bool(j["exact"]) or (g.get("shape") == "describe" and not g["negative"] and bool(g["anchors"])
+                                     and set(g["anchors"]) <= ids and not j["abstained"])
+        res[key] = {"row": row, "tier": row["tier"], "gold": gold[key], **j, "right": right}
     return res
 
 
@@ -148,20 +153,21 @@ def cmd_score(args: argparse.Namespace) -> int:
                 if v.get("error"):
                     c["errors"] += 1
                     continue
-                for k in ("exact", "abstained", "wrong_entity", "confidently_wrong"):
+                for k in ("exact", "right", "abstained", "wrong_entity", "confidently_wrong"):
                     c[k] += bool(v[k])
                 c["negative_answered"] += v["label"] == "negative_answered"
                 rt = (v["row"].get("rewrite") or {}).get("route") or {}
                 if rt:
                     c[f"route:{rt.get('outcome')}"] += 1
                     if rt.get("outcome") == "answer_now":
-                        c["fast_right"] += bool(v["exact"])
+                        c["fast_right"] += bool(v["right"])
+                c["lat_ms_sum"] += int(1000 * float((v["row"].get("timing") or {}).get("latency_s") or 0.0))
             result[cfg][sname] = {t: dict(c) for t, c in sorted(by.items())}
             print(f"\n== {cfg} / {sname}")
             for t, c in sorted(by.items()):
                 extra = " ".join(f"{k}={n}" for k, n in sorted(c.items()) if k.startswith(("route:", "fast_")))
                 print(f"  {t:38s} n={c['n']:4d} exact={c['exact']:4d} abst={c['abstained']:4d} "
-                      f"wrong={c['wrong_entity']:3d} cw={c['confidently_wrong']:3d} "
+                      f"right={c['right']:4d} wrong={c['wrong_entity']:3d} cw={c['confidently_wrong']:3d} "
                       f"neg_ans={c['negative_answered']:2d} err={c['errors']:2d} {extra}")
     if args.name:
         (out / args.name).write_text(json.dumps(result, indent=1, sort_keys=True) + "\n")
