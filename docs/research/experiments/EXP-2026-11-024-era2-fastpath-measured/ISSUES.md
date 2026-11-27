@@ -30,3 +30,13 @@
 8. **`code.dirty` is true:** the scorer correction (issue 1), the proof-set builder and the Part 2
    script were written after the pre-registration commit. No file under `utils/` changed between
    that commit and the runs.
+9. **Part 3 is one sitting per arm.** Two identical off runs disagree on 16 (`T-lazy`), 18
+   (`T-full`) and 38 (`T-lazy-G`) of 390 questions, so the on-against-off differences in § 5 are
+   not separated from variation. The gate was written with that in mind; H9's wording bound (+2)
+   was not, and is smaller than the spread between two off runs on the same wording (up to 5).
+10. **The sittings overlapped.** The Gemma chain and the Qwen chain ran at the same time from 15:21
+    to 17:22, against the protocol's "one setup at a time". They use different models behind the
+    relay, and model-less answers stayed at 3 or fewer during the overlap. Gemma's `on` run, taken
+    after it, has 8.
+11. **Token totals and the prompt hash were not recorded** by the harness for Part 3; the manifest
+    holds null for them.

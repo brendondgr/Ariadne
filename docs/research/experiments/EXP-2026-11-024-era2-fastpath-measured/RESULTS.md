@@ -12,7 +12,8 @@ off. Of the 51 wrong fast answers, 46 are answers today's rules give and the new
 5 come from the new relation choice, and 4 of those 5 are one base question whose right entry was
 reported under another spelling of its id.
 
-Part 3 (the model path) is reported in § 5.
+**The model path is not harmed** when its entity look-up answers by the ladder: the gate holds on
+all three setups (§ 5). The tighter prediction H9 fails on two of them, on one wording each.
 
 ## 2. Results table
 
@@ -87,7 +88,7 @@ Paired difference, both wordings: +0.076 (95% interval −0.018 to 0.169). On pa
 | H6 | paraphrased and described wordings answered fast at most 0.05 | 2 of 60 (0.033); 0 of 60 | yes |
 | H7 | answers from the relation choice at least 0.98 right | 99 of 104 (0.952) | **no** |
 | H8 | the run repeats | 390 of 390 rows identical | yes |
-| H9 | the model path's gate holds | § 5 | |
+| H9 | the model path's gate holds; paraphrased and described confidently wrong ≤ lower off + 2 | gate holds on 3 of 3; the wording bound holds on 1 of 3 (§ 5) | **no** |
 
 ## 4. Gates
 
@@ -104,7 +105,66 @@ wrong ones; Strict refuses unsupported answers and so loses 29 answers the older
 
 ## 5. Part 3 — the model path
 
-*(filled in when the sittings end)*
+The ladder was put behind the model path's entity look-up (`--lookups ladder`), nothing else
+changed. Each setup sat the measured half three times: off, off again, then on. Right and
+confidently wrong are counted as in Part 1, of 390 (`measured/scored_<setup>_<run>.json`).
+
+| Setup | Right off-A / off-B | Right on | Bar (right) | Conf. wrong off-A / off-B | Conf. wrong on | Bar | Gate |
+|---|---|---|---|---|---|---|---|
+| `T-lazy` (Qwen 3.8 27B, brief) | 289 / 273 | 283 | ≥ 257 | 39 / 46 | 33 | ≤ 46 | **pass** |
+| `T-full` (Qwen 3.8 27B, full) | 290 / 296 | 289 | ≥ 284 | 47 / 41 | 46 | ≤ 47 | **pass** |
+| `T-lazy-G` (Gemma 4 31B, brief) | 278 / 278 | 279 | ≥ 278 | 27 / 30 | 27 | ≤ 30 | **pass** |
+
+**The gate holds on all three setups: the model path is not harmed.** The stop rule did not fire;
+`T-full` sits on its edge for confidently wrong (46 against the lower off run's 41: +5, and the
+rule is "more than 5").
+
+**H9 fails on two of three setups,** on its second half (the paraphrased-name and description-only
+wordings, confidently wrong(on) ≤ lower off + 2):
+
+| Setup | Paraphrased name: off-A / off-B → on (bar) | Described: off-A / off-B → on (bar) | Held |
+|---|---|---|---|
+| `T-lazy` | 19 / 19 → 13 (≤ 21) | 13 / 18 → 13 (≤ 15) | yes |
+| `T-full` | 17 / 15 → 19 (≤ 17) | 18 / 15 → 17 (≤ 17) | **no** |
+| `T-lazy-G` | 12 / 12 → 9 (≤ 14) | 6 / 9 → 9 (≤ 8) | **no** |
+
+Right answers by wording, off-A / off-B → on:
+
+| Wording | `T-lazy` | `T-full` | `T-lazy-G` |
+|---|---|---|---|
+| original | 55 / 54 → 54 | 57 / 56 → 57 | 52 / 51 → 50 |
+| restructured | 55 / 54 → 55 | 57 / 56 → 57 | 53 / 53 → 52 |
+| synonym | 51 / 50 → 50 | 52 / 52 → 51 | 46 / 48 → 46 |
+| complete name | 53 / 51 → 52 | 52 / 53 → 54 | 43 / 45 → 49 |
+| paraphrased name | 22 / 19 → 23 | 23 / 27 → 24 | 28 / 25 → 30 |
+| described | 30 / 22 → 26 | 30 / 33 → 26 | 32 / 34 → 30 |
+| negative controls (30) | 23 / 23 → 23 | 19 / 19 → 20 | 24 / 22 → 22 |
+
+What the three runs per setup separate, counting only questions where both off runs agree:
+
+| Setup | Right in both off, wrong on | Wrong in both off, right on | Conf. wrong only on | Conf. wrong in both off, not on | Off runs disagree (right) |
+|---|---|---|---|---|---|
+| `T-lazy` | 7 | 10 | 4 | 11 | 16 |
+| `T-full` | 16 | 9 | 10 | 6 | 18 |
+| `T-lazy-G` | 12 | 17 | 4 | 4 | 38 |
+
+- **Complete and paraphrased names gain or hold** on every setup; Gemma gains most on complete
+  names (43 / 45 → 49).
+- **Described wording does not gain and, on `T-full`, loses:** 6 described questions right in both
+  off runs are wrong with the ladder and none is gained. On a description the ladder returns a
+  ranked list and never "found"; the full prompt appears to do worse with a list than with
+  today's single pick. This is one sitting per arm, and the two off runs themselves differ by up
+  to 8 on this wording.
+- **Run-to-run variation is as large as the effect:** two identical off runs disagree on 16 to 38
+  questions. No difference in this section is outside it except the direction on names.
+
+Small proof (before the sittings; tuning-side sets, off → on): `T-lazy-G` reworded-bank gold
+76 → 79, fresh name 52 → 54, paraphrased 25 → 33, described 37 → 41; `T-lazy` 76 → 76, 52 → 53,
+21 → 22, 29 → 36; `T-full` gold 80 → 81, the 180 fresh questions 108 → 117. No control was lost to
+a changed look-up, so no fix round was used.
+
+Model-less answers per run (off-A, off-B, on): `T-lazy` 2, 3, 3; `T-full` 1, 2, 3; `T-lazy-G`
+1, 1, 8. None is above 12; no run was re-taken.
 
 ## 6. What this does and does not show
 
@@ -119,6 +179,10 @@ wrong ones; Strict refuses unsupported answers and so loses 29 answers the older
   the entity alone), and nothing in the new rules can see them.
 - **Not shown:** anything about paraphrased wordings of the *link* beyond a kind word. Choosing a
   relation by search score failed its bar on the tuning side and accepts nothing here.
+- **Shown:** the ladder can sit behind the model path's look-up without lowering right answers or
+  raising confidently wrong ones beyond what two identical runs differ by.
+- **Not shown:** that it helps the model path. Names lean up, descriptions lean down, and one
+  sitting per arm cannot tell either from run-to-run variation.
 - **The decision model** helps order candidates for paraphrased names and not for descriptions; on
   the registered population its interval includes 0, so it is not kept.
 

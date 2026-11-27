@@ -5,9 +5,9 @@
 id: EXP-2026-11-024
 slug: era2-fastpath-measured
 title: "Era 2 Step 10 Phase H: the routed rules-only fast path (entity ladder, relation choice, kind check, router) against today's fast path on a sealed half no rule was fitted to, and the ladder behind the model path's look-up"
-status: running            # planned | running | complete | failed | superseded
+status: complete           # planned | running | complete | failed | superseded
 date_started: 2026-11-26
-date_completed: null       # null until status is complete/failed
+date_completed: 2026-11-26      # null until status is complete/failed
 authors: ["brendondgr", "Claude Fable 5.2"]
 
 purpose: >
@@ -39,13 +39,13 @@ environment:
   lockfile: env/requirements.lock
   container: null
 compute:
-  hardware: "<cpu/gpu, ram>"
-  wall_clock_hours: 0.0
+  hardware: "32-core x86_64 host, 121 GB RAM; local relay serving Qwen 3.8 27B and Gemma 4 31B"
+  wall_clock_hours: 6.5
   estimated_cost_usd: 0.0
 
 # --- LLM / agentic block (delete entirely if no model was in the loop) ---
 llm:
-  model: "<provider>/<model>@<version-or-date>"
+  model: "local relay :9090: default-model-2 = Qwen 3.8 27B (token id 248046), default-model = Gemma 4 31B (token id 106), both confirmed 2026-11-26; Part 2: d3-lite on :5107; Parts 1 and the fast path call no model"
   temperature: 0.0
   top_p: 1.0
   max_tokens: 2048
@@ -56,15 +56,47 @@ llm:
   total_output_tokens: null
   nondeterminism_note: >
     Provider-side nondeterminism remains even at temperature 0; results
-    are reported as mean ± std over n_runs.
+    are reported as mean ± std over n_runs. Part 3 takes each off arm twice and the
+    on arm once; RESULTS § 5 reports the spread between the two off runs.
 
 # --- Results block ---
 metrics:
-  primary: <metric name>
-  values: {}               # {metric: {mean: 0.0, std: 0.0, n: 1}} — must be non-empty when status: complete
+  primary: measured_right_default
+  values:
+    controls_lost_default: {mean: 0, std: 0.0, n: 1806}
+    controls_lost_strict: {mean: 29, std: 0.0, n: 1806}
+    decider_paired_diff: {mean: 0.0756, std: 0.0, n: 119}
+    link_answers_right: {mean: 99, std: 0.0, n: 104}
+    measured_confidently_wrong_F0: {mean: 25, std: 0.0, n: 390}
+    measured_confidently_wrong_default: {mean: 9, std: 0.0, n: 390}
+    measured_confidently_wrong_strict: {mean: 1, std: 0.0, n: 390}
+    measured_fast_accuracy_default: {mean: 0.7893, std: 0.0, n: 242}
+    measured_fast_accuracy_strict: {mean: 0.8304, std: 0.0, n: 230}
+    measured_paired_gain_default: {mean: 0.259, std: 0.0, n: 390}
+    measured_right_F0: {mean: 0.2872, std: 0.0, n: 390}
+    measured_right_default: {mean: 0.5462, std: 0.0, n: 390}
+    measured_right_strict: {mean: 0.5667, std: 0.0, n: 390}
+    model_confidently_wrong_T_full_offA: {mean: 47, std: 0.0, n: 390}
+    model_confidently_wrong_T_full_offB: {mean: 41, std: 0.0, n: 390}
+    model_confidently_wrong_T_full_on: {mean: 46, std: 0.0, n: 390}
+    model_confidently_wrong_T_lazy_G_offA: {mean: 27, std: 0.0, n: 390}
+    model_confidently_wrong_T_lazy_G_offB: {mean: 30, std: 0.0, n: 390}
+    model_confidently_wrong_T_lazy_G_on: {mean: 27, std: 0.0, n: 390}
+    model_confidently_wrong_T_lazy_offA: {mean: 39, std: 0.0, n: 390}
+    model_confidently_wrong_T_lazy_offB: {mean: 46, std: 0.0, n: 390}
+    model_confidently_wrong_T_lazy_on: {mean: 33, std: 0.0, n: 390}
+    model_right_T_full_offA: {mean: 290, std: 0.0, n: 390}
+    model_right_T_full_offB: {mean: 296, std: 0.0, n: 390}
+    model_right_T_full_on: {mean: 289, std: 0.0, n: 390}
+    model_right_T_lazy_G_offA: {mean: 278, std: 0.0, n: 390}
+    model_right_T_lazy_G_offB: {mean: 278, std: 0.0, n: 390}
+    model_right_T_lazy_G_on: {mean: 279, std: 0.0, n: 390}
+    model_right_T_lazy_offA: {mean: 289, std: 0.0, n: 390}
+    model_right_T_lazy_offB: {mean: 273, std: 0.0, n: 390}
+    model_right_T_lazy_on: {mean: 283, std: 0.0, n: 390}
   withdrawn: {}            # values later retracted by amendment: {metric: {mean, std, n, withdrawn_on, reason, replaced_by}}
-baselines_compared: []
-statistical_test: null
+baselines_compared: ["EXP-2026-11-023 configuration F0", "the model path with today's look-up (off-A, off-B)"]
+statistical_test: "Part 1: paired difference over 390 questions with a bootstrap 95% interval, Wilson interval on fast accuracy. Part 3: none; a pre-registered gate against the spread of two off runs"
 
 # --- Linkage ---
 supports_claims: []        # every ID here must exist in ../../CLAIMS.md
