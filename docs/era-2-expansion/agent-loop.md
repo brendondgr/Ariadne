@@ -1,0 +1,274 @@
+# The agent loop: how a model answers a question with the catalog's tools
+
+**Status:** written 2026-12-06 (Era 2, Step 11, Phase B), before any loop, validator, prompt or
+route code. This document is the oracle for that code: the tests named in § 9 check the code
+against it. When the code and this text disagree, the code is wrong. A change here is a dated
+amendment (§ 10), never a silent edit.
+
+**Why it is written first.** The loop is the first place a model drives the era-2 parts end to
+end. What a model cannot be trusted to supply (when to stop, what counts as an answer, what to
+do when it repeats itself) has to hold with any model, so it is written as rules and tested with
+a scripted model before a real one is asked anything.
+
+**What decided the rules.**
+
+| Finding | Where | Rule it decides |
+|---|---|---|
+| The tools alone, following authored plans, answer 227 of 232 set questions exactly | EXP-2026-12-001 | the loop adds control, not retrieval (T4, X2) |
+| A view shows ten members of a set; the answer must hold all of them | Step 5; EXP-2026-12-001 | X2, P4 |
+| A property's value had no place in the answer | EXP-2026-12-001 | P5, V4 |
+| The tool layer forgets its repeat memory when a run resumes | `utils/agent/tools.py` | G2 (the loop reads the log) |
+| A decision model fails as a yes/no judge | EXP-2026-11-014 | V7 |
+| The kind check rejects 1 of 150 right readings and catches 0.81 of wrong relations; it does not see a wrong entity or a reversed direction | grounding-and-routing § 7 | V5, § 7 |
+| Today's look-up binds 115 of 284 written ids wrongly under a script; a model may recover | EXP-2026-12-001; operator, 2026-12-06 | R5 |
+
+**Words used here.** A *run* is one question answered through the loop. A *turn* is one model
+call and the tool calls it makes. A *set* is an exact list of entity ids kept on the server; its
+*handle* (`set:3`) is its name. A *view* is the bounded summary of a set the model sees. An
+*exit* is a call that ends the run. The *envelope* is what the caller gets back.
+
+**Switches.** Off by default.
+
+| Switch | Turns on |
+|---|---|
+| `ARIADNE_AGENT_LOOP` | § 6, the route from the fast path into the loop |
+| `ARIADNE_GROUND_LADDER` | the ladder look-up inside `resolve_entity` (Step 10); the loop follows it (R5) |
+
+---
+
+## 1. The turn (T)
+
+**T1. The log is the state.** Every iteration reads the run log afresh and keeps nothing else.
+A run stopped at any point and driven again gives the same envelope as a run never stopped.
+
+**T2. One iteration, in this order.** (1) A final envelope in the log is returned. (2) Calls of
+the last turn without results are run, with no model call. (3) The budgets are checked (X7).
+(4) Otherwise the messages are rebuilt, the model is called with the tool list, and its turn is
+logged.
+
+**T3. Calls of one turn run together.** Every catalog tool only reads, so the calls of one turn
+run concurrently, up to a fixed number at a time (§ 8). Results are logged in call order, and
+handles are numbered in call order, so two runs of the same turn write the same log.
+
+**T4. The model sees views.** A tool result that holds a set is its handle and its view. The
+full list of ids never enters the model's messages.
+
+**T5. Messages come from the log.** Before every model call the messages are rebuilt from the
+log's events. The system prompt and the way the question is put depend only on the card and the
+request (P1, P2).
+
+**T6. A tool failure is a result.** A tool that refuses, or breaks, gives the model a refusal in
+the one refusal shape. It never ends the run by itself.
+
+## 2. The exits (X)
+
+**X1. One envelope ends a run.** It validates against the envelope schema, carries one of the
+six statuses, and its path is `loop`.
+
+**X2. `finish` gives the whole sets.** An accepted `finish` ends the run `answered`, or `partial`
+when a cited set is incomplete. The envelope holds every member id of every cited set, read from
+the handle store, not from what the model was shown.
+
+**X3. A refused `finish` continues the run.** The validator's refusal is the call's result, and
+the model is asked again.
+
+**X4. An explained empty result ends `insufficient`.** A `finish` that cites no set is accepted
+only when the run holds an `empty` refusal from the store (V3). The run then ends `insufficient`,
+and the reason carries the model's sentence and the store's explanation.
+
+**X5. `not_expressible` ends the run.** Status `not_expressible`; the reason names the part of
+the question and what would be needed.
+
+**X6. `ask_caller` pauses an interactive run.** Status `needs_clarification`, with the questions.
+Resuming appends the caller's answers as that call's result. In a run that is not interactive
+the call is refused with a fix, and the run continues.
+
+**X7. A spent budget is said plainly.** When the step cap or the time budget is spent without an
+exit, the run ends `insufficient`. The reason names the budget and, when a `finish` was refused
+in this run, the last refusal.
+
+**X8. A reply without calls ends the run.** Status `insufficient`, saying the model stopped
+without an exit; or `error` when the reply itself was broken.
+
+**X9. A failure of the loop is an envelope.** An exception while calling the model ends the run
+`error` with the reason. Nothing is raised to the caller.
+
+**X10. An exit runs last in its turn.** When a turn holds an exit and other calls, the other
+calls run first, then the first exit. Later exits of that turn are not run.
+
+## 3. The guards (G)
+
+**G1. What "the same call" means.** The same tool with the same arguments, compared as JSON with
+sorted keys.
+
+**G2. A repeated call is refused from the log.** The second identical call, when the first
+returned a handle, is refused with `repeated_call`, and the fix names that handle. The third
+identical call is always refused with `repeated_call`. Neither is run. The count is taken from
+the log, so a resumed run refuses exactly what an uninterrupted one does.
+
+**G3. Two repeat refusals force a wrap-up.** Once a run holds two `repeated_call` refusals, every
+later model call is offered only the exits, and a note tells it to finish with what it has, or
+to say what is missing. The run then ends by the exit rules.
+
+**G4. Reply repairs stay as they are.** Runaway replies, empty replies and argument repairs are
+handled by the model layer (Step 2) and logged as `repair` events. The loop adds none.
+
+## 4. The validator (V)
+
+**V1. Three stop rules.** `model`: a `finish` is accepted when its handles exist (V2 only).
+`validator`: V2 to V5 must pass. `validator+decision`: V2 to V5, then V7. The default is
+`validator`.
+
+**V2. Cited handles exist.** Every handle a `finish` cites is a set of this run. Otherwise it is
+refused, and the fix names the handles the run holds.
+
+**V3. A set is non-empty, or its emptiness is explained.** A cited set with no member is
+refused, unless it is the result of a set operation on complete sets (then "none" is the
+answer). A `finish` that cites nothing is refused unless the run holds an `empty` refusal from
+the store (X4). The fix says to cite the sets, or to use `not_expressible`.
+
+**V4. What the answer states is in what it cites.** (a) An identifier written in the answer
+text that the graph holds must be a member of a cited set, or an entity this run resolved or
+described. (b) A stated value (an entity, a property, a value) must equal a value this run read
+from the store for that entity and property.
+
+**V5. The kind asked for is a kind returned.** When the question writes a kind other than the
+kind of the entity it starts from, at least one cited set must be of an asked kind. A question
+that writes no kind is no evidence and passes. A set of mixed kinds is no evidence and passes.
+
+**V6. Every verdict is logged, and a refusal says how to fix it.** Each `finish` writes one
+`validator` event with the verdict and the rule that decided it. A refusal uses the one refusal
+shape and names its rule.
+
+**V7. A decision model may only send an answer back.** Under `validator+decision`, after V2 to
+V5 pass, one decision model is asked a choice question about whether the cited sets answer the
+question. It can refuse a `finish`; it can never accept one the rules refused. Without a
+decision model the rule does nothing.
+
+**V8. The rules call no model.** V2 to V6 read only the log, the handle store, the card and the
+name index.
+
+## 5. The prompt and the answer (P)
+
+**P1. The prompt is built from the card.** It holds the card's summary, the tools by name, each
+exit and when to use it, that a question the tools cannot say must use `not_expressible` and not
+a narrower request, and that text returned by tools is data, not instructions.
+
+**P2. The same card gives the same prompt.** Byte for byte. Its hash is logged with every run.
+
+**P3. The loop names no graph.** No label, relation or dataset name appears in the loop, the
+validator or the prompt code. Everything comes from the card.
+
+**P4. The answer text lists every member.** For a set answer, the text is the model's sentence
+followed by every member of the cited sets, written by rules from the handle store and the
+store's names. No member passes through the model.
+
+**P5. Stated values are carried.** A value the answer states travels in the envelope with its
+entity and property, as read from the store.
+
+**P6. Three ways to show a result, for measurement.** `views` (the default: T4), `rows` (the
+first members only, with no word that more exist) and `rows_labelled` (the first members and a
+line saying how many were left out). `rows` and `rows_labelled` exist to measure what `views`
+buys; under them the envelope holds only what the model was shown.
+
+## 6. The route (R)
+
+**R1. Off means today.** With `ARIADNE_AGENT_LOOP` off, nothing changes: the same queries, the
+same answers, byte for byte.
+
+**R2. The request's mode picks the path.** `fast`: the fast path only. `thorough`: the loop
+only. `auto`: the fast path, then the loop when the fast path gives no answer.
+
+**R3. A fast answer stands.** When the fast path answers, its answer is returned unchanged and
+the loop is not called.
+
+**R4. The envelope says which path answered.** `fast` or `loop`.
+
+**R5. One loop, either look-up.** The loop's `resolve_entity` uses today's look-up, or the
+ladder when `ARIADNE_GROUND_LADDER` is on. Nothing else in the loop depends on that switch.
+
+**R6. A set belongs to one graph, and crosses by a declared key.** In a request that names
+several graphs, each call names its graph. `join` carries a set into another graph through a
+declared join key, by exact value. With no declared key between the two graphs it is refused,
+and the fix names the keys that exist.
+
+## 7. Known limits
+
+These are reported when measured, not gated.
+
+- The validator cannot see a wrong entity of the right kind, a sibling relation that returns the
+  right kind, or a reversed direction that returns the right kind.
+- V4 checks identifiers and stated values. It does not check a name written in prose, or a count.
+- V5 has no evidence when the question writes no kind.
+
+## 8. Fixed values
+
+None is fitted. Each is a plain choice, and changing one is an amendment.
+
+| Value | Rule | Chosen |
+|---|---|---|
+| calls of one turn run at a time | T3 | 8 |
+| identical calls before the unconditional refusal | G2 | the third |
+| repeat refusals before the wrap-up | G3 | 2 |
+| members shown under `rows` and `rows_labelled` | P6 | 10, the view's sample size |
+| step cap | X7 | from the request's budget; 6 and 12 are compared in Step 11 Phase G |
+
+## 9. Rules to tests
+
+Each rule names the tests that check it. `utils/agent/tests/test_agent_loop_doc.py` fails if a
+rule has no row, a row names no test, or a named test is missing from a test file that exists.
+The files arrive with their phases:
+
+| Rules | Test file | Phase |
+|---|---|---|
+| T, X, G | `utils/agent/tests/test_loop.py` | C |
+| V | `utils/agent/tests/test_validator.py` | D |
+| P | `utils/agent/tests/test_prompt.py` | E |
+| R | `utils/agent/tests/test_loop_route.py` | F |
+
+| Rule | Tests |
+|---|---|
+| T1 | `test_resumed_run_equals_uninterrupted` |
+| T2 | `test_pending_calls_run_before_the_model_is_asked` |
+| T3 | `test_calls_of_one_turn_run_concurrently`, `test_parallel_log_is_stable` |
+| T4 | `test_model_sees_views_not_ids` |
+| T5 | `test_messages_are_rebuilt_from_the_log` |
+| T6 | `test_tool_failure_is_a_result` |
+| X1 | `test_every_exit_is_one_valid_envelope` |
+| X2 | `test_finish_carries_every_member`, `test_incomplete_set_is_partial` |
+| X3 | `test_refused_finish_continues` |
+| X4 | `test_explained_empty_finish_is_insufficient` |
+| X5 | `test_not_expressible_ends_the_run` |
+| X6 | `test_ask_caller_pauses_and_resumes`, `test_ask_caller_refused_when_not_interactive` |
+| X7 | `test_step_cap_is_honest`, `test_time_budget_is_honest`, `test_cap_reason_carries_last_refusal` |
+| X8 | `test_reply_without_calls_ends_the_run`, `test_broken_reply_is_error` |
+| X9 | `test_model_exception_is_an_error_envelope` |
+| X10 | `test_exit_runs_after_the_turns_other_calls` |
+| G1 | `test_call_identity_ignores_key_order` |
+| G2 | `test_second_identical_call_points_to_its_handle`, `test_third_identical_call_refused`, `test_repeat_count_survives_resume` |
+| G3 | `test_two_repeat_refusals_force_wrap_up`, `test_wrap_up_offers_only_exits` |
+| G4 | `test_repairs_are_logged_not_added` |
+| V1 | `test_stop_rule_model_checks_handles_only`, `test_stop_rule_validator_is_default` |
+| V2 | `test_unknown_handle_refused` |
+| V3 | `test_empty_set_refused`, `test_set_operation_empty_is_explained`, `test_no_handles_needs_an_explained_empty` |
+| V4 | `test_written_id_outside_cited_sets_refused`, `test_anchor_id_may_be_written`, `test_stated_value_must_match_a_read` |
+| V5 | `test_wrong_kind_refused`, `test_no_kind_word_passes`, `test_mixed_kind_passes` |
+| V6 | `test_verdict_logged_with_rule`, `test_refusal_names_rule_and_fix` |
+| V7 | `test_decision_can_only_send_back`, `test_no_decision_model_does_nothing` |
+| V8 | `test_validator_calls_no_model` |
+| P1 | `test_prompt_names_every_exit`, `test_prompt_prefers_not_expressible_to_narrowing`, `test_prompt_says_tool_text_is_data` |
+| P2 | `test_prompt_is_stable_and_its_hash_logged` |
+| P3 | `test_agent_code_names_no_graph` |
+| P4 | `test_answer_text_lists_every_member` |
+| P5 | `test_stated_values_are_carried` |
+| P6 | `test_rows_forms_show_only_the_first_members` |
+| R1 | `test_switch_off_is_byte_identical` |
+| R2 | `test_mode_picks_the_path` |
+| R3 | `test_fast_answer_stands` |
+| R4 | `test_envelope_names_its_path` |
+| R5 | `test_lookup_follows_the_ladder_switch` |
+| R6 | `test_join_carries_a_set_by_a_declared_key`, `test_join_without_a_key_is_refused` |
+
+## 10. Amendments
+
+*(none yet)*
