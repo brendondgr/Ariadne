@@ -64,7 +64,7 @@ at the listener during the runs.
 Step 6's 49 exit items: F0 answers 17 and refuses 32; Default answers 11 and refuses 38. Of the 11
 ambiguous ones, F0 answers 8 and Default 2.
 
-**Part 2: the decision model's second opinion** (d3-lite alone; pplx was not listening). On the 119
+**Part 2: the decision model's second opinion** (d3-lite alone on 2026-11-26; pplx added below). On the 119
 measured-half questions whose status is `candidates`:
 
 | Wording | n | Gold entity in the list | Gold first, ladder's order | Gold first, after d3-lite | Improved, harmed |
@@ -75,6 +75,21 @@ measured-half questions whose status is `candidates`:
 
 Paired difference, both wordings: +0.076 (95% interval −0.018 to 0.169). On paraphrased names alone:
 +0.136 (0.007 to 0.264). Mean latency 0.33 to 0.51 s per question (two option orders).
+
+**Added 2026-12-06: the same test with pplx-decider,** which was not listening on 2026-11-26. It
+ran alone, on the same 119 questions and the same candidate lists (`decider_pplx_measured.json`):
+
+| Wording | n | Gold first, ladder's order | Gold first, after pplx | Improved, harmed |
+|---|---|---|---|---|
+| Paraphrased name | 59 | 14 | 23 | 13, 4 |
+| Description only | 60 | 37 | 35 | 9, 11 |
+| Both | 119 | 51 | 58 | 22, 15 |
+
+Paired difference, both wordings: +0.059 (95% interval −0.042 to 0.160). On paraphrased names
+alone: +0.153 (0.017 to 0.288). On descriptions: −0.033 (−0.183 to 0.117). Mean latency about
+0.59 s per question. The outcome is the same as d3-lite's: on the registered population the
+interval includes 0, so the second opinion is not kept. Both models help on paraphrased names
+and neither helps on descriptions.
 
 ## 3. Predictions
 

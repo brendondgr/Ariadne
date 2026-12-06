@@ -26,6 +26,7 @@ it held when the number was computed.
 | measured/scored_fast_all.json | docs/evaluation/experiments/fastpath-measured-2026-11-26/measured/scored_fast_all.json | 1674556 | sha256:146a3cfc234c485ad6ad4bbe60e3ed56ad490f44dcb0a6cf7fc4b4082c519278 | Default routed fast path, no model on the measured half (390) |
 | measured/scored_fast_all_check.json | docs/evaluation/experiments/fastpath-measured-2026-11-26/measured/scored_fast_all_check.json | 1674561 | sha256:98cc993ff0c3749764eeb43aa4cd7f9fa4ae24fe16ed55198f1cd990a645ecd5 | Default again; the repeat on the measured half (390) |
 | measured/scored_fast_strict.json | docs/evaluation/experiments/fastpath-measured-2026-11-26/measured/scored_fast_strict.json | 1663699 | sha256:0f34d8055d568c78af736170270116034430528e6f879ff1aa0286c2ee319db8 | Strict routed fast path, no model on the measured half (390) |
+| decider_pplx_measured.json | docs/evaluation/experiments/fastpath-measured-2026-11-26/decider_pplx_measured.json | 20819 | sha256:d5aa9c2d829dc7845a8454f82115704e97650d9df8c98847b776e62c3b259602 | Part 2 with pplx-decider, run 2026-12-06 |
 
 If this experiment reads no raw output outside `docs/research/`, delete the
 table and write one line: `No external artifacts: <why>` — the validator

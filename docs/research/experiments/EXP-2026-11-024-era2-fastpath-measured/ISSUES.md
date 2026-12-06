@@ -19,7 +19,7 @@
    wrong as registered. Counted right, the relation choice is 103 of 104 and Default's fast
    accuracy 195 of 242 (0.806). H7 fails either way on the registered count; no gate changes.
 4. **Part 2 used the fallback decision model.** pplx-decider on `:7500` was not listening on
-   2026-11-26. d3-lite ran alone. The pplx run is not done.
+   2026-11-26. d3-lite ran alone. The pplx run was done on 2026-12-06, after the experiment was marked complete, with the same script and candidate lists; it is reported beside d3-lite's in RESULTS § 2 and changes no outcome.
 5. **One connection is in the listener's log,** at 13:44:09, before the first run started at
    13:45:40. It is the experimenter's own check that the listener was up.
 6. **The router is applied around the pipeline** (`utils/agent/fast_path.py`), by the harness. The
