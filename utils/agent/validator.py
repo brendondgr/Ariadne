@@ -1,0 +1,288 @@
+#!/usr/bin/env python3
+"""The answer validator (Era 2, Step 11): when is a model's ``finish`` accepted?
+
+The rules are ``docs/era-2-expansion/agent-loop.md`` § 4 (V1-V8); when this module and that
+text disagree, this module is wrong. A :class:`Validator` is the loop's checker
+(:data:`utils.agent.loop.Checker`): it reads the run's log, its handle store, the card and the
+name index, and returns a :class:`~utils.agent.loop.Verdict`. It calls no model (V8); under the
+``validator+decision`` stop rule it may ask the one decision model it was given, which can only
+send an answer back (V7).
+
+What it cannot see is written in § 7 of the rules: a wrong entity of the right kind, a sibling
+relation or a reversed direction that returns the right kind. Those are measured, not claimed.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Callable, Iterable
+from typing import Any
+
+from utils.agent import errors as E
+from utils.agent.catalog import Catalog, words
+from utils.agent.contracts import AgentRequest
+from utils.agent.handles import HandleStore, SetRecord
+from utils.agent.log import Event
+from utils.agent.loop import STOP_RULES, Verdict, cited, handles_exist
+
+def _key(i: Any) -> str:
+    return str(i).strip().upper()
+
+
+def _plain(v: Any) -> Any:
+    """A value in one spelling: a list as a sorted list of strings, anything else as a string."""
+    if isinstance(v, (list, tuple, set)):
+        return sorted(str(x).strip() for x in v)
+    return str(v).strip()
+
+
+def _same(a: Any, b: Any) -> bool:
+    x, y = _plain(a), _plain(b)
+    if isinstance(x, list) != isinstance(y, list):
+        x, y = (x if isinstance(x, list) else [x]), (y if isinstance(y, list) else [y])
+    if x == y:
+        return True
+    try:
+        return not isinstance(x, list) and float(x) == float(y)
+    except (TypeError, ValueError):
+        return False
+
+
+class Validator:
+    """V1-V8. ``held_ids(text)`` gives the identifiers a text writes that the graph holds;
+    ``store_ids(written)`` gives the store's spelling of one. Both default to "none known"."""
+
+    def __init__(self, catalog: Catalog, *, stop_rule: str = "validator",
+                 held_ids: Callable[[str], Iterable[str]] | None = None,
+                 store_ids: Callable[[str], Iterable[str]] | None = None,
+                 decide: Callable[[AgentRequest, dict[str, Any], list[SetRecord]], bool | None] | None = None) -> None:
+        if stop_rule not in STOP_RULES:
+            raise ValueError(f"stop_rule must be one of {STOP_RULES}")
+        self.catalog = catalog
+        self.stop_rule = stop_rule
+        self._held = held_ids or (lambda text: ())
+        self._store = store_ids or (lambda written: (written,))
+        self._decide = decide
+
+    @classmethod
+    def for_tools(cls, tools: Any, **kw: Any) -> "Validator":
+        """A validator over a run's :class:`~utils.agent.tools.Tools` (its card, name index and store)."""
+        def held(text: str) -> tuple[str, ...]:
+            if not getattr(tools, "name_dataset", None):
+                return ()
+            from utils.specialists.resolve import ladder
+
+            try:
+                return tuple(ladder.held_ids(text, tools.name_dataset))
+            except Exception:  # noqa: BLE001 - no name index for this graph: nothing is known to be an id
+                return ()
+
+        return cls(tools.catalog, held_ids=held, store_ids=tools.store_ids_for, **kw)
+
+    # ------------------------------------------------------------------ #
+
+    def __call__(self, request: AgentRequest, args: dict[str, Any], events: list[Event],
+                 handles: HandleStore) -> Verdict:
+        v = handles_exist(request, args, events, handles)                       # V2
+        if not v.ok or self.stop_rule == "model":
+            return v
+        records = [handles.get(h) for h in cited(args)]
+        facts = _Facts(events)
+        for step in (self._v3, self._v4, self._v5):
+            v = step(request, args, records, facts)
+            if v is not None and (not v.ok or v.status == "insufficient"):
+                return v
+        values = tuple(self._confirmed(args, facts))
+        if self.stop_rule == "validator+decision" and self._decide is not None:  # V7
+            if self._decide(request, args, records) is False:
+                detail = "the cited sets do not answer the question as asked"
+                return Verdict(False, "V7", detail, refusal=E.refusal(
+                    "invalid_request", detail,
+                    "re-read the question; build the set it asks for, or say what is missing with not_expressible",
+                    [E.problem("handles", cited(args))], rule="V7"))
+        return Verdict(True, "V5", values=values)
+
+    # -- V3 ------------------------------------------------------------- #
+
+    def _v3(self, request: AgentRequest, args: dict[str, Any], records: list[SetRecord],
+            facts: "_Facts") -> Verdict | None:
+        if not records:
+            if facts.empties:
+                last = facts.empties[-1]
+                return Verdict(True, "V3", "no set cited; the store explained an empty result",
+                               status="insufficient", reason=str(last.get("detail") or "the store found nothing"))
+            detail = "the answer cites no set, and the store has not said that anything is empty"
+            return Verdict(False, "V3", detail, refusal=E.refusal(
+                "invalid_request", detail,
+                "cite the handles of the sets the answer rests on; if the tools cannot express the question, "
+                "call not_expressible", [E.problem("handles", [])], rule="V3"))
+        for r in records:
+            if r.ids or r.total:
+                continue
+            if r.origin.get("op") and r.complete:
+                continue                                    # none in both, none left: the emptiness is the answer
+            detail = f"{r.handle} has no member, and nothing explains why"
+            return Verdict(False, "V3", detail, refusal=E.refusal(
+                "invalid_request", detail, "cite a set that has members, or finish citing no set once a tool has "
+                "said the result is empty", [E.problem("handles", r.handle)], rule="V3"))
+        return None
+
+    # -- V4 ------------------------------------------------------------- #
+
+    def _stored(self, written: str) -> set[str]:
+        try:
+            return {_key(written)} | {_key(i) for i in self._store(written)}
+        except Exception:  # noqa: BLE001 - a store that cannot translate leaves the written form
+            return {_key(written)}
+
+    def _v4(self, request: AgentRequest, args: dict[str, Any], records: list[SetRecord],
+            facts: "_Facts") -> Verdict | None:
+        text = str(args.get("answer") or "")
+        written = list(dict.fromkeys(self._held(text)))
+        held_keys = {_key(w) for w in written}
+        # an identifier the graph does not hold must still have come from the question or the graph
+        seen = _key(request.question) + " " + facts.seen
+        invented = [tok for tok in dict.fromkeys(_id_tokens(text))
+                    if _key(tok) not in held_keys and _key(tok) not in seen]
+        if written or invented:
+            allowed = {_key(i) for r in records for i in r.ids} | {_key(i) for i in facts.named}
+            for q in self._held(request.question):
+                allowed |= self._stored(q)
+            for a in list(facts.named):
+                allowed |= self._stored(a)
+            for v in facts.read_texts:                      # an id inside a value this run read
+                for i in self._held(v):
+                    allowed |= self._stored(i)
+            outside = [w for w in written if not (self._stored(w) & allowed)] + invented
+            if outside:
+                detail = f"the answer names {outside}, which no cited set holds"
+                return Verdict(False, "V4", detail, refusal=E.refusal(
+                    "invalid_request", detail,
+                    "cite the set that holds them, or leave them out: the caller is given every member of the "
+                    "cited sets", [E.problem("answer", outside)], rule="V4"))
+        for val in args.get("values") or []:
+            if not isinstance(val, dict):
+                continue
+            read = facts.value(self._stored(str(val.get("id"))), str(val.get("property")))
+            if read is _MISSING or not _same(read, val.get("value")):
+                shown = "nothing read" if read is _MISSING else repr(read)
+                detail = (f"the stated value {val.get('property')!r} of {val.get('id')!r} is {val.get('value')!r}, "
+                          f"but this run read {shown}")
+                return Verdict(False, "V4", detail, refusal=E.refusal(
+                    "invalid_request", detail, "read the entity with describe, and state the value it shows",
+                    [E.problem("values", val)], rule="V4"))
+        return None
+
+    def _confirmed(self, args: dict[str, Any], facts: "_Facts") -> list[dict[str, Any]]:
+        out = []
+        for val in args.get("values") or []:
+            if isinstance(val, dict):
+                read = facts.value(self._stored(str(val.get("id"))), str(val.get("property")))
+                if read is not _MISSING:
+                    out.append({"id": str(val.get("id")), "property": str(val.get("property")), "value": read})
+        return out
+
+    # -- V5 ------------------------------------------------------------- #
+
+    def asked(self, question: str, facts: "_Facts") -> set[str]:
+        """The kinds the question writes, other than the kind of the entity it starts from."""
+        from utils.agent.link_choice import asked_kinds
+
+        own = set(facts.own_kinds)
+        kinds = set(asked_kinds(question, self.catalog, mentions=sorted(facts.mentions)))
+        own_words = {words(k) for k in own}
+        return {k for k in kinds if k not in own and not any(f" {words(k)} " in f" {w} " for w in own_words)}
+
+    def _v5(self, request: AgentRequest, args: dict[str, Any], records: list[SetRecord],
+            facts: "_Facts") -> Verdict | None:
+        asked = self.asked(request.question, facts)
+        if not asked:
+            return None
+        if self._confirmed(args, facts):
+            return None                                     # the answer is a value it read, not a set
+        labels = set(self.catalog.labels())
+        got: set[str] = set()
+        for r in records:
+            kinds = facts.kinds.get(r.handle) or {k for k in str(r.kind).split("|") if k}
+            if not kinds or not kinds <= labels:
+                return None                                 # kinds the run does not know are no evidence
+            got |= kinds
+        # a kind whose name holds the asked kind's words is that kind, more narrowly named
+        if any(f" {words(a)} " in f" {words(g)} " for a in asked for g in got):
+            return None
+        detail = f"the question asks for {sorted(asked)}, and the cited sets hold {sorted(got)}"
+        return Verdict(False, "V5", detail, refusal=E.choice(
+            "invalid_request", detail, "handles", cited(args), sorted(asked), what="a set of one of these kinds",
+            hint="expand to that kind (to_label), then cite the set it returns", rule="V5"))
+
+
+_MISSING = object()
+
+
+def _id_tokens(text: str) -> list[str]:
+    """Tokens shaped like an identifier: letters, then a digit somewhere (the look-up's own shape)."""
+    from utils.specialists.resolve.ladder import _ID_TOKEN_RE
+
+    return [t.rstrip(".-_") for t in _ID_TOKEN_RE.findall(text or "")]
+
+
+class _Facts:
+    """What the log says this run resolved, described and was told is empty."""
+
+    def __init__(self, events: list[Event]) -> None:
+        calls = {e.payload["id"]: e.payload for e in events if e.type == "tool_call"}
+        self.named: set[str] = set()          # entities the run resolved, described or started from
+        self.mentions: set[str] = set()       # the words it looked up
+        self.own_kinds: set[str] = set()      # kinds of the entities it started from
+        self.empties: list[dict[str, Any]] = []
+        self.kinds: dict[str, set[str]] = {}  # the labels a set's view showed, when it showed them all
+        self._values: list[tuple[set[str], dict[str, Any]]] = []
+        self.read_texts: list[str] = []       # the property values it read, as text
+        texts: list[str] = []                 # everything a tool was asked or returned, upper case
+        for e in events:
+            if e.type != "tool_result":
+                continue
+            c = e.payload.get("content")
+            call = calls.get(e.payload["id"]) or {}
+            a = call.get("arguments") if isinstance(call.get("arguments"), dict) else {}
+            texts.append(_key(json.dumps([a, c], ensure_ascii=False, default=str)))
+            if not isinstance(c, dict):
+                continue
+            if c.get("code") == "empty":
+                self.empties.append(c)
+            shown = (c.get("facets") or {}).get("label") if isinstance(c.get("facets"), dict) else None
+            if isinstance(c.get("handle"), str) and isinstance(shown, dict) and shown and "(other)" not in shown:
+                self.kinds[c["handle"]] = {str(k) for k in shown}
+            name = e.payload.get("name")
+            if name == "resolve_entity":
+                if a.get("text"):
+                    self.mentions.add(str(a["text"]))
+                if c.get("status") == "found":
+                    self.named |= {str(i) for i in c.get("ids") or []}
+                    self.named |= {str(x.get("id")) for x in c.get("candidates") or [] if isinstance(x, dict)}
+                    if c.get("kind"):
+                        self.own_kinds.add(str(c["kind"]))
+            elif name == "describe" and c.get("kind") == "entity":
+                ids = {str(c.get("id")), str(a.get("target"))} | {str(r.get("id")) for r in c.get("rows") or []
+                                                                   if isinstance(r, dict)}
+                self.named |= ids
+                self.mentions.add(str(a.get("target")))
+                for r in c.get("rows") or []:
+                    if isinstance(r, dict) and r.get("label"):
+                        self.own_kinds.add(str(r["label"]))
+                self._values.append(({_key(i) for i in ids}, dict(c.get("properties") or {})))
+                self.read_texts += [str(v) for v in (c.get("properties") or {}).values()]
+            elif name == "expand" and isinstance(a.get("from"), list):
+                self.named |= {str(i) for i in a["from"]}
+                self.mentions |= {str(i) for i in a["from"]}
+
+        self.seen = " ".join(texts)
+
+    def value(self, ids: set[str], prop: str) -> Any:
+        for keys, props in self._values:
+            if keys & ids and prop in props:
+                return props[prop]
+        return _MISSING
+
+
+__all__ = ["Validator"]

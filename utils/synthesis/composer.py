@@ -1919,3 +1919,23 @@ def _headline(
     if evidence.unsupported:
         parts.append(f"{len(evidence.unsupported)} part(s) unsupported")
     return "; ".join(parts) + "."
+
+
+def compose_from_sets(sentence: str, sets: list[dict]) -> str:
+    """The agent loop's answer text (Era 2 Step 11, rule P4): a sentence, then every member.
+
+    ``sets`` is a list of ``{"kind", "total", "complete", "members": [(id, name), ...]}``,
+    already read in full from the handle store. Nothing is cut and nothing is reordered, so the
+    text lists exactly the members the envelope's sets hold. An incomplete set says so.
+    """
+    parts = [sentence.strip()] if sentence and sentence.strip() else []
+    for s in sets:
+        members = list(s.get("members") or [])
+        kind = str(s.get("kind") or "").strip()
+        head = f"{kind} ({len(members):,})" if kind else f"{len(members):,} members"
+        if not s.get("complete", True):
+            head += f", incomplete: {len(members):,} of at least {int(s.get('total') or len(members)):,} held"
+        lines = [head + (":" if members else ": none")]
+        lines += [f"- {i} {name}".rstrip() for i, name in members]
+        parts.append("\n".join(lines))
+    return "\n\n".join(parts)

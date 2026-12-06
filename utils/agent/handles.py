@@ -102,9 +102,12 @@ def _n(handle: str) -> int:
 class HandleStore:
     """The sets of one run. Thread-safe; shares the run log's database file."""
 
-    def __init__(self, path: str | Path, run_id: str) -> None:
+    def __init__(self, path: str | Path, run_id: str, *, graph: str | None = None) -> None:
         self.path = Path(path)
         self.run_id = run_id
+        #: In a run over several graphs, each graph's tools hold a store tagged with their graph:
+        #: it stamps the sets it makes, and sees only its own (Step 11, rule R6). Untagged sees all.
+        self.graph = graph
         self._c = sqlite3.connect(self.path, check_same_thread=False, isolation_level=None, timeout=30)
         self._lock = threading.RLock()
         with self._lock:
@@ -124,6 +127,8 @@ class HandleStore:
             raise ValueError(f"a complete set's total ({tot}) must equal its ids ({len(uniq)})")
         if not complete and tot < len(uniq):
             raise ValueError("an incomplete set's total cannot be below the ids it holds")
+        if self.graph is not None:
+            origin = {**(origin or {}), "graph": self.graph}
         ctx = _CALL.get()
         if ctx is not None:
             ctx["n"] += 1
@@ -166,13 +171,17 @@ class HandleStore:
                                   "WHERE run_id = ? AND n = ?", (self.run_id, n)).fetchone()
         if row is None:
             raise KeyError(f"no {handle} in this run")
-        return SetRecord(handle, row[0], tuple(json.loads(row[1])), int(row[2]), bool(row[3]), row[4],
-                         json.loads(row[5]))
+        origin = json.loads(row[5])
+        if self.graph is not None and origin.get("graph") not in (None, self.graph):
+            raise KeyError(f"{handle} is a set of graph {origin.get('graph')!r}, not of {self.graph!r}")
+        return SetRecord(handle, row[0], tuple(json.loads(row[1])), int(row[2]), bool(row[3]), row[4], origin)
 
     def handles(self) -> list[str]:
         with self._lock:
-            rows = self._c.execute("SELECT n FROM handles WHERE run_id = ? ORDER BY n", (self.run_id,)).fetchall()
-        return [f"set:{r[0]}" for r in rows]
+            rows = self._c.execute("SELECT n, origin FROM handles WHERE run_id = ? ORDER BY n",
+                                   (self.run_id,)).fetchall()
+        return [f"set:{n}" for n, origin in rows
+                if self.graph is None or json.loads(origin).get("graph") in (None, self.graph)]
 
     def set_op(self, op: str, a: str, b: str) -> SetRecord:
         """intersect / union / minus of two stored sets, as a new handle.

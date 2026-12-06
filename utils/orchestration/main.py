@@ -424,3 +424,33 @@ def run_pipeline(
     for _event, _payload in iter_pipeline(question, run=run, **kwargs):
         pass
     return run
+
+
+def answer_request(request: Any, *, loop: Any = None, **pipeline_kwargs: Any) -> Any:
+    """One request in, one answer envelope out, on the path its mode and the switch pick.
+
+    Era 2 Step 11 (``docs/era-2-expansion/agent-loop.md`` § 6). The fast path is today's
+    pipeline, its answer put in the envelope. With ``ARIADNE_AGENT_LOOP`` off (the default)
+    that is all that runs, so nothing changes. With it on, a request in mode ``auto`` goes on to
+    ``loop`` when the fast path gives no answer, and one in mode ``thorough`` goes straight to
+    it. ``loop`` takes the request and returns an envelope (see :func:`utils.agent.agent.ask`);
+    it is required only when the switch is on.
+    """
+    from utils.agent import route
+    from utils.agent.contracts import envelope_from_synthesis
+    from utils.agent.log import new_run_id
+
+    def fast(req: Any) -> Any:
+        started = time.monotonic()
+        run = run_pipeline(req.question, **pipeline_kwargs)
+        if run.answer is None:
+            from utils.agent.contracts import AnswerEnvelope
+
+            return AnswerEnvelope(run_id=new_run_id(), status="insufficient", path="fast",
+                                  reason=f"the pipeline gave no answer ({run.status})")
+        return envelope_from_synthesis(run.answer, new_run_id(), seconds=round(time.monotonic() - started, 3),
+                                       evidence=run.evidence)
+
+    if route.loop_on() and loop is None:
+        raise ValueError("ARIADNE_AGENT_LOOP is on: answer_request needs the loop to send the request to")
+    return route.answer(request, fast, loop)

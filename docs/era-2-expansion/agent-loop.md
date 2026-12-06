@@ -129,13 +129,18 @@ answer). A `finish` that cites nothing is refused unless the run holds an `empty
 the store (X4). The fix says to cite the sets, or to use `not_expressible`.
 
 **V4. What the answer states is in what it cites.** (a) An identifier written in the answer
-text that the graph holds must be a member of a cited set, or an entity this run resolved or
-described. (b) A stated value (an entity, a property, a value) must equal a value this run read
-from the store for that entity and property.
+text that the graph holds must be a member of a cited set, an entity this run resolved or
+described, or an identifier inside a property value this run read. (b) Any other token shaped
+like an identifier must have appeared in the question or in something a tool returned in this
+run: the answer does not bring in an identifier of its own. (c) A stated value (an entity, a
+property, a value) must equal a value this run read from the store for that entity and property.
 
 **V5. The kind asked for is a kind returned.** When the question writes a kind other than the
-kind of the entity it starts from, at least one cited set must be of an asked kind. A question
-that writes no kind is no evidence and passes. A set of mixed kinds is no evidence and passes.
+kind of the entity it starts from, at least one cited set must hold an entity of an asked kind,
+or of a kind whose name contains the asked kind's words (a narrower kind). A set's kinds are the
+labels its view showed. There is no evidence, and the check passes, when the question writes no
+kind, when the run does not know a cited set's kinds, or when the answer states a value it read
+(the answer is then the value, not a set).
 
 **V6. Every verdict is logged, and a refusal says how to fix it.** Each `finish` writes one
 `validator` event with the verdict and the rule that decided it. A refusal uses the one refusal
@@ -200,6 +205,8 @@ These are reported when measured, not gated.
 - The validator cannot see a wrong entity of the right kind, a sibling relation that returns the
   right kind, or a reversed direction that returns the right kind.
 - V4 checks identifiers and stated values. It does not check a name written in prose, or a count.
+- V5 takes a kind whose name contains the asked kind's words as that kind. Two unrelated kinds
+  named that way would pass unseen.
 - V5 has no evidence when the question writes no kind.
 
 ## 8. Fixed values
@@ -252,8 +259,8 @@ The files arrive with their phases:
 | V1 | `test_stop_rule_model_checks_handles_only`, `test_stop_rule_validator_is_default` |
 | V2 | `test_unknown_handle_refused` |
 | V3 | `test_empty_set_refused`, `test_set_operation_empty_is_explained`, `test_no_handles_needs_an_explained_empty` |
-| V4 | `test_written_id_outside_cited_sets_refused`, `test_anchor_id_may_be_written`, `test_stated_value_must_match_a_read` |
-| V5 | `test_wrong_kind_refused`, `test_no_kind_word_passes`, `test_mixed_kind_passes` |
+| V4 | `test_written_id_outside_cited_sets_refused`, `test_anchor_id_may_be_written`, `test_id_inside_a_read_value_may_be_written`, `test_invented_identifier_refused`, `test_stated_value_must_match_a_read` |
+| V5 | `test_wrong_kind_refused`, `test_no_kind_word_passes`, `test_unknown_kind_passes`, `test_narrower_kind_passes`, `test_value_answer_passes` |
 | V6 | `test_verdict_logged_with_rule`, `test_refusal_names_rule_and_fix` |
 | V7 | `test_decision_can_only_send_back`, `test_no_decision_model_does_nothing` |
 | V8 | `test_validator_calls_no_model` |
@@ -277,3 +284,14 @@ The files arrive with their phases:
    (Step 8) already refuses any successful repeat, but from memory that a resumed run loses, so the
    two would have disagreed after a resume. G2 now refuses every second identical call from the
    log, except after a call that broke.
+2. **2026-12-06, V5, before the validator ran on any data.** As first written, a set of "mixed"
+   kinds passed. A set expanded from a bare id is stored as "mixed" even when every member has
+   one label, so the check would have been blind to most answers. V5 now reads a set's kinds from
+   the labels its view showed; only a set whose kinds the run does not know passes unseen.
+3. **2026-12-06, V4 and V5, after the first injected-fault run on the dev replay (Step 11 Phase D).**
+   That run refused 8 correct finishes and accepted 18 planted claims. V4 now allows an identifier
+   that sits inside a property value the run read (a description that links another entity), and
+   refuses an identifier-shaped token the graph does not hold unless the question or a tool result
+   showed it (the 18 planted claims were identifiers of the other graph). V5 now takes a narrower
+   kind as the asked kind ("techniques" answered with sub-techniques), and does not apply to an
+   answer that is a value the run read.

@@ -1,0 +1,83 @@
+# Filled by scripts/new_experiment.py. Every field below is required unless
+# marked optional. Do not delete a field you do not know — record it as null or
+# "unknown" and explain in ISSUES.md. Inventing a value is worse than admitting
+# a gap.
+id: EXP-2026-12-002
+slug: era2-agent-loop-guards
+title: "Era 2 Step 11 Phases C to F: the loop, its validator, complete answers and the two-graph join, tested with no model"
+status: complete           # planned | running | complete | failed | superseded
+date_started: 2026-12-06
+date_completed: 2026-12-06       # null until status is complete/failed
+authors: ["brendondgr", "Claude Fable 5.2"]
+
+purpose: >
+  Before any model sitting, this checks the parts a model will run inside: the loop reproduces Phase A's replay, the validator accepts every correct finish and refuses the faults rules can see, answers written from the cited sets hold every member, and the loop's own join answers two-graph questions. Engineering checks; no paper claim.
+
+hypothesis: >
+  H1 loop replay equals EXP-2026-12-001 on 284 of 284. H2 no correct finish refused. H3 missing handle, empty set and outside claim refused 100%. H4 wrong kind refused wherever the question writes a kind. H5 sibling and direction faults: share reported, not gated. H6 answer text lists every member, over the row cap too. H7 join: 19 same as the hand bridge, 2 new exact. H8 no model call.
+
+# --- Reproducibility block (all fields mandatory) ---
+code:
+  commit: 779b3dc9494290e8e947745818a310c3b3f810ad          # 40-char sha, or "unknown" for a back-filled experiment
+  branch: main
+  entrypoint: "PROTOCOL.md Procedure (era2_step11.py replay --driver loop|agent; era2_step11.py faults)"
+  dirty: true             # uncommitted changes at run time? if true, explain in ISSUES.md
+config:
+  path: null               # repo-relative path, or null if the run takes no config file
+  hash: null               # sha256:... of that file
+data:
+  name: "dev (284)"
+  version: "bank-dev.json"
+  split: "dev only; sealed held-out banks unread"
+  n_examples: 284
+  dvc_path: null           # this repository does not use DVC; leave null
+  hash: null               # md5:... or sha256:... of the dataset artifact
+seeds: []                  # [] means seeds were not recorded — say so in ISSUES.md
+n_runs: 1                  # SYSTEM runs over the question set — grading passes are not runs
+environment:
+  python: "3.13"
+  lockfile: env/requirements.lock
+  container: null
+compute:
+  hardware: "32-core x86_64 host, 121 GB RAM; no model"
+  wall_clock_hours: 0.1
+  estimated_cost_usd: 0.0
+
+# --- Results block ---
+metrics:
+  primary: correct_finishes_refused
+  values:
+    agent_answered_ladder: {mean: 248, std: 0.0, n: 284}
+    agent_answered_today: {mean: 46, std: 0.0, n: 284}
+    agent_over_row_cap_complete_ladder: {mean: 43, std: 0.0, n: 43}
+    agent_same_final_ids_as_phase_a_ladder: {mean: 246, std: 0.0, n: 246}
+    agent_text_lists_every_member_ladder: {mean: 248, std: 0.0, n: 248}
+    agent_values_carried_ladder: {mean: 35, std: 0.0, n: 35}
+    correct_finishes_refused: {mean: 0, std: 0.0, n: 246}
+    fault_claim_outside_caught: {mean: 246, std: 0.0, n: 246}
+    fault_empty_set_caught: {mean: 211, std: 0.0, n: 211}
+    fault_missing_handle_caught: {mean: 211, std: 0.0, n: 211}
+    fault_reversed_direction_accepted: {mean: 6, std: 0.0, n: 209}
+    fault_reversed_direction_caught: {mean: 8, std: 0.0, n: 209}
+    fault_sibling_entity_accepted: {mean: 121, std: 0.0, n: 185}
+    fault_sibling_entity_caught: {mean: 0, std: 0.0, n: 185}
+    fault_sibling_relation_accepted: {mean: 29, std: 0.0, n: 211}
+    fault_sibling_relation_caught: {mean: 25, std: 0.0, n: 211}
+    fault_wrong_kind_caught: {mean: 155, std: 0.0, n: 211}
+    fault_wrong_kind_caught_where_kind_written: {mean: 155, std: 0.0, n: 155}
+    join_new_exact: {mean: 2, std: 0.0, n: 2}
+    join_same_as_hand_bridge: {mean: 19, std: 0.0, n: 19}
+    loop_same_as_phase_a_ladder: {mean: 284, std: 0.0, n: 284}
+    loop_same_as_phase_a_today: {mean: 284, std: 0.0, n: 284}
+    model_connections: {mean: 0, std: 0.0, n: 284}
+  #               # {metric: {mean: 0.0, std: 0.0, n: 1}} — must be non-empty when status: complete
+  withdrawn: {}            # values later retracted by amendment: {metric: {mean, std, n, withdrawn_on, reason, replaced_by}}
+baselines_compared: ["EXP-2026-12-001 (the same scripts through the Step 3 driver)"]
+statistical_test: "none: deterministic counts"
+
+# --- Linkage ---
+supports_claims: []        # every ID here must exist in ../../CLAIMS.md
+figures: []                # every name here must have a file in figures/ and vice versa
+supersedes: null           # set in BOTH manifests or in neither; the validator checks symmetry
+superseded_by: null
+related: ["EXP-2026-12-001", "EXP-2026-11-024"]

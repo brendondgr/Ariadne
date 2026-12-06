@@ -42,6 +42,10 @@ class JoinKeyEndpoint:
     # the card declares any of them, and produces key values rather than
     # carrying them.
     edges: tuple[str, ...] = ()
+    #: How this side writes the key: the shared value with ``prefix`` in front ("T" + "1574.010").
+    prefix: str = ""
+    #: Property values a node must also hold to carry the key (which taxonomy an entry belongs to).
+    where: tuple[tuple[str, str], ...] = ()
 
     @property
     def produces(self) -> bool:
@@ -87,6 +91,7 @@ CANONICAL_JOIN_KEYS: tuple[JoinKey, ...] = (
                 property="entry_id",
                 via_edge="MAPS_TO",
                 note="taxonomy_name == 'ATTACK'; entry_id form '####[.###]'",
+                where=(("taxonomy_name", "ATTACK"),),
             ),
             JoinKeyEndpoint(
                 dataset="attack",
@@ -94,6 +99,7 @@ CANONICAL_JOIN_KEYS: tuple[JoinKey, ...] = (
                 property="attack_id",
                 via_edge=None,
                 note="attack_id form 'T####[.###]'",
+                prefix="T",
             ),
         ),
     ),
@@ -128,6 +134,16 @@ CANONICAL_JOIN_KEYS: tuple[JoinKey, ...] = (
         ),
     ),
 )
+
+
+def value_keys_between(a: str, b: str) -> list[JoinKey]:
+    """The declared keys that join datasets ``a`` and ``b`` by a stored value on both sides."""
+    out = []
+    for key in CANONICAL_JOIN_KEYS:
+        ea, eb = key.endpoint_for(a), key.endpoint_for(b)
+        if a != b and ea is not None and eb is not None and ea.property and eb.property:
+            out.append(key)
+    return out
 
 
 def is_declared(name: str) -> bool:

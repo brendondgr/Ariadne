@@ -158,10 +158,28 @@ class PlanModel:
         return finalize(raw, "scripted", {t["function"]["name"] for t in tools})
 
 
+def _fault_expands(catalog: Any, labels: tuple[str, ...], expands: list[tuple[str, str, Any]], kind: str,
+                   notes: dict[str, Any]) -> list[tuple[str, str, Any]]:
+    """The last step's expands with one planted fault (Phase D): a reversed direction, or a sibling
+    relation of the same starting kind (one that reaches the same kind when there is one)."""
+    if kind == "reversed_direction":
+        return [(r, "in" if d == "out" else "out", None) for r, d, _ in expands]
+    used = {r for r, _, _ in expands}
+    targets = {t for _, _, t in expands}
+    options = sorted(((o.target not in targets, o.relation, o.direction, o.target)
+                      for lab in labels for o in catalog.options(lab) if o.relation not in used))
+    if not options:
+        return []
+    other_kind, r, d, t = options[0]
+    notes["fault_same_kind"] = not other_kind
+    return [(r, d, t)]
+
+
 def plan_for(q: dict[str, Any], catalog: Any, dataset: str, anchor_mode: str, notes: dict[str, Any],
-             bridged: str | None = None):
-    """The plan generator for one single-graph question."""
+             bridged: str | None = None, fault: dict[str, Any] | None = None, state_values: bool = False):
+    """The plan generator for one single-graph question. ``fault`` plants one fault (Phase D)."""
     spec, anchor = q["spec"], anchor_of(q)
+    ft = fault or {}
 
     def plan() -> Iterator[list[tuple[str, dict[str, Any]]]]:
         notes.update({"needs": [], "turns": 0, "refusals": [], "anchor": None, "joined": bool(bridged)})
@@ -169,7 +187,8 @@ def plan_for(q: dict[str, Any], catalog: Any, dataset: str, anchor_mode: str, no
         if anchor_mode == "resolve":
             # A joined question arrives as the join key's value at this graph's endpoint (label and
             # property from the declared join key): the orchestrator's part, done here by the script.
-            call = {"text": bridged["value"], "label": bridged["label"]} if bridged else {"text": anchor}
+            call = {"text": bridged["value"], "label": bridged["label"]} if bridged else \
+                {"text": ft.get("anchor") or anchor}
             (res,) = yield [("resolve_entity", call)]
             notes["anchor"] = {"status": res.get("status") or res.get("code"), "ids": res.get("ids"),
                                "kind": res.get("kind"), "match": res.get("match")}
@@ -190,9 +209,17 @@ def plan_for(q: dict[str, Any], catalog: Any, dataset: str, anchor_mode: str, no
             v = (res.get("properties") or {}).get(prop)
             notes["values"] = None if v is None else [str(x) for x in (v if isinstance(v, list) else [v])]
             notes["describe"] = {k: res.get(k) for k in ("ok", "kind", "code")}
-        for step in spec["steps"]:
+            notes["stated"] = [] if v is None else [{"id": ids[0], "property": prop, "value": v}]
+        for si, step in enumerate(spec["steps"]):
             tr = translate(catalog, dataset, labels, step)
             notes["needs"] += tr["needs"]
+            if ft.get("kind") in ("sibling_relation", "reversed_direction") and si == len(spec["steps"]) - 1 \
+                    and tr["expands"]:
+                tr = {**tr, "expands": _fault_expands(catalog, labels, tr["expands"], ft["kind"], notes),
+                      "taxonomy": None}
+                if not tr["expands"]:
+                    notes["stopped"] = "no_fault_possible"
+                    break
             if not tr["expands"]:
                 notes["stopped"] = f"no_option:{'|'.join(labels)} -[{step['predicate']}{'~' if step['reverse'] else ''}]-> {step['label']}"
                 break
@@ -208,7 +235,7 @@ def plan_for(q: dict[str, Any], catalog: Any, dataset: str, anchor_mode: str, no
             for other in got[1:]:
                 (res,) = yield [("set_op", {"op": "union", "a": cur, "b": other})]
                 cur = res["handle"]
-            labels = tuple(sorted({t for _, _, t in tr["expands"]}))
+            labels = tuple(sorted({t for _, _, t in tr["expands"] if t}))
             if tr["taxonomy"]:
                 (res,) = yield [("filter", {"set": cur, "property": "taxonomy_name", "op": "=",
                                             "value": tr["taxonomy"]})]
@@ -233,9 +260,166 @@ def plan_for(q: dict[str, Any], catalog: Any, dataset: str, anchor_mode: str, no
         notes["final"] = cited[-1] if cited else None
         notes["cited"] = [h for h in cited if h]
         answer = "; ".join(notes["values"]) if notes.get("values") else "replay"
-        yield [("finish", {"answer": answer, "handles": notes["cited"]})]
+        handles = list(notes["cited"])
+        stopped = str(notes.get("stopped") or "")
+        if state_values and not ft and stopped.startswith("no_option:"):
+            # the card has no such link: the honest exit, not an answer that is the entity alone
+            yield [("not_expressible", {"part": stopped.split(":", 1)[1], "needs": "a link the card does not have"})]
+            return
+        if state_values and not ft and stopped in ("empty", "filter_empty"):
+            yield [("finish", {"answer": "The graph holds nothing for this.", "handles": []})]
+            return
+        if ft:
+            if notes.get("stopped"):
+                return                       # the tools stopped the faulty plan: there is no answer to check
+            if ft["kind"] == "missing_handle":
+                handles.append("set:999")
+            elif ft["kind"] == "claim_outside":
+                answer = f"The answer includes {ft['foreign']}."
+            elif ft["kind"] == "wrong_kind":
+                handles = handles[:1]
+            elif ft["kind"] == "empty_set":
+                (res,) = yield [("plant_empty", {})]
+                handles = [res["handle"]]
+        yield [("finish", {"answer": answer, "handles": handles,
+                           **({"values": notes["stated"]} if state_values and notes.get("stated") else {})})]
 
     return plan
+
+
+def plan_cross(q: dict[str, Any], catalogs: dict[str, Any], notes: dict[str, Any]):
+    """The plan for a question that starts in one graph and ends in the other, with the loop's own
+    ``join`` (Step 11, rule R6): every call names its graph, and the set crosses by the declared key."""
+    spec, anchor = q["spec"], anchor_of(q)
+    first = spec["steps"][0]
+    start = "attack" if first["reverse"] else "capec"         # the graph that holds the anchor
+    other = "capec" if start == "attack" else "attack"
+
+    def plan() -> Iterator[list[tuple[str, dict[str, Any]]]]:
+        notes.update({"needs": [], "refusals": [], "anchor": None, "joined": True})
+
+        def stop(why: str, res: dict[str, Any] | None = None) -> None:
+            notes["stopped"] = why
+            if res is not None:
+                notes["refusals"].append({"code": res.get("code"), "detail": res.get("detail")})
+
+        (res,) = yield [("resolve_entity", {"graph": start, "text": anchor})]
+        notes["anchor"] = {"status": res.get("status") or res.get("code"), "ids": res.get("ids"),
+                           "kind": res.get("kind"), "match": res.get("match")}
+        if not res.get("handle"):
+            return stop("anchor_not_resolved", res)
+        cur = res["handle"]
+        cited = [cur]
+        if start == "capec":
+            # to the taxonomy entries, then across: the declared key keeps only the ATT&CK ones
+            (res,) = yield [("expand", {"graph": "capec", "from": cur, "relation": "MAPS_TO", "direction": "out",
+                                        "to_label": "TaxonomyEntry"})]
+            if not res.get("handle"):
+                stop("empty", res)
+            else:
+                (res,) = yield [("join", {"set": res["handle"], "to_graph": "attack"})]
+                if not res.get("handle"):
+                    stop("empty", res)
+        else:
+            (res,) = yield [("join", {"set": cur, "to_graph": "capec"})]
+            if not res.get("handle"):
+                stop("empty", res)
+            else:
+                (res,) = yield [("expand", {"graph": "capec", "from": res["handle"], "relation": "MAPS_TO",
+                                            "direction": "in", "to_label": "AttackPattern"})]
+                if not res.get("handle"):
+                    stop("empty", res)
+        if "stopped" not in notes:
+            cur = res["handle"]
+            cited.append(cur)
+            labels: tuple[str, ...] = store_labels(other, first["label"])
+            for step in spec["steps"][1:]:
+                tr = translate(catalogs[other], other, labels, step)
+                notes["needs"] += tr["needs"]
+                if not tr["expands"]:
+                    stop(f"no_option:{'|'.join(labels)} -[{step['predicate']}{'~' if step['reverse'] else ''}]-> {step['label']}")
+                    break
+                results = yield [("expand", {"graph": other, "from": cur, "relation": r, "direction": d,
+                                             "to_label": t}) for r, d, t in tr["expands"]]
+                got = [r["handle"] for r in results if r.get("handle")]
+                notes["refusals"] += [{"code": r.get("code"), "detail": r.get("detail")} for r in results
+                                      if not r.get("handle")]
+                if not got:
+                    stop("empty")
+                    break
+                cur = got[0]
+                for extra in got[1:]:
+                    (res,) = yield [("set_op", {"graph": other, "op": "union", "a": cur, "b": extra})]
+                    cur = res["handle"]
+                labels = tuple(sorted({t for _, _, t in tr["expands"] if t}))
+                if tr["taxonomy"]:
+                    (res,) = yield [("filter", {"graph": other, "set": cur, "property": "taxonomy_name", "op": "=",
+                                                "value": tr["taxonomy"]})]
+                    if not res.get("handle"):
+                        stop("empty", res)
+                        break
+                    cur = res["handle"]
+                cited.append(cur)
+        notes["cited"] = cited
+        notes["final"] = cited[-1]
+        stopped = str(notes.get("stopped") or "")
+        if stopped.startswith("no_option:"):
+            yield [("not_expressible", {"part": stopped.split(":", 1)[1], "needs": "a link the card does not have"})]
+        elif stopped:
+            yield [("finish", {"answer": "The graphs hold nothing for this.", "handles": []})]
+        else:
+            yield [("finish", {"answer": "replay", "handles": cited})]
+
+    return plan
+
+
+def replay_cross(q: dict[str, Any], catalogs: dict[str, Any], cl: dict[str, Any], tmp: Path) -> dict[str, Any]:
+    """One two-graph question through the loop's own session over both graphs."""
+    from utils.agent import loop as agent_loop
+    from utils.agent.agent import open_graphs_session
+    from utils.agent.contracts import AgentRequest, Budget
+    from utils.agent.log import RunLog
+    from utils.agent.tools import backend_for
+
+    srcs = sources_of(q)
+    row: dict[str, Any] = {"case_id": q["id"], "d_tier": q["d_tier"], "sources": srcs, "anchor_id": anchor_of(q)}
+    safe = re.sub(r"[^A-Za-z0-9]+", "_", q["id"]) + "_cross"
+    path = tmp / f"{safe}.sqlite"
+    notes: dict[str, Any] = {}
+    with RunLog(path) as log:
+        rid = agent_loop.start(log, AgentRequest(question=q["question"], graph=list(srcs),
+                                                 budget=Budget(steps=14, seconds=300)))
+        session, _, close = open_graphs_session({g: catalogs[g] for g in srcs},
+                                                {g: backend_for(catalogs[g], cl[g]) for g in srcs}, path, rid)
+        try:
+            env = agent_loop.drive(log, rid, PlanModel(plan_cross(q, catalogs, notes)), session)
+            events = log.events(rid)
+            ids: set[str] = set()
+            for h in notes.get("cited") or []:
+                ids |= {norm(i) for i in session.handles.get(h).ids}
+            final = {norm(i) for i in session.handles.get(notes["final"]).ids} if notes.get("final") and \
+                "stopped" not in notes else set()
+        finally:
+            close()
+    row.update({
+        "status": env.status, "reason": env.reason, "stopped": notes.get("stopped"),
+        "needs": sorted(set(notes.get("needs") or [])), "anchor": notes.get("anchor"),
+        "refusals": notes.get("refusals") or [], "describe": None, "values": None, "joined": True,
+        "answer_text": env.answer.text if env.answer else None, "ids": sorted(ids), "final_ids": sorted(final),
+        "n_steps": len(q["spec"]["steps"]), "steps_done": len(q["spec"]["steps"]) if "stopped" not in notes else None,
+        "envelope_ids": len({i for s in (env.answer.sets if env.answer else []) for i in s.ids}), "set_totals": {},
+        "model_calls": sum(1 for e in events if e.type == "model_call"),
+        "verdicts": [{k: e.payload.get(k) for k in ("ok", "rule", "detail", "status")}
+                     for e in events if e.type == "validator"],
+        "fault": None, "fault_same_kind": None,
+        "text_member_ids": [l[2:].split(" ", 1)[0] for l in (env.answer.text if env.answer else "").splitlines()
+                            if l.startswith("- ")],
+        "envelope_set_ids": [i for s in (env.answer.sets if env.answer else []) for i in s.ids],
+        "values_carried": [],
+        "tool_calls": [{"name": e.payload["name"], "arguments": e.payload["arguments"]}
+                       for e in events if e.type == "tool_call"],
+    })
+    return row
 
 
 # --------------------------------------------------------------------------- #
@@ -257,7 +441,7 @@ def clients() -> dict[str, Any]:
 
 
 def replay_one(q: dict[str, Any], catalogs: dict[str, Any], cl: dict[str, Any], tmp: Path,
-               anchor_mode: str, driver: str = "runner") -> dict[str, Any]:
+               anchor_mode: str, driver: str = "runner", fault: dict[str, Any] | None = None) -> dict[str, Any]:
     from utils.agent.contracts import AgentRequest, Budget
     from utils.agent.handles import HandleStore
     from utils.agent.log import RunLog
@@ -265,6 +449,8 @@ def replay_one(q: dict[str, Any], catalogs: dict[str, Any], cl: dict[str, Any], 
     from utils.agent.tools import build_toolbox, backend_for
 
     srcs = sources_of(q)
+    if driver == "agent" and len(srcs) != 1 and fault is None:
+        return replay_cross(q, catalogs, cl, tmp)
     row: dict[str, Any] = {"case_id": q["id"], "d_tier": q["d_tier"], "sources": srcs, "anchor_id": anchor_of(q)}
     bridged = None
     if len(srcs) != 1:
@@ -286,14 +472,32 @@ def replay_one(q: dict[str, Any], catalogs: dict[str, Any], cl: dict[str, Any], 
         srcs = ["capec"]
     ds = srcs[0]
     cat = catalogs[ds]
-    safe = re.sub(r"[^A-Za-z0-9]+", "_", q["id"])
+    safe = re.sub(r"[^A-Za-z0-9]+", "_", q["id"]) + ("_" + fault["kind"] if fault else "")
     notes: dict[str, Any] = {}
     with RunLog(tmp / f"{safe}.sqlite") as log:
         rid = start(log, AgentRequest(question=q["question"], graph=ds, budget=Budget(steps=12, seconds=300)))
         store = HandleStore(tmp / f"{safe}.handles.db", rid)
         box, tools = build_toolbox(cat, backend_for(cat, cl[ds]), store)
-        model = PlanModel(plan_for(q, cat, ds, anchor_mode, notes, bridged))
-        if driver == "loop":
+        model = PlanModel(plan_for(q, cat, ds, anchor_mode, notes, bridged, fault,
+                                   state_values=driver in ("agent", "validated")))
+        if driver == "validated":
+            from utils.agent import loop as agent_loop
+            from utils.agent.validator import Validator
+
+            # a set nothing explains: no tool makes one, so the fault run plants it
+            box.add({"type": "function", "function": {"name": "plant_empty", "parameters": {"type": "object"}}},
+                    lambda: {"ok": True, "handle": store.put("Planted", [], origin={"tool": "plant_empty"}).handle})
+            check = Validator.for_tools(tools)
+            env = agent_loop.drive(log, rid, model, agent_loop.Session(box=box, handles=store, check=check,
+                                                                       stop_rule=check.stop_rule))
+        elif driver == "agent":
+            # the whole Step 11 run: validator, prompt hash and the complete-answer writer
+            from utils.agent import loop as agent_loop
+            from utils.agent.agent import open_session
+
+            session, tools = open_session(cat, backend_for(cat, cl[ds]), store)
+            env = agent_loop.drive(log, rid, model, session)
+        elif driver == "loop":
             from utils.agent import loop as agent_loop
 
             env = agent_loop.drive(log, rid, model, agent_loop.Session(box=box, handles=store))
@@ -320,6 +524,13 @@ def replay_one(q: dict[str, Any], catalogs: dict[str, Any], cl: dict[str, Any], 
             "steps_done": len(q["spec"]["steps"]) if "stopped" not in notes else None,
             "envelope_ids": len(env_ids), "set_totals": totals,
             "model_calls": sum(1 for e in events if e.type == "model_call"),
+            "verdicts": [{k: e.payload.get(k) for k in ("ok", "rule", "detail", "status")}
+                         for e in events if e.type == "validator"],
+            "fault": fault, "fault_same_kind": notes.get("fault_same_kind"),
+            "text_member_ids": [l[2:].split(" ", 1)[0] for l in (env.answer.text if env.answer else "").splitlines()
+                                if l.startswith("- ")],
+            "envelope_set_ids": [i for s in (env.answer.sets if env.answer else []) for i in s.ids],
+            "values_carried": [v.model_dump() for v in (env.answer.values if env.answer else [])],
             "tool_calls": [{"name": e.payload["name"], "arguments": e.payload["arguments"]}
                            for e in events if e.type == "tool_call"],
         })
@@ -345,11 +556,114 @@ def cmd_replay(args: argparse.Namespace) -> int:
     rows = []
     with tempfile.TemporaryDirectory() as td:
         for q in load_dev():
+            if args.only and not (re.search(args.only, q["id"]) or (args.only == "cross" and len(sources_of(q)) != 1)):
+                continue
             rows.append(replay_one(q, catalogs, cl, Path(td), args.anchor, args.driver))
     name = args.name or f"replay_{args.anchor}_{args.lookups}"
     (out / f"{name}.json").write_text(json.dumps(rows, indent=1, sort_keys=True) + "\n")
     print(f"wrote {out / (name + '.json')}: {len(rows)} questions, "
           f"{collections.Counter(r['status'] for r in rows).most_common()}")
+    cl["capec"].close()
+    cl["attack"].close()
+    return 0
+
+
+# --------------------------------------------------------------------------- #
+# faults (Phase D): what the validator catches, on the replay scripts
+# --------------------------------------------------------------------------- #
+
+FAULTS = ("missing_handle", "empty_set", "claim_outside", "wrong_kind", "sibling_entity", "sibling_relation",
+          "reversed_direction")
+
+
+def cmd_faults(args: argparse.Namespace) -> int:
+    """Run every dev plan through the validated loop: as written, then with one planted fault each."""
+    from utils.agent.catalog import catalog_for
+    from utils.agent.validator import Validator, _Facts
+    from utils.config import load_env
+    from utils.planner.cards import load_source_cards
+
+    load_env()
+    os.environ["ARIADNE_GROUND_LADDER"] = "1"
+    views = load_source_cards(REPO / "data")
+    catalogs = {k: catalog_for(v) for k, v in views.items()}
+    cl = clients()
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    dev = load_dev()
+    rows: dict[str, list[dict[str, Any]]] = {"correct": []}
+    with tempfile.TemporaryDirectory() as td:
+        dev = dev[::max(1, args.step)]
+        for q in dev:
+            rows["correct"].append(replay_one(q, catalogs, cl, Path(td), "resolve", "validated"))
+        base = {r["case_id"]: r for r in rows["correct"]}
+        for kind in FAULTS:
+            rows[kind] = []
+            for n, q in enumerate(dev):
+                b = base[q["id"]]
+                if b["status"] != "answered" or (kind != "claim_outside" and not q["spec"]["steps"]) \
+                        or (kind == "sibling_entity" and b.get("joined")):
+                    continue
+                fault: dict[str, Any] = {"kind": kind}
+                others = [o for o in dev[n + 1:] + dev[:n] if sources_of(o) == sources_of(q)
+                          and anchor_of(o).upper() != anchor_of(q).upper()]
+                if kind == "sibling_entity":
+                    same = [o for o in others if o["spec"]["anchor_label"] == q["spec"]["anchor_label"]]
+                    if not same:
+                        continue
+                    fault["anchor"] = anchor_of(same[0])
+                if kind == "claim_outside":
+                    mine = set(b["ids"]) | {norm(b["anchor_id"])}
+                    far = [anchor_of(o) for o in others if norm(anchor_of(o)) not in mine]
+                    if not far:
+                        continue
+                    fault["foreign"] = far[0]
+                r = replay_one(q, catalogs, cl, Path(td), "resolve", "validated", fault)
+                # does the question write a kind the validator can use? (V5's evidence)
+                facts = _Facts([])
+                facts.own_kinds.update((b.get("anchor") or {}).get("kind") and [b["anchor"]["kind"]] or [])
+                facts.mentions.add(anchor_of(q))
+                r["writes_kind"] = bool(Validator(catalogs[r["sources"][0] if len(r["sources"]) == 1 else "capec"])
+                                        .asked(q["question"], facts))
+                r["same_answer"] = sorted(r.get("final_ids") or []) == sorted(b.get("final_ids") or [])
+                rows[kind].append(r)
+    (out / "faults.json").write_text(json.dumps(rows, indent=1, sort_keys=True) + "\n")
+
+    def outcome(r: dict[str, Any]) -> str:
+        bad = [v for v in r.get("verdicts") or [] if not v["ok"]]
+        if bad:
+            return "refused:" + bad[0]["rule"]
+        if not r.get("verdicts"):
+            return "stopped_by_tools"
+        return "accepted"
+
+    summary: dict[str, Any] = {}
+    for kind, rs in rows.items():
+        c = collections.Counter(outcome(r) for r in rs)
+        s: dict[str, Any] = {"n": len(rs), "outcomes": dict(sorted(c.items()))}
+        if kind == "correct":
+            s["answered"] = sum(1 for r in rs if r["status"] == "answered")
+            s["status"] = dict(sorted(collections.Counter(r["status"] for r in rs).items()))
+            s["refused"] = [{"case_id": r["case_id"], "verdicts": r["verdicts"]} for r in rs
+                            if outcome(r).startswith("refused")]
+        else:
+            real = [r for r in rs if not r.get("same_answer")] if kind in ("sibling_entity", "sibling_relation",
+                                                                            "reversed_direction") else rs
+            s["a_real_fault"] = len(real)
+            s["caught"] = sum(1 for r in real if outcome(r).startswith("refused"))
+            s["stopped_by_tools"] = sum(1 for r in real if outcome(r) == "stopped_by_tools")
+            s["accepted"] = sum(1 for r in real if outcome(r) == "accepted")
+            wk = [r for r in real if r.get("writes_kind")]
+            s["where_a_kind_is_written"] = {"n": len(wk),
+                                            "caught": sum(1 for r in wk if outcome(r).startswith("refused")),
+                                            "accepted": sum(1 for r in wk if outcome(r) == "accepted")}
+            if kind == "sibling_relation":
+                sk = [r for r in real if r.get("fault_same_kind")]
+                s["same_kind_sibling"] = {"n": len(sk), "accepted": sum(1 for r in sk if outcome(r) == "accepted")}
+        summary[kind] = s
+    (out / "faults_summary.json").write_text(json.dumps(summary, indent=1, sort_keys=True) + "\n")
+    print(json.dumps({k: {kk: vv for kk, vv in v.items() if kk != "refused"} for k, v in summary.items()}, indent=1))
+    print("correct finishes refused:", len(summary["correct"]["refused"]))
     cl["capec"].close()
     cl["attack"].close()
     return 0
@@ -458,9 +772,14 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--out", required=True)
     r.add_argument("--anchor", choices=("resolve", "id"), default="resolve")
     r.add_argument("--lookups", choices=("today", "ladder"), default="today")
-    r.add_argument("--driver", choices=("runner", "loop"), default="runner", help="the Step 3 driver, or the Step 11 loop")
+    r.add_argument("--driver", choices=("runner", "loop", "validated", "agent"), default="runner", help="the Step 3 driver, or the Step 11 loop")
     r.add_argument("--name", default=None)
+    r.add_argument("--only", default=None, help="a regular expression on question ids (a small proof)")
     r.set_defaults(fn=cmd_replay)
+    fa = sub.add_parser("faults")
+    fa.add_argument("--out", required=True)
+    fa.add_argument("--step", type=int, default=1, help="take every n-th question (a small proof before the full run)")
+    fa.set_defaults(fn=cmd_faults)
     s = sub.add_parser("score")
     s.add_argument("--out", required=True)
     s.set_defaults(fn=cmd_score)

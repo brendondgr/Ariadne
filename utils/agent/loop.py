@@ -91,6 +91,9 @@ class Verdict:
     reason: str = ""
     #: stated values the checker confirmed against the store (P5)
     values: tuple[dict[str, Any], ...] = ()
+    #: under a rows form (P6): the ids that are the answer, in place of cited handles
+    ids: tuple[str, ...] | None = None
+    complete: bool = True
 
 
 Checker = Callable[[AgentRequest, dict[str, Any], list[Event], HandleStore], Verdict]
@@ -132,6 +135,8 @@ class Session:
     compose: Callable[[AgentRequest, str, list[SetRecord]], str] | None = None
     #: shapes a tool result before it is logged (P6); ``None`` is ``views``
     shape: Callable[[dict[str, Any]], dict[str, Any]] | None = None
+    #: the finish the model is offered; a rows form (P6) lists ids in place of handles
+    finish_spec: dict[str, Any] = field(default_factory=lambda: FINISH_SPEC)
     parallel: int = PARALLEL
     prompt_hash: str | None = None
     extra: dict[str, Any] = field(default_factory=dict)
@@ -205,11 +210,12 @@ def _last_refused_finish(events: list[Event]) -> str:
     return ""
 
 
-def specs_for(box: ToolBox, interactive: bool, *, exits_only: bool = False) -> list[dict[str, Any]]:
+def specs_for(box: ToolBox, interactive: bool, *, exits_only: bool = False,
+              finish_spec: dict[str, Any] | None = None) -> list[dict[str, Any]]:
     """The tool list of one model call. In the wrap-up only the exits are offered (G3)."""
     tools = [] if exits_only else [t.spec for t in box.tools.values() if t.name not in EXITS]
     ne = box.tools.get("not_expressible")
-    out = tools + [ne.spec if ne is not None else NOT_EXPRESSIBLE_SPEC, FINISH_SPEC]
+    out = tools + [ne.spec if ne is not None else NOT_EXPRESSIBLE_SPEC, finish_spec or FINISH_SPEC]
     if interactive:
         out.append(ASK_CALLER_SPEC)
     return out
@@ -380,12 +386,17 @@ def _answer(log: RunLog, run_id: str, req: AgentRequest, args: dict[str, Any], s
         env = AnswerEnvelope(run_id=run_id, status="insufficient", path="loop", trace=_trace(log.events(run_id)),
                              reason=reason)
         return _close(log, run_id, env, "done")
-    held = set(session.handles.handles())
-    records = [session.handles.get(h) for h in cited(args) if h in held]
-    sets = [AnswerSet(handle=r.handle, kind=r.kind, total=r.total, complete=r.complete, ids=list(r.ids))
-            for r in records]
-    if session.compose is not None:
-        text = session.compose(req, text, records)
+    if verdict.ids is not None:
+        # P6: a rows-form run holds only what the model was shown and listed
+        sets = [AnswerSet(handle="rows:1", kind="", total=len(verdict.ids), complete=verdict.complete,
+                          ids=list(verdict.ids))]
+    else:
+        held = set(session.handles.handles())
+        records = [session.handles.get(h) for h in cited(args) if h in held]
+        sets = [AnswerSet(handle=r.handle, kind=r.kind, total=r.total, complete=r.complete, ids=list(r.ids))
+                for r in records]
+        if session.compose is not None:
+            text = session.compose(req, text, records)
     answer = Answer(text=text, sets=sets, **({"values": list(verdict.values)} if verdict.values else {}))
     status = "answered" if all(s.complete for s in sets) else "partial"
     citations = [CitationRef(id=i, source=req.graphs[0])
@@ -440,7 +451,8 @@ def drive(log: RunLog, run_id: str, model: Model, session: Session) -> AnswerEnv
             messages.append({"role": "user", "content": WRAP_UP_NOTE})
         started = time.monotonic()
         try:
-            reply = model(messages, specs_for(session.box, req.interactive, exits_only=wrap_up))
+            reply = model(messages, specs_for(session.box, req.interactive, exits_only=wrap_up,
+                                              finish_spec=session.finish_spec))
         except Exception as exc:  # noqa: BLE001 - X9: a failure of the loop is an envelope
             why = f"the model call failed: {type(exc).__name__}: {exc}"[:400]
             log.append(run_id, "error", {"where": "model_call", "detail": why})

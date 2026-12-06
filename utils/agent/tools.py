@@ -627,6 +627,18 @@ class Tools:
                 out += self._store_ids(_Named(hit[0], hit[1], hit[2]))
         return list(dict.fromkeys(out))
 
+    def store_ids_for(self, written: str) -> list[str]:
+        """The store's spelling of one id as written, whatever the look-up in use (for the validator)."""
+        from utils.specialists.resolve import ladder as L
+
+        if self.backend is None or not self.name_dataset or self.backend.anchors_found((written,)):
+            return [written]
+        try:
+            hit = L.lookup_id(self.name_dataset, written)
+        except Exception:  # noqa: BLE001 - no name index: the written form is all there is
+            hit = None
+        return self._store_ids(_Named(hit[0], hit[1], hit[2])) if hit else [written]
+
     def _store_ids(self, cand: Any) -> list[str]:
         """The store's id for a name-search candidate (the analyst-facing id may differ)."""
         if self.backend is None:
@@ -716,6 +728,11 @@ class Tools:
             return E.empty(diag, nearest_text=nearest)
         ends = a.get("_targets") or []
         kind = to or (ends[0] if len(ends) == 1 else "mixed")
+        if kind == "mixed":
+            # the card does not say which label this reaches (a start given as bare ids): ask the store
+            found = [k for k in self.backend.facet_counts(sorted(acc), None) if k != "(other)"]
+            if len(found) == 1 and found[0] in self.catalog.model.labels:
+                kind = found[0]
         rec = self.handles.put(kind, sorted(acc), complete=complete, total=None if complete else len(acc),
                                query=" ; ".join(queries),
                                origin={"tool": "expand", "from": a.get("from"), "relation": rel, "direction": d,
