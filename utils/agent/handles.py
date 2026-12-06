@@ -13,10 +13,13 @@ resumes after a crash or a clarification still has every set it made.
 
 from __future__ import annotations
 
+import contextlib
+import contextvars
 import json
 import sqlite3
 import threading
 import time
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -37,6 +40,46 @@ CREATE TABLE IF NOT EXISTS handles (
 """
 
 SET_OPS = ("intersect", "union", "minus")
+
+#: The tool call a ``put`` happens inside, when the agent loop set one (Step 11, T1 and T3).
+_CALL: contextvars.ContextVar[dict[str, Any] | None] = contextvars.ContextVar("ariadne_handle_call", default=None)
+
+
+class Turnstile:
+    """Lets the calls of one turn fetch together and still number their sets in call order.
+
+    Each call holds a ticket (its place in the turn). A ``put`` waits until every call with a
+    lower ticket has left, so handles come out in call order whatever order the fetches finish in.
+    """
+
+    def __init__(self) -> None:
+        self._cv = threading.Condition()
+        self._left: set[int] = set()
+
+    def wait(self, ticket: int) -> None:
+        with self._cv:
+            self._cv.wait_for(lambda: all(j in self._left for j in range(ticket)))
+
+    def leave(self, ticket: int) -> None:
+        with self._cv:
+            self._left.add(ticket)
+            self._cv.notify_all()
+
+
+@contextlib.contextmanager
+def in_call(call_id: str, gate: Turnstile | None = None, ticket: int = 0) -> Iterator[None]:
+    """Mark every ``put`` in this block as made by tool call ``call_id``.
+
+    A set made by a call that is run again (after a crash between the call and its logged
+    result) is returned as it was, not stored twice, so a resumed run keeps its handle numbers.
+    """
+    token = _CALL.set({"id": call_id, "n": 0, "gate": gate, "ticket": ticket})
+    try:
+        yield
+    finally:
+        _CALL.reset(token)
+        if gate is not None:
+            gate.leave(ticket)
 
 
 @dataclass(frozen=True)
@@ -81,6 +124,15 @@ class HandleStore:
             raise ValueError(f"a complete set's total ({tot}) must equal its ids ({len(uniq)})")
         if not complete and tot < len(uniq):
             raise ValueError("an incomplete set's total cannot be below the ids it holds")
+        ctx = _CALL.get()
+        if ctx is not None:
+            ctx["n"] += 1
+            origin = {**(origin or {}), "call": ctx["id"], "call_n": ctx["n"]}
+            made = self._made_by(ctx["id"], ctx["n"])
+            if made is not None:
+                return made
+            if ctx["gate"] is not None:
+                ctx["gate"].wait(ctx["ticket"])
         with self._lock:
             self._c.execute("BEGIN IMMEDIATE")
             try:
@@ -96,6 +148,16 @@ class HandleStore:
                 self._c.execute("ROLLBACK")
                 raise
         return SetRecord(f"set:{n}", kind, tuple(uniq), tot, complete, query, origin or {})
+
+    def _made_by(self, call_id: str, call_n: int) -> SetRecord | None:
+        with self._lock:
+            rows = self._c.execute("SELECT n, origin FROM handles WHERE run_id = ? ORDER BY n",
+                                   (self.run_id,)).fetchall()
+        for n, origin in rows:
+            o = json.loads(origin)
+            if o.get("call") == call_id and o.get("call_n") == call_n:
+                return self.get(f"set:{n}")
+        return None
 
     def get(self, handle: str) -> SetRecord:
         n = _n(handle)
@@ -138,4 +200,4 @@ class HandleStore:
         return list(ids[start:start + size])
 
 
-__all__ = ["SET_OPS", "HandleStore", "SetRecord"]
+__all__ = ["SET_OPS", "HandleStore", "SetRecord", "Turnstile", "in_call"]

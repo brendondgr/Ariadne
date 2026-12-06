@@ -89,9 +89,18 @@ class AnswerSet(_Strict):
     ids: list[str] = Field(default_factory=list, description="every member's identifier")
 
 
+class StatedValue(_Strict):
+    """A property value the answer states, as read from the store (Step 11, P5)."""
+
+    id: str
+    property: str
+    value: Any = None
+
+
 class Answer(_Strict):
     text: str
     sets: list[AnswerSet] = Field(default_factory=list)
+    values: list[StatedValue] = Field(default_factory=list, description="property values the answer states")
 
 
 class CitationRef(_Strict):
@@ -280,6 +289,7 @@ __all__ = [
     "ClarifyOption",
     "ClarifyQuestion",
     "Confidence",
+    "StatedValue",
     "Trace",
     "envelope_from_synthesis",
     "sets_from_evidence",

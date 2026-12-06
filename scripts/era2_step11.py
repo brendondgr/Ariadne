@@ -257,7 +257,7 @@ def clients() -> dict[str, Any]:
 
 
 def replay_one(q: dict[str, Any], catalogs: dict[str, Any], cl: dict[str, Any], tmp: Path,
-               anchor_mode: str) -> dict[str, Any]:
+               anchor_mode: str, driver: str = "runner") -> dict[str, Any]:
     from utils.agent.contracts import AgentRequest, Budget
     from utils.agent.handles import HandleStore
     from utils.agent.log import RunLog
@@ -292,7 +292,13 @@ def replay_one(q: dict[str, Any], catalogs: dict[str, Any], cl: dict[str, Any], 
         rid = start(log, AgentRequest(question=q["question"], graph=ds, budget=Budget(steps=12, seconds=300)))
         store = HandleStore(tmp / f"{safe}.handles.db", rid)
         box, tools = build_toolbox(cat, backend_for(cat, cl[ds]), store)
-        env = drive(log, rid, PlanModel(plan_for(q, cat, ds, anchor_mode, notes, bridged)), box)
+        model = PlanModel(plan_for(q, cat, ds, anchor_mode, notes, bridged))
+        if driver == "loop":
+            from utils.agent import loop as agent_loop
+
+            env = agent_loop.drive(log, rid, model, agent_loop.Session(box=box, handles=store))
+        else:
+            env = drive(log, rid, model, box)
         events = log.events(rid)
         ids: set[str] = set()
         totals: dict[str, int] = {}
@@ -339,7 +345,7 @@ def cmd_replay(args: argparse.Namespace) -> int:
     rows = []
     with tempfile.TemporaryDirectory() as td:
         for q in load_dev():
-            rows.append(replay_one(q, catalogs, cl, Path(td), args.anchor))
+            rows.append(replay_one(q, catalogs, cl, Path(td), args.anchor, args.driver))
     name = args.name or f"replay_{args.anchor}_{args.lookups}"
     (out / f"{name}.json").write_text(json.dumps(rows, indent=1, sort_keys=True) + "\n")
     print(f"wrote {out / (name + '.json')}: {len(rows)} questions, "
@@ -452,6 +458,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--out", required=True)
     r.add_argument("--anchor", choices=("resolve", "id"), default="resolve")
     r.add_argument("--lookups", choices=("today", "ladder"), default="today")
+    r.add_argument("--driver", choices=("runner", "loop"), default="runner", help="the Step 3 driver, or the Step 11 loop")
     r.add_argument("--name", default=None)
     r.set_defaults(fn=cmd_replay)
     s = sub.add_parser("score")

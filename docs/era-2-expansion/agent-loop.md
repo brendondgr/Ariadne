@@ -101,10 +101,11 @@ calls run first, then the first exit. Later exits of that turn are not run.
 **G1. What "the same call" means.** The same tool with the same arguments, compared as JSON with
 sorted keys.
 
-**G2. A repeated call is refused from the log.** The second identical call, when the first
-returned a handle, is refused with `repeated_call`, and the fix names that handle. The third
-identical call is always refused with `repeated_call`. Neither is run. The count is taken from
-the log, so a resumed run refuses exactly what an uninterrupted one does.
+**G2. A repeated call is refused from the log.** The second identical call is not run when the
+first gave a result or a refusal: it is refused with `repeated_call`, and the fix names the
+handle the first returned, or repeats the first refusal's fix. It runs again only when the first
+broke (T6). The third identical call is always refused. The count is taken from the log, so a
+resumed run refuses exactly what an uninterrupted one does.
 
 **G3. Two repeat refusals force a wrap-up.** Once a run holds two `repeated_call` refusals, every
 later model call is offered only the exits, and a note tells it to finish with what it has, or
@@ -208,7 +209,7 @@ None is fitted. Each is a plain choice, and changing one is an amendment.
 | Value | Rule | Chosen |
 |---|---|---|
 | calls of one turn run at a time | T3 | 8 |
-| identical calls before the unconditional refusal | G2 | the third |
+| identical calls before the unconditional refusal | G2 | the third (the second, unless the first broke) |
 | repeat refusals before the wrap-up | G3 | 2 |
 | members shown under `rows` and `rows_labelled` | P6 | 10, the view's sample size |
 | step cap | X7 | from the request's budget; 6 and 12 are compared in Step 11 Phase G |
@@ -245,7 +246,7 @@ The files arrive with their phases:
 | X9 | `test_model_exception_is_an_error_envelope` |
 | X10 | `test_exit_runs_after_the_turns_other_calls` |
 | G1 | `test_call_identity_ignores_key_order` |
-| G2 | `test_second_identical_call_points_to_its_handle`, `test_third_identical_call_refused`, `test_repeat_count_survives_resume` |
+| G2 | `test_second_identical_call_points_to_its_handle`, `test_call_that_broke_may_run_again`, `test_third_identical_call_refused`, `test_repeat_count_survives_resume` |
 | G3 | `test_two_repeat_refusals_force_wrap_up`, `test_wrap_up_offers_only_exits` |
 | G4 | `test_repairs_are_logged_not_added` |
 | V1 | `test_stop_rule_model_checks_handles_only`, `test_stop_rule_validator_is_default` |
@@ -271,4 +272,8 @@ The files arrive with their phases:
 
 ## 10. Amendments
 
-*(none yet)*
+1. **2026-12-06, G2, before any loop code ran.** As first written, the second identical call was
+   refused only when the first had returned a handle, and otherwise ran again. The tool layer
+   (Step 8) already refuses any successful repeat, but from memory that a resumed run loses, so the
+   two would have disagreed after a resume. G2 now refuses every second identical call from the
+   log, except after a call that broke.

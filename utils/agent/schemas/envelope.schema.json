@@ -13,6 +13,14 @@
         "text": {
           "title": "Text",
           "type": "string"
+        },
+        "values": {
+          "description": "property values the answer states",
+          "items": {
+            "$ref": "#/$defs/StatedValue"
+          },
+          "title": "Values",
+          "type": "array"
         }
       },
       "required": [
@@ -221,6 +229,30 @@
         }
       },
       "title": "Confidence",
+      "type": "object"
+    },
+    "StatedValue": {
+      "additionalProperties": false,
+      "description": "A property value the answer states, as read from the store (Step 11, P5).",
+      "properties": {
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "property": {
+          "title": "Property",
+          "type": "string"
+        },
+        "value": {
+          "default": null,
+          "title": "Value"
+        }
+      },
+      "required": [
+        "id",
+        "property"
+      ],
+      "title": "StatedValue",
       "type": "object"
     },
     "Trace": {

@@ -1,0 +1,472 @@
+#!/usr/bin/env python3
+"""The agent loop (Era 2, Step 11): a model answers a question by calling the catalog's tools.
+
+The rules are ``docs/era-2-expansion/agent-loop.md`` (T, X, G); when this module and that
+text disagree, this module is wrong. It grows from :mod:`utils.agent.runner` (Step 3), which
+stays as it is: the same log, the same message rebuild, the same budgets.
+
+What this adds to the Step 3 driver:
+
+* the calls of one turn run together and are logged in call order (T3);
+* ``finish`` goes through a checker (the validator, § 4 of the rules) and gives the caller
+  every member of the sets it cites, read from the handle store (X2, X3, X4);
+* ``not_expressible`` is an exit (X5);
+* a repeated call is refused from the log (G2), and two such refusals force a wrap-up (G3);
+* a failure of a tool or of the model is a result or an envelope, never an exception (T6, X9).
+
+Nothing here names a graph, a label or a relation, and nothing here calls a model except
+through the ``model`` it is given.
+"""
+
+from __future__ import annotations
+
+import json
+import time
+from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
+from dataclasses import dataclass, field
+from typing import Any
+
+from utils.agent import errors as E
+from utils.agent.contracts import (AgentRequest, Answer, AnswerEnvelope, AnswerSet, CitationRef, Clarification,
+                                   ClarifyQuestion)
+from utils.agent.handles import HandleStore, SetRecord, Turnstile, in_call
+from utils.agent.log import Event, RunLog
+from utils.agent.rebuild import last_model_call, pending_calls, rebuild, results_by_id
+from utils.agent.runner import ASK_CALLER_SPEC, Model, ToolBox, _active_seconds, _close, _final_envelope, _trace
+from utils.agent.runner import resume, start
+
+EXITS = ("finish", "not_expressible", "ask_caller")
+STOP_RULES = ("model", "validator", "validator+decision")
+RESULT_FORMS = ("views", "rows", "rows_labelled")
+#: § 8 of the rules: fixed values.
+PARALLEL = 8
+REPEATS_BEFORE_WRAP_UP = 2
+
+WRAP_UP_NOTE = ("You have repeated calls that were already made. Do not call any more tools. "
+                "Finish now with the sets you have (finish), or say what cannot be expressed "
+                "(not_expressible).")
+
+FINISH_SPEC = {"type": "function", "function": {
+    "name": "finish",
+    "description": ("End the run with the answer. Cite the handles of the sets that are the answer: the "
+                    "caller is given every member of each cited set, so do not list members yourself. "
+                    "`values` holds any property values the answer states."),
+    "parameters": {"type": "object", "properties": {
+        "answer": {"type": "string", "description": "one or two sentences"},
+        "handles": {"type": "array", "items": {"type": "string"}},
+        "values": {"type": "array", "items": {"type": "object", "properties": {
+            "id": {"type": "string"}, "property": {"type": "string"},
+            "value": {"anyOf": [{"type": "string"}, {"type": "number"}, {"type": "boolean"},
+                                {"type": "array", "items": {"type": ["string", "number"]}}]}},
+            "required": ["id", "property", "value"]}}},
+        "required": ["answer", "handles"]}}}
+
+NOT_EXPRESSIBLE_SPEC = {"type": "function", "function": {
+    "name": "not_expressible",
+    "description": ("Say that part of the question cannot be expressed with these tools, and what would "
+                    "be needed. This ends the run."),
+    "parameters": {"type": "object", "properties": {
+        "part": {"type": "string", "minLength": 1}, "needs": {"type": "string", "minLength": 1}},
+        "required": ["part", "needs"]}}}
+
+
+# --------------------------------------------------------------------------- #
+# The checker's verdict
+# --------------------------------------------------------------------------- #
+
+
+@dataclass(frozen=True)
+class Verdict:
+    """What a checker says about one ``finish`` (V6)."""
+
+    ok: bool
+    rule: str
+    detail: str = ""
+    #: for an accepted finish: ``answered`` (X2) or ``insufficient`` (X4)
+    status: str = "answered"
+    #: for a refused finish: the refusal the model is given (X3)
+    refusal: dict[str, Any] | None = None
+    #: for an accepted ``insufficient``: the store's explanation
+    reason: str = ""
+    #: stated values the checker confirmed against the store (P5)
+    values: tuple[dict[str, Any], ...] = ()
+
+
+Checker = Callable[[AgentRequest, dict[str, Any], list[Event], HandleStore], Verdict]
+
+
+def cited(args: dict[str, Any]) -> list[str]:
+    """The handles a ``finish`` cites, in order, each once."""
+    raw = args.get("handles")
+    if isinstance(raw, str):
+        raw = [raw]
+    return list(dict.fromkeys(str(h) for h in (raw or [])))
+
+
+def handles_exist(request: AgentRequest, args: dict[str, Any], events: list[Event],
+                  handles: HandleStore) -> Verdict:
+    """V2, and the whole of the ``model`` stop rule: the cited handles are sets of this run."""
+    held = handles.handles()
+    unknown = [h for h in cited(args) if h not in held]
+    if not unknown:
+        return Verdict(True, "V2")
+    detail = f"unknown handle(s) {unknown}"
+    refusal = (E.choice("invalid_request", detail, "handles", unknown, held, what="handles", rule="V2") if held
+               else E.refusal("invalid_request", detail, "this run holds no set yet: make one with a tool first",
+                              [E.problem("handles", unknown)], rule="V2"))
+    return Verdict(False, "V2", detail, refusal=refusal)
+
+
+@dataclass
+class Session:
+    """What one run needs beside its log and its model."""
+
+    box: ToolBox
+    handles: HandleStore
+    check: Checker = handles_exist
+    stop_rule: str = "model"
+    system: str | None = None
+    user_text: str | None = None
+    #: writes the answer text from the full sets (P4): ``(request, the model's sentence, records)``
+    compose: Callable[[AgentRequest, str, list[SetRecord]], str] | None = None
+    #: shapes a tool result before it is logged (P6); ``None`` is ``views``
+    shape: Callable[[dict[str, Any]], dict[str, Any]] | None = None
+    parallel: int = PARALLEL
+    prompt_hash: str | None = None
+    extra: dict[str, Any] = field(default_factory=dict)
+
+    def __post_init__(self) -> None:
+        if self.stop_rule not in STOP_RULES:
+            raise ValueError(f"stop_rule must be one of {STOP_RULES}")
+        if self.parallel < 1:
+            raise ValueError("parallel must be at least 1")
+
+
+# --------------------------------------------------------------------------- #
+# Reading the log
+# --------------------------------------------------------------------------- #
+
+
+def identity(name: str, args: Any) -> str:
+    """G1: the same tool with the same arguments, as JSON with sorted keys."""
+    return name + " " + json.dumps(args, sort_keys=True, ensure_ascii=False, default=str)
+
+
+def repeat_refusals(events: list[Event]) -> int:
+    return sum(1 for e in events if e.type == "tool_result" and isinstance(e.payload.get("content"), dict)
+               and e.payload["content"].get("code") == "repeated_call")
+
+
+def _broke(content: Any) -> bool:
+    return isinstance(content, dict) and bool(content.get("broke"))
+
+
+def _guard(events: list[Event], call: dict[str, Any]) -> dict[str, Any] | None:
+    """G2: the refusal for a repeated call, or ``None`` when the call may run."""
+    key = identity(call["name"], call.get("arguments"))
+    mine = next((e.seq for e in events if e.type == "tool_call" and e.payload["id"] == call["id"]), None)
+    earlier = [e for e in events if e.type == "tool_call" and e.payload["id"] != call["id"]
+               and (mine is None or e.seq < mine) and identity(e.payload["name"], e.payload.get("arguments")) == key]
+    if not earlier:
+        return None
+    results = results_by_id(events)
+    first = results.get(earlier[0].payload["id"])
+    content = first.payload.get("content") if first is not None else None
+    if len(earlier) == 1 and _broke(content):
+        return None
+    name = call["name"]
+    handle = content.get("handle") if isinstance(content, dict) else None
+    if handle:
+        fix = f"use {handle}, which that call returned"
+    elif E.is_refusal(content) and content.get("fix"):
+        fix = f"that call was refused; do what its fix said: {content['fix']}"
+    else:
+        fix = "use the earlier result; change an argument to ask something new"
+    return E.refusal("repeated_call", f"{name} was already called with these arguments ({len(earlier) + 1} times now)",
+                     fix, [E.problem("call", name, [handle] if handle else [])])
+
+
+def _unclosed_exits(events: list[Event]) -> list[dict[str, Any]]:
+    """An exit that has its accepting result but no envelope yet (the process died in between)."""
+    last = last_model_call(events)
+    if last is None or any(e.type == "envelope" and e.seq > last.seq for e in events):
+        return []
+    ok = {e.payload["id"] for e in events if e.type == "tool_result" and e.seq > last.seq
+          and isinstance(e.payload.get("content"), dict) and e.payload["content"].get("ok") is True}
+    return [c for c in (last.payload.get("tool_calls") or [])
+            if c["name"] in ("finish", "not_expressible") and c["id"] in ok and c.get("arguments") is not None]
+
+
+def _last_refused_finish(events: list[Event]) -> str:
+    for e in reversed(events):
+        if e.type == "validator" and not e.payload.get("ok"):
+            return f"{e.payload.get('rule')}: {e.payload.get('detail')}"
+    return ""
+
+
+def specs_for(box: ToolBox, interactive: bool, *, exits_only: bool = False) -> list[dict[str, Any]]:
+    """The tool list of one model call. In the wrap-up only the exits are offered (G3)."""
+    tools = [] if exits_only else [t.spec for t in box.tools.values() if t.name not in EXITS]
+    ne = box.tools.get("not_expressible")
+    out = tools + [ne.spec if ne is not None else NOT_EXPRESSIBLE_SPEC, FINISH_SPEC]
+    if interactive:
+        out.append(ASK_CALLER_SPEC)
+    return out
+
+
+# --------------------------------------------------------------------------- #
+# Running the calls of one turn
+# --------------------------------------------------------------------------- #
+
+
+def _bad_arguments(call: dict[str, Any]) -> dict[str, Any] | None:
+    if call.get("error") is not None or not isinstance(call.get("arguments"), dict):
+        return E.refusal("invalid_request", str(call.get("error") or "arguments missing"),
+                         "send the arguments as one JSON object matching the tool's schema",
+                         [E.problem("arguments", call.get("raw_arguments"))])
+    return None
+
+
+def _run_tool(session: Session, call: dict[str, Any], gate: Turnstile, ticket: int) -> tuple[dict[str, Any], float]:
+    """One tool call. Never raises (T6)."""
+    name, started = call["name"], time.monotonic()
+    with in_call(call["id"], gate, ticket):
+        try:
+            content = session.box.tools[name].fn(**call["arguments"])
+            if not isinstance(content, dict):
+                content = {"ok": True, "result": content}
+        except Exception as exc:  # noqa: BLE001 - a tool failure is the model's information, not a crash
+            content = E.refusal("invalid_request", f"{name} failed: {type(exc).__name__}: {exc}"[:400],
+                                "call it once more; if it fails again, use another tool or finish with what you have",
+                                [E.problem("call", name)], broke=True)
+    if session.shape is not None:
+        content = session.shape(content)
+    return content, round(time.monotonic() - started, 4)
+
+
+def _run_turn(log: RunLog, run_id: str, req: AgentRequest, pend: list[dict[str, Any]],
+              session: Session) -> AnswerEnvelope | None:
+    """Run the calls of the last turn that have no result. Returns an envelope when an exit ended the run."""
+    events = log.events(run_id)
+    logged = {e.payload["id"] for e in events if e.type == "tool_call"}
+    for c in pend:
+        if c["id"] not in logged:
+            log.append(run_id, "tool_call", {"id": c["id"], "name": c["name"], "arguments": c.get("arguments")})
+    events = log.events(run_id)
+    has_result = {e.payload["id"] for e in events if e.type == "tool_result"}
+
+    def result(c: dict[str, Any], content: dict[str, Any], seconds: float = 0.0) -> None:
+        if c["id"] not in has_result:
+            log.append(run_id, "tool_result", {"id": c["id"], "name": c["name"], "content": content,
+                                               "seconds": seconds})
+            has_result.add(c["id"])
+
+    exits = [c for c in pend if c["name"] in EXITS]
+    others = [c for c in pend if c["name"] not in EXITS and c["id"] not in has_result]
+
+    # T3: decide what runs, run those together, log every result in call order.
+    decided: list[tuple[dict[str, Any], dict[str, Any] | None]] = []
+    for c in others:
+        pre = _bad_arguments(c)
+        if pre is None and c["name"] not in session.box.tools:
+            names = sorted(n for n in session.box.tools if n not in EXITS) + list(EXITS)
+            pre = E.choice("invalid_request", f"unknown tool {c['name']!r}", "tool", c["name"], names, what="a tool")
+        if pre is None:
+            pre = _guard(events, c)
+        decided.append((c, pre))
+    runnable = [c for c, pre in decided if pre is None]
+    ran: dict[str, tuple[dict[str, Any], float]] = {}
+    if runnable:
+        gate = Turnstile()
+        if len(runnable) == 1 or session.parallel == 1:
+            for i, c in enumerate(runnable):
+                ran[c["id"]] = _run_tool(session, c, gate, i)
+        else:
+            with ThreadPoolExecutor(max_workers=min(session.parallel, len(runnable))) as pool:
+                futures = [(c, pool.submit(_run_tool, session, c, gate, i)) for i, c in enumerate(runnable)]
+                for c, f in futures:
+                    ran[c["id"]] = f.result()
+    for c, pre in decided:
+        if pre is not None:
+            result(c, pre)
+        else:
+            result(c, *ran[c["id"]])
+
+    if not exits:
+        return None
+    # X10: the first exit runs, after the turn's other calls; later exits are not run.
+    for c in exits[1:]:
+        result(c, E.refusal("invalid_request", "another exit was called first in this turn",
+                            "call one exit, alone, when you are done", [E.problem("call", c["name"])]))
+    return _exit(log, run_id, req, exits[0], session, result, already=exits[0]["id"] in has_result)
+
+
+def _exit(log: RunLog, run_id: str, req: AgentRequest, call: dict[str, Any], session: Session,
+          result: Callable[..., None], *, already: bool) -> AnswerEnvelope | None:
+    name, cid = call["name"], call["id"]
+    bad = _bad_arguments(call)
+    if bad is not None:
+        result(call, bad)
+        return None
+    args = call["arguments"]
+    events = log.events(run_id)
+
+    if name == "finish":
+        verdict = _verdict(log, run_id, req, call, session, events, already)
+        if not verdict.ok:
+            result(call, verdict.refusal or E.refusal("invalid_request", verdict.detail or "the answer was refused",
+                                                      "cite the sets the answer rests on", rule=verdict.rule))
+            return None
+        result(call, {"ok": True})
+        return _answer(log, run_id, req, args, session, verdict)
+
+    if name == "not_expressible":
+        part, needs = str(args.get("part") or "").strip(), str(args.get("needs") or "").strip()
+        if not part or not needs:
+            result(call, E.refusal("invalid_request", "not_expressible needs both the part and what it needs",
+                                   "say which part of the question cannot be expressed, and what would be needed",
+                                   [E.problem("part", part), E.problem("needs", needs)]))
+            return None
+        result(call, {"ok": True, "recorded": {"part": part, "needs": needs}})
+        env = AnswerEnvelope(run_id=run_id, status="not_expressible", path="loop", trace=_trace(log.events(run_id)),
+                             reason=f"{part}: needs {needs}")
+        return _close(log, run_id, env, "done")
+
+    # ask_caller
+    if not req.interactive:
+        result(call, E.refusal("invalid_request", "this run is not interactive; nobody can answer",
+                               "choose the most likely reading and say so, or finish with what you have",
+                               [E.problem("call", name)]))
+        return None
+    try:
+        clar = Clarification(resume=run_id, why=str(args.get("why") or ""),
+                             questions=[ClarifyQuestion.model_validate(q) for q in args.get("questions") or []])
+    except Exception as exc:  # noqa: BLE001 - the model's question was malformed
+        result(call, E.refusal("invalid_request", f"malformed questions: {exc}"[:400],
+                               "1-4 questions, each with a header, the question and 2-4 options",
+                               [E.problem("questions", args.get("questions"))]))
+        return None
+    if not any(e.type == "clarification" and e.payload.get("call_id") == cid for e in events):
+        log.append(run_id, "clarification", {"phase": "asked", "call_id": cid, **clar.model_dump(mode="json")})
+    env = AnswerEnvelope(run_id=run_id, status="needs_clarification", path="loop", clarification=clar,
+                         trace=_trace(log.events(run_id)))
+    return _close(log, run_id, env, "needs_clarification")
+
+
+def _verdict(log: RunLog, run_id: str, req: AgentRequest, call: dict[str, Any], session: Session,
+             events: list[Event], already: bool) -> Verdict:
+    """The checker's verdict on a finish, logged once (V6)."""
+    prior = next((e for e in events if e.type == "validator" and e.payload.get("call_id") == call["id"]), None)
+    try:
+        verdict = session.check(req, call["arguments"], events, session.handles)
+    except Exception as exc:  # noqa: BLE001 - a checker that breaks refuses; it never accepts by accident
+        detail = f"the check failed: {type(exc).__name__}: {exc}"[:400]
+        verdict = Verdict(False, "V6", detail, refusal=E.refusal(
+            "invalid_request", detail, "cite the handles of the sets the answer rests on, then finish again",
+            rule="V6", broke=True))
+    if prior is None and not already:
+        log.append(run_id, "validator", {"call_id": call["id"], "ok": verdict.ok, "rule": verdict.rule,
+                                         "detail": verdict.detail, "status": verdict.status,
+                                         "stop_rule": session.stop_rule})
+    return verdict
+
+
+def _answer(log: RunLog, run_id: str, req: AgentRequest, args: dict[str, Any], session: Session,
+            verdict: Verdict) -> AnswerEnvelope:
+    text = str(args.get("answer") or "").strip()
+    if verdict.status == "insufficient":
+        reason = "; ".join(x for x in (text, verdict.reason) if x) or "the graph holds nothing for this question"
+        env = AnswerEnvelope(run_id=run_id, status="insufficient", path="loop", trace=_trace(log.events(run_id)),
+                             reason=reason)
+        return _close(log, run_id, env, "done")
+    held = set(session.handles.handles())
+    records = [session.handles.get(h) for h in cited(args) if h in held]
+    sets = [AnswerSet(handle=r.handle, kind=r.kind, total=r.total, complete=r.complete, ids=list(r.ids))
+            for r in records]
+    if session.compose is not None:
+        text = session.compose(req, text, records)
+    answer = Answer(text=text, sets=sets, **({"values": list(verdict.values)} if verdict.values else {}))
+    status = "answered" if all(s.complete for s in sets) else "partial"
+    citations = [CitationRef(id=i, source=req.graphs[0])
+                 for i in dict.fromkeys(i for s in sets for i in s.ids)]
+    events = log.events(run_id)
+    env = AnswerEnvelope(run_id=run_id, status=status, path="loop", answer=answer, citations=citations,
+                         trace=_trace(events))
+    if not any(e.type == "answer" for e in events):
+        log.append(run_id, "answer", {"text": text, "handles": [s.handle for s in sets]})
+    return _close(log, run_id, env, "done")
+
+
+# --------------------------------------------------------------------------- #
+# The loop
+# --------------------------------------------------------------------------- #
+
+
+def drive(log: RunLog, run_id: str, model: Model, session: Session) -> AnswerEnvelope:
+    """Drive a run from its log until it ends, pauses or spends its budget. Never raises for the run's own faults."""
+    req = log.request(run_id)
+    if session.prompt_hash and not any(e.type == "state" and e.payload.get("prompt_sha256")
+                                       for e in log.events(run_id)):
+        log.append(run_id, "state", {"state": "running", "prompt_sha256": session.prompt_hash,
+                                     "stop_rule": session.stop_rule})
+    while True:
+        events = log.events(run_id)
+        done = _final_envelope(log, run_id, events)
+        if done is not None:
+            return done
+
+        pend = pending_calls(events) + _unclosed_exits(events)
+        if pend:
+            env = _run_turn(log, run_id, req, pend, session)
+            if env is not None:
+                return env
+            continue
+
+        steps = sum(1 for e in events if e.type == "model_call")
+        spent = (f"step budget of {req.budget.steps} model calls" if steps >= req.budget.steps else
+                 f"time budget of {req.budget.seconds:g} s" if _active_seconds(events) >= req.budget.seconds else "")
+        if spent:
+            refused = _last_refused_finish(events)
+            reason = f"{spent} spent without an accepted exit" + (f"; the last finish was refused ({refused})"
+                                                                   if refused else "")
+            env = AnswerEnvelope(run_id=run_id, status="insufficient", path="loop", trace=_trace(events),
+                                 reason=reason)
+            return _close(log, run_id, env, "done")
+
+        wrap_up = repeat_refusals(events) >= REPEATS_BEFORE_WRAP_UP
+        messages = rebuild(events, session.system, user_text=session.user_text)
+        if wrap_up:
+            messages.append({"role": "user", "content": WRAP_UP_NOTE})
+        started = time.monotonic()
+        try:
+            reply = model(messages, specs_for(session.box, req.interactive, exits_only=wrap_up))
+        except Exception as exc:  # noqa: BLE001 - X9: a failure of the loop is an envelope
+            why = f"the model call failed: {type(exc).__name__}: {exc}"[:400]
+            log.append(run_id, "error", {"where": "model_call", "detail": why})
+            env = AnswerEnvelope(run_id=run_id, status="error", path="loop", trace=_trace(log.events(run_id)),
+                                 reason=why)
+            return _close(log, run_id, env, "done")
+        seconds = round(reply.latency_s or (time.monotonic() - started), 4)
+        row = reply.as_row()
+        seq = log.append(run_id, "model_call", {
+            "step": steps + 1, "text": reply.text, "tool_calls": row["tool_calls"],
+            "finish_reason": reply.finish_reason, "status": reply.status, "error": reply.error,
+            "usage": reply.usage, "attempts": reply.attempts, "envelope_model": reply.envelope_model,
+            "fallback_from": reply.fallback_from, "seconds": seconds, "wrap_up": wrap_up,
+        }, served_model=model.served_model)
+        for r in reply.repairs:
+            log.append(run_id, "repair", {"model_call_seq": seq, **r.as_dict()}, served_model=model.served_model)
+
+        if not reply.tool_calls:
+            broken = reply.status != "ok"
+            why = f"the model's reply was {reply.status}" if broken else "the model stopped without an exit"
+            env = AnswerEnvelope(run_id=run_id, status="error" if broken else "insufficient", path="loop",
+                                 trace=_trace(log.events(run_id)),
+                                 reason=why + (f": {reply.error}" if reply.error else ""))
+            return _close(log, run_id, env, "done")
+
+
+__all__ = ["EXITS", "FINISH_SPEC", "NOT_EXPRESSIBLE_SPEC", "PARALLEL", "REPEATS_BEFORE_WRAP_UP", "RESULT_FORMS",
+           "STOP_RULES", "WRAP_UP_NOTE", "Checker", "Session", "Verdict", "cited", "drive", "handles_exist",
+           "identity", "repeat_refusals", "resume", "specs_for", "start"]
