@@ -1,0 +1,83 @@
+# Filled by scripts/new_experiment.py. Every field below is required unless
+# marked optional. Do not delete a field you do not know — record it as null or
+# "unknown" and explain in ISSUES.md. Inventing a value is worse than admitting
+# a gap.
+id: EXP-2026-12-001
+slug: era2-agent-loop-replay
+title: "Era 2 Step 11 Phase A: can the agent tools reproduce the authored plans with no model (baselines re-taken, and a scripted replay of dev 284 through the tool driver)"
+status: complete           # planned | running | complete | failed | superseded
+date_started: 2026-12-06
+date_completed: 2026-12-06       # null until status is complete/failed
+authors: ["brendondgr", "Claude Fable 5.2"]
+
+purpose: >
+  Step 11 builds a model-driven loop over the catalog tools. Before any model sitting, this fixes the ceiling: the baselines re-taken on one tree, and each dev question's authored plan replayed through the tool driver by a script. Engineering ceiling; no paper claim.
+
+hypothesis: >
+  H1 R and F0 reproduce EXP-2026-11-023. H2 replay gold coverage within 0.02 of 0.8611 on dev 284. H3 replay sets equal the authored plans' saved sets. H4 no model call. H5 a repeat is byte-identical.
+
+# --- Reproducibility block (all fields mandatory) ---
+code:
+  commit: 2f73f79982b4d72594366a4d268db1805d926f4e          # 40-char sha, or "unknown" for a back-filled experiment
+  branch: main
+  entrypoint: "PROTOCOL.md Procedure (variant_harness capture/compare --rewrite off|fast0; era2_fastpath_inventory.py build|label; era2_step11.py replay|score)"
+  dirty: true             # uncommitted changes at run time? if true, explain in ISSUES.md
+config:
+  path: null               # repo-relative path, or null if the run takes no config file
+  hash: null               # sha256:... of that file
+data:
+  name: "dev (284); baselines also the reworded bank (699) and Step 6 tuning banks (433)"
+  version: "bank-dev.json; variants-2026-08-29; card-sonnet-2026-11-16 tuning banks"
+  split: "dev and tuning only; sealed held-out banks unread"
+  n_examples: 1416
+  dvc_path: null           # this repository does not use DVC; leave null
+  hash: null               # md5:... or sha256:... of the dataset artifact
+seeds: []                  # [] means seeds were not recorded — say so in ISSUES.md
+n_runs: 1                  # SYSTEM runs over the question set — grading passes are not runs
+environment:
+  python: "3.13"
+  lockfile: env/requirements.lock
+  container: null
+compute:
+  hardware: "32-core x86_64 host, 121 GB RAM; no model"
+  wall_clock_hours: 0.3
+  estimated_cost_usd: 0.0
+
+# --- Results block ---
+metrics:
+  primary: replay_gold_coverage_resolve_ladder
+  values:
+    anchor_not_resolved_resolve_today: {mean: 65, std: 0.0, n: 284}
+    authored_gold_coverage_same_questions: {mean: 0.8526, std: 0.0, n: 284}
+    dev_exact_F0: {mean: 0.2324, std: 0.0, n: 284}
+    dev_exact_R: {mean: 0.2289, std: 0.0, n: 284}
+    model_connections: {mean: 0, std: 0.0, n: 284}
+    records_exact_T1_R: {mean: 0.3917, std: 0.0, n: 284}
+    records_exact_T2_R: {mean: 0.3667, std: 0.0, n: 284}
+    records_exact_T3_F0: {mean: 0.3465, std: 0.0, n: 284}
+    records_exact_T3_R: {mean: 0.1782, std: 0.0, n: 284}
+    replay_answered_id_ladder: {mean: 282, std: 0.0, n: 284}
+    replay_answered_resolve_ladder: {mean: 282, std: 0.0, n: 284}
+    replay_answered_resolve_today: {mean: 191, std: 0.0, n: 284}
+    replay_exact_id_ladder: {mean: 227, std: 0.0, n: 232}
+    replay_exact_n: {mean: 232, std: 0.0, n: 284}
+    replay_exact_resolve_ladder: {mean: 227, std: 0.0, n: 232}
+    replay_exact_resolve_today: {mean: 75, std: 0.0, n: 232}
+    replay_gold_coverage_id_ladder: {mean: 0.8939, std: 0.0, n: 284}
+    replay_gold_coverage_resolve_ladder: {mean: 0.8939, std: 0.0, n: 284}
+    replay_gold_coverage_resolve_today: {mean: 0.2073, std: 0.0, n: 284}
+    replay_same_as_authored_id_ladder: {mean: 123, std: 0.0, n: 284}
+    replay_same_as_authored_resolve_ladder: {mean: 123, std: 0.0, n: 284}
+    replay_same_as_authored_resolve_today: {mean: 31, std: 0.0, n: 284}
+    wrong_anchor_resolve_today: {mean: 115, std: 0.0, n: 284}
+  #               # {metric: {mean: 0.0, std: 0.0, n: 1}} — must be non-empty when status: complete
+  withdrawn: {}            # values later retracted by amendment: {metric: {mean, std, n, withdrawn_on, reason, replaced_by}}
+baselines_compared: ["EXP-2026-11-023 arms R and F0", "EXP-2026-09-019 authored-plan arm (saved answers of 2026-11-16)"]
+statistical_test: "none: deterministic, each replay arm run twice and byte-identical"
+
+# --- Linkage ---
+supports_claims: []        # every ID here must exist in ../../CLAIMS.md
+figures: []                # every name here must have a file in figures/ and vice versa
+supersedes: null           # set in BOTH manifests or in neither; the validator checks symmetry
+superseded_by: null
+related: ["EXP-2026-11-023", "EXP-2026-11-024", "EXP-2026-09-019"]

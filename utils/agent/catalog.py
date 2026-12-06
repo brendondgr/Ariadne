@@ -87,8 +87,9 @@ NUMERIC = ("integer", "number", "number_text")
 
 #: Tools whose calls run now, and the ones whose schemas exist but whose
 #: operators arrive in Step 9.
-IMPLEMENTED = ("find_schema", "resolve_entity", "describe", "expand", "count", "set_op", "not_expressible")
-SCHEMA_ONLY = ("filter", "aggregate", "group", "rank", "verify")
+IMPLEMENTED = ("find_schema", "resolve_entity", "describe", "expand", "filter", "count", "set_op",
+               "not_expressible")
+SCHEMA_ONLY = ("aggregate", "group", "rank", "verify")
 EXITS = ("ask_caller", "finish")
 TOOL_NAMES = ("find_schema", "resolve_entity", "describe", "expand", "filter", "aggregate", "group", "rank",
               "set_op", "count", "verify", "not_expressible", "ask_caller", "finish")

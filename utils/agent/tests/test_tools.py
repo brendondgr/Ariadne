@@ -15,12 +15,17 @@ from utils.agent.handles import HandleStore
 from utils.agent.tools import Tools, build_toolbox
 
 CARD = {"name": "toy",
-        "entities": [{"label": "Person", "key": "name", "properties": {"name": "str", "age": "int"}},
+        "entities": [{"label": "Person", "key": "name", "properties": {"name": "str", "age": "int", "tags": "list", "code": "str"}},
                      {"label": "City", "key": "name", "properties": {"name": "str", "pop": "float_text"}}],
         "relations": [{"label": "livesIn", "subj_label": "Person", "obj_label": "City", "properties": {}},
                       {"label": "knows", "subj_label": "Person", "obj_label": "Person", "properties": {}}]}
 NODES = {"p1": ("Person", "Ann"), "p2": ("Person", "Bo"), "p3": ("Person", "Cy"), "p4": ("Person", "Di"),
          "c1": ("City", "Oslo"), "c2": ("City", "Rome")}
+PROPS = {"p1": {"name": "Ann", "age": 41, "tags": ["red", "blue"], "code": "7"},
+         "p2": {"name": "Bo", "age": 29, "tags": ["red"], "code": "8"},
+         "p3": {"name": "Cy", "age": 35, "code": "8"},
+         "p4": {"name": "Di", "tags": []},
+         "c1": {"name": "Oslo", "pop": "0.7"}, "c2": {"name": "Rome", "pop": "2.8"}}
 EDGES = [("p1", "livesIn", "c1"), ("p2", "livesIn", "c2"), ("p3", "livesIn", "c1"),
          ("p1", "knows", "p2"), ("p2", "knows", "p3")]
 
@@ -75,6 +80,13 @@ class MemoryBackend:
 
     def anchors_found(self, seeds):
         return [s for s in seeds if s in NODES]
+
+    def property_values(self, ids, props):
+        return {i: {k: v for k, v in PROPS[i].items() if k in props} for i in ids if i in PROPS}
+
+    def find_by_value(self, label, props, value, limit=26):
+        return [{"id": i, "name": NODES[i][1]} for i in sorted(NODES)
+                if NODES[i][0] == label and any(PROPS[i].get(k) == value for k in props)][:limit]
 
 
 @pytest.fixture()
@@ -138,14 +150,70 @@ def test_count_set_op_and_not_expressible(tools):
 
 
 def test_schema_only_tools_validate_then_name_the_available_tools(tools):
-    out = tools.call("filter", {"set": "set:1", "property": "age", "op": ">", "value": "30"})
+    out = tools.call("aggregate", {"set": "set:1", "fn": "sum", "property": "age"})
     assert out["code"] == "invalid_request" and "Step 9" in out["detail"]
-    assert all(t in out["fix"] for t in IMPLEMENTED)
-    assert {"field": "value", "from": "30", "to": 30, "filled_by": "number_from_text"} in out["coerced"]
+    assert all(t in out["fix"] for t in IMPLEMENTED) and "filter" in IMPLEMENTED
     bad = tools.call("filter", {"set": "set:1", "property": "age", "op": "contains", "value": 3})
     assert bad["code"] == "invalid_request" and ">=" in bad["fix"]
     agg = tools.call("aggregate", {"set": "set:1", "fn": "sum", "property": "name"})
     assert agg["code"] == "invalid_request" and "age" in agg["fix"]
+
+
+@pytest.fixture()
+def people(tools):
+    return tools.handles.put("Person", ["p1", "p2", "p3", "p4"]).handle
+
+
+def test_filter_keeps_the_members_that_satisfy_a_number_condition(tools, people):
+    out = tools.call("filter", {"set": people, "property": "age", "op": ">", "value": "30"})
+    assert out["ok"] and out["total"] == 2 and out["kept"] == 2 and out["of"] == 4
+    assert out["no_value"] == 1                       # p4 has no age: it satisfies no condition, and is counted
+    assert tools.handles.get(out["handle"]).ids == ("p1", "p3")
+    assert {"field": "value", "from": "30", "to": 30, "filled_by": "number_from_text"} in out["coerced"]
+    assert tools.handles.get(out["handle"]).origin["tool"] == "filter"
+
+
+def test_filter_on_a_list_property_tests_membership(tools, people):
+    red = tools.call("filter", {"set": people, "property": "tags", "op": "contains", "value": "red"})
+    assert tools.handles.get(red["handle"]).ids == ("p1", "p2")
+    notblue = tools.call("filter", {"set": people, "property": "tags", "op": "not_contains", "value": "blue"})
+    assert tools.handles.get(notblue["handle"]).ids == ("p2", "p4")   # an empty list holds no blue; no list is no value
+    assert notblue["no_value"] == 1
+
+
+def test_filter_on_text_and_on_numbers_stored_as_text(tools, people):
+    out = tools.call("filter", {"set": people, "property": "name", "op": "starts_with", "value": "B"})
+    assert tools.handles.get(out["handle"]).ids == ("p2",)
+    cities = tools.handles.put("City", ["c1", "c2"]).handle
+    big = tools.call("filter", {"set": cities, "property": "pop", "op": ">=", "value": 1})
+    assert tools.handles.get(big["handle"]).ids == ("c2",)
+
+
+def test_a_filter_that_keeps_nothing_is_refused_with_the_values_the_set_has(tools, people):
+    out = tools.call("filter", {"set": people, "property": "tags", "op": "contains", "value": "green"})
+    assert out["code"] == "empty" and "red (2)" in out["fix"] and "blue (1)" in out["fix"]
+    assert len(tools.handles.handles()) == 3          # no set was made
+
+
+def test_filter_carries_an_incomplete_set_forward_as_incomplete(tools):
+    part = tools.handles.put("Person", ["p1", "p2"], complete=False, total=9).handle
+    out = tools.call("filter", {"set": part, "property": "age", "op": ">", "value": 30})
+    assert out["complete"] is False and out["warning"]["code"] == "partial"
+
+
+def test_describe_an_entity_gives_its_property_values(tools):
+    ent = tools.call("describe", {"target": "p1"})
+    assert ent["properties"] == {"age": 41, "code": "7", "name": "Ann", "tags": ["red", "blue"]}
+    assert tools.call("describe", {"target": "p4"})["properties"] == {"name": "Di", "tags": []}
+
+
+def test_resolve_entity_falls_back_to_a_property_value_of_the_named_label(tools):
+    one = tools.call("resolve_entity", {"text": "7", "label": "Person"})
+    assert one["status"] == "found" and one["match"] == "store_value" and one["ids"] == ["p1"]
+    two = tools.call("resolve_entity", {"text": "8", "label": "Person"})
+    assert two["code"] == "ambiguous_anchor" and [c["id"] for c in two["candidates"]] == ["p2", "p3"]
+    assert tools.call("resolve_entity", {"text": "7"})["code"] == "empty"            # no label: the store is not asked
+    assert tools.call("resolve_entity", {"text": "7", "label": "City"})["code"] == "empty"
 
 
 def test_find_schema_ranks_the_cards_words(tools):

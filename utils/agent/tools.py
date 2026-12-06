@@ -247,10 +247,10 @@ class Tools:
             rec = self._handle(c, "from")
             seeds = list(rec.ids)
         elif isinstance(src, str) and src.strip():
-            seeds = [src.strip()]
+            seeds = self._seed_ids([src.strip()])
             c.log.add("from", src, seeds, "list_from_single")
         elif isinstance(src, list) and src and all(isinstance(x, str) and x.strip() for x in src):
-            seeds = [x.strip() for x in src]
+            seeds = self._seed_ids([x.strip() for x in src])
         else:
             held = self._held()
             raise Refused(E.choice("invalid_request", f"from: {src!r} is neither a handle nor a list of ids", "from",
@@ -507,15 +507,20 @@ class Tools:
         if hits:
             return {"ok": True, "status": "candidates", "candidates": [_cand(h) for h in hits],
                     "note": "no confident match; pass a candidate's id to expand or describe, or ask_caller"}
-        return E.refusal("empty", f"no entity of this graph matches {text!r}",
-                         "try other words, a label from: " + E.name_options(self.catalog.labels()),
-                         [E.problem("text", text, self.catalog.labels())], reason="no_entity_match")
+        return self._resolve_in_store(text, label) or E.refusal(
+            "empty", f"no entity of this graph matches {text!r}",
+            "try other words, or give a label to match one of its property values exactly; labels: "
+            + E.name_options(self.catalog.labels()),
+            [E.problem("text", text, self.catalog.labels())], reason="no_entity_match")
 
     def _resolve_by_ladder(self, text: str, label: str | None) -> dict[str, Any]:
         """``resolve_entity`` through the entity ladder, phrase scope (Step 10, rules L1-L9)."""
         from utils.specialists.resolve import ladder as L
 
-        g = L.ground(text, scope="phrase", datasets=(self.name_dataset,), kinds=[label] if label else None)
+        # L3: an id the text writes is looked up as an id, as the fast path does (one policy, L1).
+        held = L.held_ids(text, self.name_dataset)
+        g = L.ground(text, scope="phrase", datasets=(self.name_dataset,), kinds=[label] if label else None,
+                     ids={self.name_dataset: held} if held else None)
         cands = [m.to_dict() for m in g.matches]
         if g.status == L.FOUND:
             one = g.entity
@@ -538,9 +543,89 @@ class Tools:
         if g.status == L.CANDIDATES:
             return {"ok": True, "status": "candidates", "candidates": cands, "rule": g.rule,
                     "note": "no exact match; pass a candidate's id to expand or describe, or ask_caller"}
-        return E.refusal("empty", f"no entity of this graph matches {text!r}",
-                         "try other words, a label from: " + E.name_options(self.catalog.labels()),
-                         [E.problem("text", text, self.catalog.labels())], reason="no_entity_match")
+        return self._resolve_in_store(text, label) or E.refusal(
+            "empty", f"no entity of this graph matches {text!r}",
+            "try other words, or give a label to match one of its property values exactly; labels: "
+            + E.name_options(self.catalog.labels()),
+            [E.problem("text", text, self.catalog.labels())], reason="no_entity_match")
+
+    def _resolve_in_store(self, text: str, label: str | None) -> dict[str, Any] | None:
+        """A value the name index does not hold, matched exactly against the text properties of one
+        label in the store (an entry's own number, say). ``None`` when no label was given or nothing
+        matches; more than one match is refused as ambiguous, never guessed."""
+        if self.backend is None or not label:
+            return None
+        props = tuple(sorted(p.name for p in self._props_for(label).values() if p.vtype == "string"))
+        hits = self.backend.find_by_value(label, props, text) if props else []
+        if not hits:
+            return None
+        cands = [{"id": h["id"], "name": h["name"], "label": label} for h in hits]
+        if len(hits) > 1:
+            return E.refusal("ambiguous_anchor", f"{text!r} is a property value of {len(cands)} {label} entities",
+                             "choose one: " + E.name_options(f"{x['id']} {x['name']}" for x in cands)
+                             + "; or ask_caller", [E.problem("text", text, [x["id"] for x in cands])],
+                             candidates=cands)
+        rec = self.handles.put(label, [hits[0]["id"]], query=f"resolve_entity({text!r}, {label})",
+                               origin={"tool": "resolve_entity", "text": text, "label": label})
+        return {"ok": True, "status": "found", "handle": rec.handle, "kind": rec.kind, "total": rec.total,
+                "complete": True, "ids": list(rec.ids), "candidates": cands, "match": "store_value"}
+
+    def _values(self, ids: list[str], props: tuple[str, ...]) -> dict[str, dict[str, Any]]:
+        out: dict[str, dict[str, Any]] = {}
+        for i in range(0, len(ids), 2000):
+            out.update(self.backend.property_values(ids[i:i + 2000], props))
+        return out
+
+    def _run_filter(self, c: Call) -> dict[str, Any]:
+        """Keep the members whose property satisfies the condition. Exact: every member is read.
+        A member with no value for the property satisfies no condition and is counted in ``no_value``."""
+        self._need_backend()
+        a = c.args
+        rec = self.handles.get(a["set"])
+        p = self._props_for(self._label_of(rec))[a["property"]]
+        vals = self._values(list(rec.ids), (p.name,))
+        keep: list[str] = []
+        none = 0
+        seen: dict[str, int] = {}
+        for i in rec.ids:
+            v = vals.get(i, {}).get(p.name)
+            if v is None:
+                none += 1
+                continue
+            for x in (v if isinstance(v, list) else [v]):
+                seen[_show(x)] = seen.get(_show(x), 0) + 1
+            if _holds(v, a["op"], a["value"], p.vtype):
+                keep.append(i)
+        cond = f"{p.name} {a['op']} {a['value']!r}"
+        if not keep:
+            top = [f"{k} ({n})" for k, n in sorted(seen.items(), key=lambda kv: (-kv[1], kv[0]))[:20]]
+            return E.empty({"reason": f"no member of {rec.handle} has {cond}",
+                            "fix": ("values this set has: " + E.name_options(top)) if top else
+                            f"no member of {rec.handle} has a value for {p.name}"}, no_value=none)
+        out_rec = self.handles.put(rec.kind, keep, complete=rec.complete, query=f"filter({rec.handle}, {cond})",
+                                   origin={"tool": "filter", "set": rec.handle, "property": p.name,
+                                           "op": a["op"], "value": a["value"]})
+        out = {"ok": True, **self._view(out_rec), "kept": len(keep), "of": len(rec.ids), "no_value": none}
+        if not rec.complete:
+            out["warning"] = {"code": "partial", "detail": f"{rec.handle} was not complete, so neither is this",
+                              "fix": "narrow the set before filtering"}
+        return out
+
+    def _seed_ids(self, ids: list[str]) -> list[str]:
+        """Ids as the store spells them (L3). An id a person writes, or one a look-up listed, is the
+        name index's; where the store keys the entity differently it is translated. Ladder only."""
+        from utils.specialists.resolve import ladder as L
+
+        if self.backend is None or not L.ladder_on():
+            return ids
+        out: list[str] = []
+        for i in ids:
+            hit = None if self.backend.anchors_found((i,)) else L.lookup_id(self.name_dataset, i)
+            if hit is None:
+                out.append(i)
+            else:
+                out += self._store_ids(_Named(hit[0], hit[1], hit[2]))
+        return list(dict.fromkeys(out))
 
     def _store_ids(self, cand: Any) -> list[str]:
         """The store's id for a name-search candidate (the analyst-facing id may differ)."""
@@ -583,10 +668,16 @@ class Tools:
                             what="target", hint="it was not guessed")
         except NoMatch:
             pass
-        if self.backend is not None and self.backend.anchors_found((t,)):
-            rows = self.backend.describe_ids([t], ("name",))
-            facets = self.backend.anchor_facets((t,))
-            return {"ok": True, "kind": "entity", "id": t, "rows": rows,
+        stored = self._seed_ids([t]) if self.backend is not None else [t]
+        if self.backend is not None and self.backend.anchors_found(tuple(stored)):
+            rows = self.backend.describe_ids(stored, ("name",))
+            facets = self.backend.anchor_facets(tuple(stored))
+            out_props: dict[str, Any] = {}
+            if len(stored) == 1 and rows:
+                card = self._props_for(rows[0].get("label") if rows[0].get("label") in cat.model.labels else None)
+                got = self._values(stored, tuple(sorted(card))) if card else {}
+                out_props = _plain(got.get(stored[0]) or {})
+            return {"ok": True, "kind": "entity", "id": t, "rows": rows, "properties": out_props,
                     "edges": [{"relation": cat.card_relation(f["rel"]), "direction": f["direction"],
                                "label": f["label"], "n": int(f["n"])} for f in facets]}
         return E.choice("not_in_card", f"{t!r} is not a label, relation, handle or known id", "target", t,
@@ -658,7 +749,7 @@ class Tools:
                          "use one of the available tools: " + E.name_options(IMPLEMENTED),
                          [E.problem("tool", c.tool, list(IMPLEMENTED))])
 
-    _run_filter = _run_aggregate = _run_group = _run_rank = _run_verify = _not_yet
+    _run_aggregate = _run_group = _run_rank = _run_verify = _not_yet
 
     # ------------------------------------------------------------------ #
 
@@ -671,6 +762,55 @@ class Tools:
                 continue
             box.add(spec, _bound(self, name))
         return box
+
+
+@dataclass(frozen=True)
+class _Named:
+    """An entity as the name index holds it."""
+
+    entity_id: str
+    label: str
+    name: str
+
+
+def _show(x: Any) -> str:
+    return x if isinstance(x, str) else str(getattr(x, "iso_format", lambda: x)())
+
+
+def _plain(d: dict[str, Any]) -> dict[str, Any]:
+    """Property values as JSON can carry them (a store's date becomes its ISO text)."""
+    def one(x: Any) -> Any:
+        return x if isinstance(x, (str, int, float, bool)) else _show(x)
+    return {k: [one(x) for x in v] if isinstance(v, list) else one(v) for k, v in sorted(d.items())}
+
+
+def _holds(v: Any, op: str, want: Any, vtype: str) -> bool:
+    """Does the stored value ``v`` satisfy ``op want`` for a property of ``vtype``?"""
+    if vtype == "list":
+        hit = any(_show(x) == str(want) for x in (v if isinstance(v, list) else [v]))
+        return hit if op == "contains" else not hit
+    x: Any
+    y: Any
+    if vtype in NUMERIC:
+        try:
+            x, y = float(v), float(want)
+        except (TypeError, ValueError):
+            return False
+    elif vtype == "boolean":
+        x, y = (v if isinstance(v, bool) else str(v).strip().lower() == "true"), bool(want)
+    else:
+        x, y = _show(v), str(want)
+    if op == "=":
+        return x == y
+    if op == "<>":
+        return x != y
+    if op == "starts_with":
+        return x.startswith(y)
+    if op == "ends_with":
+        return x.endswith(y)
+    if op == "contains_text":
+        return y in x
+    return {"<": x < y, ">": x > y, "<=": x <= y, ">=": x >= y}[op]
 
 
 def _bound(tools: Tools, name: str) -> Callable[..., dict[str, Any]]:

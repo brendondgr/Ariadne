@@ -161,6 +161,23 @@ class CypherBackend:
              f"RETURN i AS id, labels(n)[0] AS label, {cols}")
         return [dict(r) for r in self._rows(q, {"ids": ids})]
 
+    def property_values(self, ids: list[str], props: tuple[str, ...]) -> dict[str, dict[str, Any]]:
+        """``{id: {property: value}}`` for the ids the store holds. A property a node lacks is absent."""
+        names = [_ident(p, "property") for p in props]
+        q = (f"UNWIND $ids AS i MATCH (n) WHERE {self._id('n')} = i "
+             "RETURN i AS id, [k IN $props | n[k]] AS v")
+        out: dict[str, dict[str, Any]] = {}
+        for r in self._rows(q, {"ids": list(ids), "props": names}):
+            out[str(r["id"])] = {k: v for k, v in zip(names, r["v"]) if v is not None}
+        return out
+
+    def find_by_value(self, label: str, props: tuple[str, ...], value: str, limit: int = 26) -> list[dict[str, Any]]:
+        """Nodes of ``label`` one of whose ``props`` equals ``value`` exactly: ``[{id, name}]``, by id."""
+        names = [_ident(p, "property") for p in props]
+        q = (f"MATCH (n:{_ident(label, 'label')}) WHERE any(k IN $props WHERE n[k] = $v) "
+             f"WITH DISTINCT {self._id('n')} AS id, n.name AS name RETURN id, name ORDER BY id LIMIT {int(limit)}")
+        return [{"id": str(r["id"]), "name": r["name"] or ""} for r in self._rows(q, {"props": names, "v": value})]
+
     def facet_counts(self, ids: list[str], prop: str | None) -> dict[str, int]:
         if prop is None:
             q = (f"UNWIND $ids AS i MATCH (n) WHERE {self._id('n')} = i "
@@ -276,6 +293,27 @@ class GremlinBackend:
              f".by({self._id()}).by(label())" + "".join(
                  f".by(coalesce(__.values('{p}'), __.constant('')))" for p in props))
         return [dict(r) for r in self._submit(q, {"seeds": list(ids)})]
+
+    def property_values(self, ids: list[str], props: tuple[str, ...]) -> dict[str, dict[str, Any]]:
+        """``{id: {property: value}}`` for the ids the store holds. A property a node lacks is absent.
+
+        The store keeps every value in a list of one; that wrapping is taken off, so a
+        list-valued property comes back as its list and a scalar as itself.
+        """
+        sel = ", ".join(f"'{_ident(p, 'property')}'" for p in props)
+        q = f"g.V().{self._seed_filter()}.project('id', 'v').by({self._id()}).by(valueMap({sel}))"
+        out: dict[str, dict[str, Any]] = {}
+        for r in self._submit(q, {"seeds": list(ids)}):
+            out[str(r["id"])] = {k: (v[0] if isinstance(v, list) and len(v) == 1 else v)
+                                 for k, v in (r["v"] or {}).items()}
+        return out
+
+    def find_by_value(self, label: str, props: tuple[str, ...], value: str, limit: int = 26) -> list[dict[str, Any]]:
+        """Nodes of ``label`` one of whose ``props`` equals ``value`` exactly: ``[{id, name}]``, by id."""
+        tests = ", ".join(f"__.has('{_ident(p, 'property')}', v)" for p in props)
+        q = (f"g.V().hasLabel('{_ident(label, 'label')}').or({tests}).project('id', 'name').by({self._id()})"
+             f".by(coalesce(__.values('name'), __.constant(''))).dedup().order().by('id').limit({int(limit)})")
+        return [{"id": str(r["id"]), "name": str(r["name"] or "")} for r in self._submit(q, {"v": value})]
 
     def facet_counts(self, ids: list[str], prop: str | None) -> dict[str, int]:
         if prop is None:

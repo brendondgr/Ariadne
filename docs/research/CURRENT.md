@@ -139,5 +139,6 @@ this file says which number is *current*.
 | [`EXP-2026-11-022`](experiments/EXP-2026-11-022-era2-algebra-exposure/) | 2026-11-23 | `variants_exact_delta_core2_T_lazy_G` | -0.0272 ± 0.0000 (n=699) | — | — |
 | [`EXP-2026-11-023`](experiments/EXP-2026-11-023-era2-fastpath-baseline/) | 2026-11-25 | `records_exact_T3_F0` | 0.3465 ± 0.0000 (n=101) | — | — |
 | [`EXP-2026-11-024`](experiments/EXP-2026-11-024-era2-fastpath-measured/) | 2026-11-26 | `measured_right_default` | 0.5462 ± 0.0000 (n=390) | — | — |
+| [`EXP-2026-12-001`](experiments/EXP-2026-12-001-era2-agent-loop-replay/) | 2026-12-06 | `replay_gold_coverage_resolve_ladder` | 0.8939 ± 0.0000 (n=284) | — | — |
 
-**25 withdrawn figure(s), 6 superseded experiment(s), 80 current headline(s).**
+**25 withdrawn figure(s), 6 superseded experiment(s), 81 current headline(s).**

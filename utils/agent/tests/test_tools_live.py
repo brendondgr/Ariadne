@@ -89,3 +89,73 @@ def test_gremlin_store_expand_view_depth_and_wrong_direction(views, gremlin_clie
     wrong = t.call("expand", {"from": r["ids"], "relation": "EXPLOITS_WEAKNESS", "direction": "in"})
     assert wrong["code"] == "empty" and wrong["reason"] == "direction_reversed"
     assert "EXPLOITS_WEAKNESS out -> Weakness" in wrong["fix"]  # card names, not the store's
+
+
+def test_cypher_store_filter_and_property_values(views, neo4j_driver, tmp_path):
+    from utils.agent.catalog import catalog_for
+    from utils.agent.handles import HandleStore
+    from utils.agent.tools import Tools, backend_for
+
+    cat = catalog_for(views["attack"])
+    store = HandleStore(tmp_path / "h.db", "r1")
+    tools = Tools(cat, backend_for(cat, neo4j_driver), store)
+    ent = tools.call("describe", {"target": "T1059"})
+    assert ent["ok"] and ent["properties"]["name"] == "Command and Scripting Interpreter"
+    assert isinstance(ent["properties"]["x_mitre_platforms"], list)
+    subs = tools.call("expand", {"from": ["T1059"], "relation": "HAS_SUBTECHNIQUE", "direction": "out"})
+    assert subs["ok"] and subs["total"] > 5
+    win = tools.call("filter", {"set": subs["handle"], "property": "x_mitre_platforms", "op": "contains",
+                                "value": "Windows"})
+    assert win["ok"] and 0 < win["total"] < subs["total"] and win["kept"] + 0 == win["total"]
+    held = store.get(win["handle"]).ids
+    vals = tools.backend.property_values(list(store.get(subs["handle"]).ids), ("x_mitre_platforms",))
+    assert set(held) == {i for i, v in vals.items() if "Windows" in (v.get("x_mitre_platforms") or [])}
+    none = tools.call("filter", {"set": subs["handle"], "property": "x_mitre_platforms", "op": "contains",
+                                 "value": "windows"})
+    assert none["code"] == "empty" and "Windows" in none["fix"]       # exact: the fix lists the values held
+    store.close()
+
+
+def test_gremlin_store_filter_property_values_and_a_value_look_up(views, gremlin_client, tmp_path):
+    from utils.agent.catalog import catalog_for
+    from utils.agent.handles import HandleStore
+    from utils.agent.tools import Tools, backend_for
+
+    cat = catalog_for(views["capec"])
+    store = HandleStore(tmp_path / "h.db", "r1")
+    tools = Tools(cat, backend_for(cat, gremlin_client), store)
+    ent = tools.call("describe", {"target": "capec:attack-pattern:1"})
+    assert ent["ok"] and ent["properties"]["Abstraction"] == "Standard"       # the store's list-of-one is unwrapped
+    entry = tools.call("resolve_entity", {"text": "1078.001", "label": "TaxonomyEntry"})
+    assert entry["status"] == "found" and entry["match"] == "store_value"
+    assert entry["ids"] == ["capec:taxonomy:ATTACK:1078.001"]
+    pats = tools.call("expand", {"from": entry["handle"], "relation": "MAPS_TO", "direction": "in"})
+    assert pats["ok"] and pats["kind"] == "AttackPattern"
+    kids = tools.call("expand", {"from": ["capec:attack-pattern:1"], "relation": "MAPS_TO", "direction": "out"})
+    att = tools.call("filter", {"set": kids["handle"], "property": "taxonomy_name", "op": "=", "value": "ATTACK"})
+    assert att["ok"] and all(i.startswith("capec:taxonomy:ATTACK:") for i in store.get(att["handle"]).ids)
+    store.close()
+
+
+def test_with_the_ladder_a_written_id_binds_to_the_entity_the_store_holds(views, neo4j_driver, gremlin_client,
+                                                                          tmp_path, monkeypatch):
+    from utils.agent.catalog import catalog_for
+    from utils.agent.handles import HandleStore
+    from utils.agent.tools import Tools, backend_for
+
+    monkeypatch.setenv("ARIADNE_GROUND_LADDER", "1")
+    cat = catalog_for(views["attack"])
+    store = HandleStore(tmp_path / "a.db", "r1")
+    tools = Tools(cat, backend_for(cat, neo4j_driver), store)
+    got = tools.call("resolve_entity", {"text": "T1059"})
+    assert got["status"] == "found" and got["kind"] == "Technique" and got["ids"] == ["T1059"]
+    store.close()
+    cat = catalog_for(views["capec"])
+    store = HandleStore(tmp_path / "c.db", "r1")
+    tools = Tools(cat, backend_for(cat, gremlin_client), store)
+    got = tools.call("resolve_entity", {"text": "CAPEC-174"})
+    assert got["status"] == "found" and got["ids"] == ["capec:attack-pattern:174"]
+    out = tools.call("expand", {"from": ["CAPEC-174"], "relation": "ChildOf", "direction": "out"})     # the analyst's id
+    assert out["ok"] and out["total"] >= 1
+    assert tools.call("describe", {"target": "CAPEC-174"})["properties"]["name"]
+    store.close()
