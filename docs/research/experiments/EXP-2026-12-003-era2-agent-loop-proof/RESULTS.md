@@ -80,6 +80,26 @@ ladder 18 runs also hit the 600 s clock at either cap.
 (ATT&CK) on Qwen 3.8 27B, largest call 21,284; about 1,960 to 2,080 on Gemma 4 31B, largest
 13,120. The two counts are not comparable (ISSUES.md).
 
+**Amendment, 2026-12-06: step caps 8 and 16, and the maintainer's decision**
+
+After the table above the maintainer asked for a cap of 8 or 16, the higher the better. Both were
+run on the same 119 questions (Qwen 3.8 27B thinking off, two repeats; Gemma 4 31B at 16 once).
+10 more runs, 1,190 question runs, all valid envelopes, 0 harness errors.
+
+| Model | Look-up | Cap | Right | Right exit | Confidently wrong | Exit by budget | No answer | Model-less |
+|---|---|---|---|---|---|---|---|---|
+| Qwen 3.8 27B | ladder | 8 | 48.5 (48, 49) | 25.5 | 31.0 (32, 30) | 4.5 | 7.5 | 0 |
+| Qwen 3.8 27B | ladder | 16 | 55.0 (55, 55) | 25.5 | 34.0 (34, 34) | 2.0 | 0.5 | 0.5 |
+| Qwen 3.8 27B | today's | 8 | 43.5 (43, 44) | 25.0 | 20.5 (20, 21) | 14.5 | 14.5 | 0.5 |
+| Qwen 3.8 27B | today's | 16 | 51.0 (51, 51) | 35.0 | 24.0 (24, 24) | 1.5 | 6.5 | 0.5 |
+| Gemma 4 31B | ladder | 16 | 44 | 27 | 30 | 4 | 14 | 1 |
+| Gemma 4 31B | today's | 16 | 39 | 22 | 15 | 1 | 41 | 25 |
+
+A cap of 16 gives Qwen 3.8 27B what 12 gave (55 right with the ladder, 33 to 34 confidently
+wrong): almost no run needs more than 12 calls. **The configuration for Phase H is thinking off,
+step cap 16, by the maintainer's decision; it replaces the rule's pick of 6.** The rule's reading
+(fewest confidently wrong first) still favours a low cap and is kept on record above.
+
 ## 3. Figures
 
 None.

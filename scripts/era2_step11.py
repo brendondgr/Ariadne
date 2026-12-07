@@ -830,11 +830,12 @@ def cmd_proofset(args: argparse.Namespace) -> int:
     return 0
 
 
-_FAST_LOCK = threading.Lock()
+_FAST_LOCK = threading.BoundedSemaphore(8)   # the existing harness runs the pipeline on 8 threads
 
 
 def run_one(item: dict[str, Any], model: Any, catalogs: dict[str, Any], cl: dict[str, Any], logs: Path,
-            steps: int, seconds: float, stop_rule: str, arm: str = "loop") -> dict[str, Any]:
+            steps: int, seconds: float, stop_rule: str, arm: str = "loop",
+            result_form: str = "views") -> dict[str, Any]:
     """One question through the loop with a served model. Never raises: a failure is a row.
 
     Arm ``fast_then_loop`` goes through the route (``answer_request``, switch on, mode ``auto``): the
@@ -847,6 +848,7 @@ def run_one(item: dict[str, Any], model: Any, catalogs: dict[str, Any], cl: dict
 
     row: dict[str, Any] = {k: item.get(k) for k in ("id", "part", "d_tier", "graphs", "exit_kind")}
     row["case_id"] = item["id"]
+    fast_info: dict[str, Any] = {}
     path = logs / (re.sub(r"[^A-Za-z0-9]+", "_", item["id"]) + ".sqlite")
     started = time.monotonic()
     try:
@@ -854,40 +856,77 @@ def run_one(item: dict[str, Any], model: Any, catalogs: dict[str, Any], cl: dict
         req = AgentRequest(question=item["question"], graph=graphs[0] if len(graphs) == 1 else list(graphs),
                            budget=Budget(steps=steps, seconds=seconds))
         def loop_path(r: Any) -> Any:
-            return ask(r, model, catalogs, cl, path, stop_rule=stop_rule)
+            kw: dict[str, Any] = {} if result_form == "views" else {"result_form": result_form}
+            if stop_rule == "validator+decision":
+                from utils.agent.decision import pplx_decide
+
+                kw["decide"] = pplx_decide(log=fast_info.setdefault("decisions", []))
+            return ask(r, model, catalogs, cl, path, stop_rule=stop_rule, **kw)
 
         if arm == "loop":
             env = loop_path(req)
         else:
+            import dataclasses
+
+            from scripts.variant_harness import _entity_ids
             from utils.agent import route
-            from utils.orchestration.main import answer_request
+            from utils.agent.contracts import AnswerEnvelope, envelope_from_synthesis
+            from utils.agent.log import new_run_id
+            from utils.orchestration.main import run_pipeline
+            from utils.synthesis.config import SynthesisConfig
 
             def fast_path(r: Any) -> Any:
-                with _FAST_LOCK:  # the pipeline is not known to be safe on many threads; it calls no model
-                    return answer_request(r.model_copy(update={"mode": "fast"}), loop=loop_path, mode="query",
-                                          use_llm=False)
+                # the body of ``answer_request``'s fast path, kept here so the ids the pipeline read can
+                # be scored the way the existing fast-path arms are (``variant_harness._entity_ids``)
+                with _FAST_LOCK:
+                    t0 = time.monotonic()
+                    run = run_pipeline(r.question, mode="query", use_llm=False,
+                                       synthesis_config=dataclasses.replace(SynthesisConfig.from_env(),
+                                                                            llm_enabled=False))
+                    fast_info["seconds"] = round(time.monotonic() - t0, 3)
+                    fast_info["entity_ids"] = sorted({norm(i) for res in getattr(run.evidence, "results", []) or []
+                                                      for i in _entity_ids(res)})
+                    if run.answer is None:
+                        return AnswerEnvelope(run_id=new_run_id(), status="insufficient", path="fast",
+                                              reason=f"the pipeline gave no answer ({run.status})")
+                    return envelope_from_synthesis(run.answer, new_run_id(), seconds=fast_info["seconds"],
+                                                   evidence=run.evidence)
 
             # the route's own rules (R1-R4) decide; cmd_run turns the switch on for these arms
             env = route.answer(req.model_copy(update={"mode": "fast" if arm == "fast" else "auto"}),
                                fast_path, loop_path)
         row["path"] = env.path
         events = []
+        touched: set[str] = set()
         if env.path != "fast":
             with RunLog(path) as log:
                 events = log.events(env.run_id)
+            try:   # every id in any set the run made: what it retrieved, cited or not
+                from utils.agent.handles import HandleStore
+
+                hs = HandleStore(path, env.run_id)
+                try:
+                    touched = {norm(i) for h in hs.handles() for i in hs.get(h).ids}
+                finally:
+                    hs.close()
+            except Exception as exc:  # noqa: BLE001 - scoring detail; the answer row stands without it
+                row["touched_error"] = f"{type(exc).__name__}: {exc}"[:200]
     except Exception as exc:  # noqa: BLE001 - a harness fault is counted, not hidden
         row.update({"status": "harness_error", "reason": f"{type(exc).__name__}: {exc}"[:600],
                     "wall_s": round(time.monotonic() - started, 2)})
         return row
     calls = [e.payload for e in events if e.type == "model_call"]
     sets = [[norm(i) for i in s.ids] for s in (env.answer.sets if env.answer else [])]
-    if env.path == "fast" and env.answer:
-        # the fast path's envelope sets hold the records it read; what it answers with is what it cites
-        sets = [sorted({norm(c.id) for c in env.citations})]
+    if env.path == "fast":
+        # the fast path is scored on the ids it read, as the existing fast-path arms are
+        touched = set(fast_info.get("entity_ids") or [])
+        sets = [sorted(touched)] if env.answer else []
+        row["cited"] = sorted({norm(c.id) for c in env.citations})
     results = [e.payload for e in events if e.type == "tool_result"]
     row.update({
         "status": env.status, "reason": env.reason, "answer_text": env.answer.text if env.answer else None,
-        "sets": sets, "ids": sorted({i for s in sets for i in s}),
+        "sets": sets, "ids": sorted({i for s in sets for i in s}), "touched_ids": sorted(touched),
+        "fast_s": fast_info.get("seconds"), "decisions": fast_info.get("decisions"),
         "values": [v.value for v in (env.answer.values if env.answer else [])],
         "model_calls": len(calls), "wall_s": round(time.monotonic() - started, 2),
         "model_s": round(sum(c.get("seconds") or 0 for c in calls), 2),
@@ -905,6 +944,18 @@ def run_one(item: dict[str, Any], model: Any, catalogs: dict[str, Any], cl: dict
         "errors": [e.payload.get("detail") for e in events if e.type == "error"],
     })
     return row
+
+
+def _commit() -> str:
+    import subprocess
+
+    try:
+        head = subprocess.run(["git", "rev-parse", "--short", "HEAD"], cwd=REPO, capture_output=True, text=True).stdout.strip()
+        dirty = subprocess.run(["git", "status", "--porcelain", "--", "utils", "scripts"], cwd=REPO, capture_output=True,
+                               text=True).stdout.strip()
+        return head + ("+dirty" if dirty else "")
+    except Exception:  # noqa: BLE001
+        return "unknown"
 
 
 def cmd_run(args: argparse.Namespace) -> int:
@@ -937,13 +988,19 @@ def cmd_run(args: argparse.Namespace) -> int:
     if args.limit:
         items = _spread(items, args.limit)
     name = args.name or (("" if args.arm == "loop" else args.arm + "_") +
+                         (f"posture-{args.fast_posture}_" if args.fast_posture else "") +
+                         ("" if args.stop_rule == "validator" else "stop-" + args.stop_rule.replace("+", "-") + "_") +
+                         ("" if args.result_form == "views" else "form-" + args.result_form + "_") +
                          f"{args.model}_{args.lookups}_think-{args.thinking}_steps{args.steps}_r{args.repeat}")
     if args.arm != "loop":
         # The fast path is the rules-only pipeline of Step 10: its switches come from the harness's own
         # table, so no model is called on it (the checked-in .env turns the rewrite model on).
         from scripts.variant_harness import REWRITE_ENV
 
-        os.environ.update(REWRITE_ENV["fast_ladder" if args.lookups == "ladder" else "fast0"])
+        posture = args.fast_posture or ("fast_ladder" if args.lookups == "ladder" else "fast0")
+        if args.arm != "fast" and posture not in ("fast0", "fast_ladder"):
+            raise SystemExit("the route's fast leg is the shipped rules-only path: fast0 or fast_ladder")
+        os.environ.update(REWRITE_ENV[posture])
         os.environ["ARIADNE_AGENT_LOOP"] = "1"   # the route is the thing under test in these arms
     out = Path(args.out)
     logs = Path(args.logs or (out / "logs")) / name
@@ -953,10 +1010,12 @@ def cmd_run(args: argparse.Namespace) -> int:
     started = time.monotonic()
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         rows = list(pool.map(lambda it: run_one(it, model, catalogs, cl, logs, args.steps, args.seconds,
-                                                args.stop_rule, args.arm), items))
+                                                args.stop_rule, args.arm, args.result_form), items))
     for c in cl.values():
         getattr(c, "close", lambda: None)()
-    meta = {"name": name, "arm": args.arm, "model": args.model, "served_model": model.served_model, "lookups": args.lookups,
+    meta = {"name": name, "arm": args.arm, "result_form": args.result_form, "commit": _commit(),
+            "fast_posture": args.fast_posture,
+            "model": args.model, "served_model": model.served_model, "lookups": args.lookups,
             "thinking": args.thinking, "request_extra": kw, "steps": args.steps, "seconds": args.seconds,
             "stop_rule": args.stop_rule, "workers": args.workers, "repeat": args.repeat, "set": args.set,
             "n": len(rows), "wall_s": round(time.monotonic() - started, 1)}
@@ -1093,6 +1152,9 @@ def main(argv: list[str] | None = None) -> int:
     ru.add_argument("--only", default=None)
     ru.add_argument("--logs", default=None)
     ru.add_argument("--name", default=None)
+    ru.add_argument("--fast-posture", default=None, help="arm fast only: a row of variant_harness.REWRITE_ENV (off, fast0, ...)")
+    ru.add_argument("--result-form", default="views", choices=("views", "rows", "rows_labelled"),
+                    help="what a tool result shows the model (RQ2)")
     ru.add_argument("--arm", choices=("loop", "fast_then_loop", "fast"), default="loop",
                     help="loop alone (default); the fast path then the loop, through the route; the fast path alone")
     ru.set_defaults(fn=cmd_run)

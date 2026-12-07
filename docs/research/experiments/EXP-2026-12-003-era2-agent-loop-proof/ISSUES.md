@@ -53,3 +53,9 @@
 **Cause:** the configuration is chosen on one model, as the plan says.
 **Resolution:** reported; put to the maintainer with the cap decision before Phase H.
 **Paper implication:** a single step cap across models is not neutral.
+
+## 2026-12-06 — the configuration is the maintainer's decision, not the rule's pick
+**Impact:** Phase H runs at a step cap of 16. The rule fixed beforehand picked 6.
+**Cause:** the maintainer weighed the right answers lost at a low cap above the confidently wrong answers avoided, and asked for 8 or 16, the higher the better.
+**Resolution:** caps 8 and 16 were run (RESULTS.md, amendment); 16 was taken. The rule's pick stays on record.
+**Paper implication:** say that the cap was set by decision after the proof runs, and report confidently wrong at the cap used.
