@@ -915,6 +915,12 @@ def run_one(item: dict[str, Any], model: Any, catalogs: dict[str, Any], cl: dict
         row.update({"status": "harness_error", "reason": f"{type(exc).__name__}: {exc}"[:600],
                     "wall_s": round(time.monotonic() - started, 2)})
         return row
+    return _fill_row(row, env, events, touched, fast_info, round(time.monotonic() - started, 2))
+
+
+def _fill_row(row: dict[str, Any], env: Any, events: list[Any], touched: set[str], fast_info: dict[str, Any],
+              wall_s: float) -> dict[str, Any]:
+    """The scored fields of one row, from the envelope and the run's logged events."""
     calls = [e.payload for e in events if e.type == "model_call"]
     sets = [[norm(i) for i in s.ids] for s in (env.answer.sets if env.answer else [])]
     if env.path == "fast":
@@ -928,7 +934,7 @@ def run_one(item: dict[str, Any], model: Any, catalogs: dict[str, Any], cl: dict
         "sets": sets, "ids": sorted({i for s in sets for i in s}), "touched_ids": sorted(touched),
         "fast_s": fast_info.get("seconds"), "decisions": fast_info.get("decisions"),
         "values": [v.value for v in (env.answer.values if env.answer else [])],
-        "model_calls": len(calls), "wall_s": round(time.monotonic() - started, 2),
+        "model_calls": len(calls), "wall_s": wall_s,
         "model_s": round(sum(c.get("seconds") or 0 for c in calls), 2),
         "prompt_tokens": [(c.get("usage") or {}).get("prompt_tokens") for c in calls],
         "completion_tokens": sum((c.get("usage") or {}).get("completion_tokens") or 0 for c in calls),
@@ -1007,6 +1013,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     if logs.exists() and any(logs.iterdir()):
         raise SystemExit(f"{logs} is not empty: a sitting never reuses a log directory")
     logs.mkdir(parents=True, exist_ok=True)
+    out.mkdir(parents=True, exist_ok=True)   # before the sitting: a missing directory must not cost a run
     started = time.monotonic()
     with ThreadPoolExecutor(max_workers=args.workers) as pool:
         rows = list(pool.map(lambda it: run_one(it, model, catalogs, cl, logs, args.steps, args.seconds,
@@ -1099,6 +1106,58 @@ def score_run(path: Path, items: dict[str, dict[str, Any]]) -> dict[str, Any]:
     return {"summary": summary, "per_question": per}
 
 
+def cmd_rebuild(args: argparse.Namespace) -> int:
+    """Write a sitting's file from its run logs (for a sitting whose file was never written).
+
+    Each question's log holds the envelope the loop returned, its events and its sets, so the rows are
+    the ones ``run`` would have written. Only loop rows can be rebuilt: the fast path writes no log.
+    """
+    from utils.agent.contracts import AnswerEnvelope
+    from utils.agent.handles import HandleStore
+    from utils.agent.log import RunLog
+
+    logs, out = Path(args.logs), Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    items = json.loads(Path(args.set).read_text())
+    rows, served, commits = [], set(), set()
+    for item in items:
+        row: dict[str, Any] = {k: item.get(k) for k in ("id", "part", "d_tier", "graphs", "exit_kind")}
+        row["case_id"] = item["id"]
+        path = logs / (re.sub(r"[^A-Za-z0-9]+", "_", item["id"]) + ".sqlite")
+        try:
+            with RunLog(path) as log:
+                runs = log.runs()
+                if len(runs) != 1:
+                    raise RuntimeError(f"{len(runs)} runs in the log")
+                rid = runs[0]["id"]
+                events = log.events(rid)
+            last = [e for e in events if e.type == "envelope"]
+            if not last:
+                raise RuntimeError("the log has no envelope")
+            env = AnswerEnvelope.model_validate(last[-1].payload)
+            hs = HandleStore(path, rid)
+            try:
+                touched = {norm(i) for h in hs.handles() for i in hs.get(h).ids}
+            finally:
+                hs.close()
+            row["path"] = env.path
+            served |= {e.served_model for e in events if e.served_model}
+            commits |= {e.tree_commit for e in events}
+            rows.append(_fill_row(row, env, events, touched, {}, round(events[-1].ts - events[0].ts, 2)))
+        except Exception as exc:  # noqa: BLE001 - counted, not hidden
+            row.update({"status": "harness_error", "reason": f"rebuild: {type(exc).__name__}: {exc}"[:600]})
+            rows.append(row)
+    meta = {"name": logs.name, "arm": "loop", "result_form": "views", "commit": "+".join(sorted(commits)),
+            "fast_posture": None, "model": args.model, "served_model": "+".join(sorted(served)),
+            "lookups": args.lookups, "thinking": args.thinking, "steps": args.steps, "seconds": args.seconds,
+            "stop_rule": args.stop_rule, "workers": args.workers, "repeat": args.repeat, "set": args.set,
+            "n": len(rows), "wall_s": args.wall, "rebuilt_from_logs": True}
+    (out / f"{logs.name}.json").write_text(json.dumps({"meta": meta, "rows": rows}, indent=1, sort_keys=True) + "\n")
+    print(f"rebuilt {out / (logs.name + '.json')}: {len(rows)}",
+          collections.Counter(r["status"] for r in rows).most_common())
+    return 0
+
+
 def cmd_runscore(args: argparse.Namespace) -> int:
     out = Path(args.out)
     items = {i["id"]: i for i in json.loads(Path(args.set).read_text())}
@@ -1162,6 +1221,20 @@ def main(argv: list[str] | None = None) -> int:
     rs.add_argument("--out", required=True)
     rs.add_argument("--set", required=True)
     rs.set_defaults(fn=cmd_runscore)
+    rb = sub.add_parser("rebuild")
+    rb.add_argument("--logs", required=True, help="one sitting's log directory")
+    rb.add_argument("--out", required=True)
+    rb.add_argument("--set", required=True)
+    rb.add_argument("--model", required=True)
+    rb.add_argument("--lookups", choices=("today", "ladder"), required=True)
+    rb.add_argument("--thinking", default="default")
+    rb.add_argument("--steps", type=int, required=True)
+    rb.add_argument("--seconds", type=float, default=600.0)
+    rb.add_argument("--stop-rule", default="validator")
+    rb.add_argument("--workers", type=int, default=32)
+    rb.add_argument("--repeat", type=int, default=1)
+    rb.add_argument("--wall", type=float, default=None, help="the sitting's wall time, from the queue's status file")
+    rb.set_defaults(fn=cmd_rebuild)
     s = sub.add_parser("score")
     s.add_argument("--out", required=True)
     s.set_defaults(fn=cmd_score)
