@@ -145,6 +145,10 @@ def outcome(r: dict[str, Any], it: dict[str, Any]) -> dict[str, Any]:
     else:
         o = "no_answer_budget" if budget else "no_answer"
     out["outcome"] = o
+    if expected and not it.get("property_read") and it.get("gold_kind") == "set" and not kind:
+        # how much of the gold set the answer itself holds (RQ2: is a long list complete?)
+        out["answer_recall"] = round(len(expected & ids) / len(expected), 4) if answered else 0.0
+        out["answer_extra"] = len(ids - expected - ({anchor} if anchor else set())) if answered else 0
     out["right"] = None if (nothing or kind or right is None) else bool(right)
     vals = {norm(v) for vals in (r.get("values") or []) for v in (vals if isinstance(vals, list) else [vals])}
     touched = touched | vals
@@ -209,6 +213,12 @@ def score_file(path: Path, items: dict[str, dict[str, Any]]) -> dict[str, Any]:
                           if any(p.get("coverage_bank") is not None for p in per) else None),
         "right": sum(bool(p["right"]) for p in rights), "right_n": len(rights),
         "confidently_wrong": oc.get("confidently_wrong", 0),
+        "answer_recall": (round(statistics.mean([p["answer_recall"] for p in per if p.get("answer_recall") is not None]), 4)
+                          if any(p.get("answer_recall") is not None for p in per) else None),
+        "answer_recall_answered": (round(statistics.mean([p["answer_recall"] for p in per if p.get("answer_recall") is not None
+                                                           and p["status"] in ("answered", "partial")]), 4)
+                                   if any(p.get("answer_recall") is not None and p["status"] in ("answered", "partial") for p in per) else None),
+        "complete_lists": sum(1 for p in per if p.get("answer_recall") == 1.0),
         # the research plan's correctness gate: of the answers given to questions that have one, how many are exact
         "answers_given": oc.get("right", 0) + oc.get("partly", 0) + sum(1 for p in per if p["outcome"] == "confidently_wrong" and not p["exit_kind"] and p["right"] is not None),
         "correct_of_answers_given": (round(oc.get("right", 0) / max(1, oc.get("right", 0) + oc.get("partly", 0) + sum(
@@ -282,7 +292,7 @@ def cmd_agg(args: argparse.Namespace) -> int:
             "commits": sorted({str(m["meta"].get("commit")) for m in sm}),
             **{k: {"mean": round(statistics.mean(col(k)), 4), "min": min(col(k)), "max": max(col(k)),
                    "sd": round(statistics.pstdev(col(k)), 4)} for k in
-               ("bank_coverage", "gold_coverage", "correct_of_answers_given", "confidently_wrong_rate", "model_less_rate", "right", "confidently_wrong", "model_less", "mean_model_calls", "step_cap_exits",
+               ("bank_coverage", "gold_coverage", "correct_of_answers_given", "answer_recall", "answer_recall_answered", "complete_lists", "confidently_wrong_rate", "model_less_rate", "right", "confidently_wrong", "model_less", "mean_model_calls", "step_cap_exits",
                 "clock_exits", "completion_tokens") if col(k)},
             "right_n": sm[0]["right_n"],
             "right_every_repeat": sum(1 for v in per_q.values() if all(o in good for o in v)),
