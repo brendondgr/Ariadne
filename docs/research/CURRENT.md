@@ -141,5 +141,6 @@ this file says which number is *current*.
 | [`EXP-2026-11-024`](experiments/EXP-2026-11-024-era2-fastpath-measured/) | 2026-11-26 | `measured_right_default` | 0.5462 ± 0.0000 (n=390) | — | — |
 | [`EXP-2026-12-001`](experiments/EXP-2026-12-001-era2-agent-loop-replay/) | 2026-12-06 | `replay_gold_coverage_resolve_ladder` | 0.8939 ± 0.0000 (n=284) | — | — |
 | [`EXP-2026-12-002`](experiments/EXP-2026-12-002-era2-agent-loop-guards/) | 2026-12-06 | `correct_finishes_refused` | 0.0000 ± 0.0000 (n=246) | — | — |
+| [`EXP-2026-12-003`](experiments/EXP-2026-12-003-era2-agent-loop-proof/) | 2026-12-06 | `harness_errors` | 0.0000 ± 0.0000 (n=2499) | — | — |
 
-**25 withdrawn figure(s), 6 superseded experiment(s), 82 current headline(s).**
+**25 withdrawn figure(s), 6 superseded experiment(s), 83 current headline(s).**

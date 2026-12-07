@@ -1,0 +1,106 @@
+# Filled by scripts/new_experiment.py. Every field below is required unless
+# marked optional. Do not delete a field you do not know — record it as null or
+# "unknown" and explain in ISSUES.md. Inventing a value is worse than admitting
+# a gap.
+id: EXP-2026-12-003
+slug: era2-agent-loop-proof
+title: "Era 2 Step 11 Phase G: the agent loop driven by a model on 119 open questions, and the configuration chosen"
+status: complete           # planned | running | complete | failed | superseded
+date_started: 2026-12-06
+date_completed: 2026-12-06      # null until status is complete/failed
+authors: ["brendondgr", "Claude Fable 5.2"]
+
+purpose: >
+  A small proof before the measured run: with a served model driving the loop, does every question end in a valid envelope with no harness fault, and which thinking setting and step cap does Phase H use? Engineering checks and a configuration choice on open questions; no paper claim.
+
+hypothesis: >
+  H1 at 32 workers: 0 rate-limit errors, model-less at most 1%. H2 every row a valid envelope. H3 no control lost to a harness fault. H4 every cap or clock exit says so. H5 (a choice): configuration by fewest confidently wrong, then most right, then fewest steps.
+
+# --- Reproducibility block (all fields mandatory) ---
+code:
+  commit: 30d82633cab7279819e216f4adf5efdbc26c39c4          # 40-char sha, or "unknown" for a back-filled experiment
+  branch: main
+  entrypoint: "PROTOCOL.md Procedure (era2_step11.py proofset; run; runscore)"
+  dirty: true             # uncommitted changes at run time? if true, explain in ISSUES.md
+config:
+  path: null               # repo-relative path, or null if the run takes no config file
+  hash: null               # sha256:... of that file
+data:
+  name: "Phase G proof set (119)"
+  version: "docs/evaluation/experiments/agent-loop-2026-12-06/phase_g/proofset.json"
+  split: "35 dev controls, 35 dev planner-lost, 49 Step 6 exit tuning items; sealed held-out banks unread"
+  n_examples: 119
+  dvc_path: null           # this repository does not use DVC; leave null
+  hash: "sha256:0191c1e7a0764126b8f1ce645934dcf549143e25cf6be8a2a4e84c027052b9ee"               # md5:... or sha256:... of the dataset artifact
+seeds: []                  # [] means seeds were not recorded — say so in ISSUES.md
+n_runs: 21                 # SYSTEM runs over the question set — grading passes are not runs
+environment:
+  python: "3.13"
+  lockfile: env/requirements.lock
+  container: null
+compute:
+  hardware: "32-core x86_64 host, 121 GB RAM; models on a remote relay, each on its own GPUs"
+  wall_clock_hours: 3.9
+  estimated_cost_usd: 0.0
+
+# --- LLM / agentic block (delete entirely if no model was in the loop) ---
+llm:
+  model: "local relay :9090: default-model-2 = Qwen 3.8 27B (token id 248046), default-model = Gemma 4 31B (token id 106), both confirmed in each run's meta"
+  temperature: null
+  top_p: null
+  max_tokens: 16384
+  prompt_files: ["utils/agent/prompt.py"]
+  prompt_hash: "8dc218db8305 (ATT&CK), 2c32a377bb84 (CAPEC), aba8a4abd138 (both)"
+  tool_schema_hash: null
+  total_input_tokens: null
+  total_output_tokens: 2090585
+  nondeterminism_note: >
+    No temperature or seed is sent; the servers sample at their defaults. Each Qwen 3.8 27B
+    configuration ran twice and both repeats are reported; each Gemma 4 31B run is single.
+
+# --- Results block ---
+metrics:
+  primary: harness_errors
+  values:
+    gemma_ladder_steps12_confidently_wrong: {mean: 22, std: 0.0, n: 1}
+    gemma_ladder_steps12_model_less: {mean: 1, std: 0.0, n: 1}
+    gemma_ladder_steps12_right: {mean: 45, std: 0.0, n: 1}
+    gemma_ladder_steps6_confidently_wrong: {mean: 10, std: 0.0, n: 1}
+    gemma_ladder_steps6_model_less: {mean: 0, std: 0.0, n: 1}
+    gemma_ladder_steps6_right: {mean: 27, std: 0.0, n: 1}
+    gemma_today_steps12_confidently_wrong: {mean: 17, std: 0.0, n: 1}
+    gemma_today_steps12_model_less: {mean: 24, std: 0.0, n: 1}
+    gemma_today_steps12_right: {mean: 37, std: 0.0, n: 1}
+    gemma_today_steps6_confidently_wrong: {mean: 6, std: 0.0, n: 1}
+    gemma_today_steps6_model_less: {mean: 22, std: 0.0, n: 1}
+    gemma_today_steps6_right: {mean: 28, std: 0.0, n: 1}
+    harness_errors: {mean: 0, std: 0.0, n: 2499}
+    probe_model_less: {mean: 0, std: 0.0, n: 119}
+    qwen_ladder_think_off_steps12_confidently_wrong: {mean: 33.0, std: 1.0, n: 2}
+    qwen_ladder_think_off_steps12_right: {mean: 55.0, std: 0.0, n: 2}
+    qwen_ladder_think_off_steps6_confidently_wrong: {mean: 24.5, std: 1.5, n: 2}
+    qwen_ladder_think_off_steps6_right: {mean: 45.5, std: 0.5, n: 2}
+    qwen_ladder_think_on_steps12_confidently_wrong: {mean: 29.0, std: 3.0, n: 2}
+    qwen_ladder_think_on_steps12_right: {mean: 55.0, std: 1.0, n: 2}
+    qwen_ladder_think_on_steps6_confidently_wrong: {mean: 22.5, std: 0.5, n: 2}
+    qwen_ladder_think_on_steps6_right: {mean: 44.0, std: 1.0, n: 2}
+    qwen_today_think_off_steps12_confidently_wrong: {mean: 23.5, std: 0.5, n: 2}
+    qwen_today_think_off_steps12_right: {mean: 49.0, std: 1.0, n: 2}
+    qwen_today_think_off_steps6_confidently_wrong: {mean: 14.5, std: 0.5, n: 2}
+    qwen_today_think_off_steps6_right: {mean: 42.0, std: 0.0, n: 2}
+    qwen_today_think_on_steps12_confidently_wrong: {mean: 24.5, std: 1.5, n: 2}
+    qwen_today_think_on_steps12_right: {mean: 50.0, std: 0.0, n: 2}
+    qwen_today_think_on_steps6_confidently_wrong: {mean: 16.0, std: 1.0, n: 2}
+    qwen_today_think_on_steps6_right: {mean: 38.0, std: 0.0, n: 2}
+    valid_envelopes: {mean: 2499, std: 0.0, n: 2499}
+  #               # {metric: {mean: 0.0, std: 0.0, n: 1}} — must be non-empty when status: complete
+  withdrawn: {}            # values later retracted by amendment: {metric: {mean, std, n, withdrawn_on, reason, replaced_by}}
+baselines_compared: ["EXP-2026-12-002 (the scripted replay of the same loop, for the controls)"]
+statistical_test: "none: counts over two repeats"
+
+# --- Linkage ---
+supports_claims: []        # every ID here must exist in ../../CLAIMS.md
+figures: []                # every name here must have a file in figures/ and vice versa
+supersedes: null           # set in BOTH manifests or in neither; the validator checks symmetry
+superseded_by: null
+related: ["EXP-2026-12-001", "EXP-2026-12-002"]

@@ -21,6 +21,8 @@ import json
 import os
 import re
 import sys
+import threading
+import time
 import tempfile
 from pathlib import Path
 from typing import Any, Callable, Iterator
@@ -427,14 +429,15 @@ def replay_cross(q: dict[str, Any], catalogs: dict[str, Any], cl: dict[str, Any]
 # --------------------------------------------------------------------------- #
 
 
-def clients() -> dict[str, Any]:
+def clients(pool: int = 4) -> dict[str, Any]:
     from gremlin_python.driver import client as gc
     from gremlin_python.driver.serializer import GraphSONSerializersV3d0
     from neo4j import GraphDatabase
 
     drv = GraphDatabase.driver(os.environ["NEO4J_URI"], auth=(os.environ["NEO4J_USER"], os.environ["NEO4J_PASSWORD"]),
                                notifications_min_severity="OFF")
-    cli = gc.Client(os.environ["GREMLIN_URI"], "g", message_serializer=GraphSONSerializersV3d0())
+    cli = gc.Client(os.environ["GREMLIN_URI"], "g", message_serializer=GraphSONSerializersV3d0(), pool_size=pool,
+                    max_workers=pool)
     if cli.submit("g.V().limit(1).count()").all().result(timeout=20)[0] == 0:
         raise SystemExit("the Gremlin store is empty: reload it before a replay")
     return {"attack": drv, "capec": cli}
@@ -765,6 +768,295 @@ def cmd_score(args: argparse.Namespace) -> int:
     return 0
 
 
+# --------------------------------------------------------------------------- #
+# model sittings (Phases G and H)
+# --------------------------------------------------------------------------- #
+PLANNED_LLM = AUTHORED.parent.parent / "generic_planned_llm" / "answers"
+EXIT_BANKS = [REPO / "docs" / "evaluation" / "banks" / f"card-sonnet-2026-11-16-{ds}-exit-tuning" / "bank.json"
+              for ds in ("attack", "capec")]
+
+
+def _spread(items: list[Any], n: int) -> list[Any]:
+    """``n`` items taken evenly through a list (no sampling: the same list gives the same pick)."""
+    if n >= len(items):
+        return list(items)
+    return [items[(i * len(items)) // n] for i in range(n)]
+
+
+def cmd_proofset(args: argparse.Namespace) -> int:
+    """Phase G's proof set: replay successes (controls), questions the old model-planned arm lost,
+    and the Step 6 exit tuning items. Open questions only; no sealed bank is read."""
+    import era2_catalog_score as cs
+
+    dev = load_dev()
+    scored = {p["case_id"]: p for p in json.loads(Path(args.replay_scored).read_text())["per_question"]}
+    planned = cs.load_dev(PLANNED_LLM)
+    auth = authored_ids()
+
+    def cov(a: dict[str, Any] | None) -> float | None:
+        return (((a or {}).get("deterministic_scores") or {}).get("coverage") or {}).get("coverage")
+
+    exact = [q for q in dev if scored.get(q["id"], {}).get("exact_gold")]
+    lost = [q for q in exact if cov(planned.get(q["id"])) is not None and auth.get(q["id"], {}).get("coverage") is not None
+            and cov(planned.get(q["id"])) < auth[q["id"]]["coverage"]]
+    lost_ids = {q["id"] for q in lost}
+    controls = [q for q in exact if q["id"] not in lost_ids]
+    by_tier: dict[str, list[Any]] = collections.defaultdict(list)
+    for q in controls:
+        by_tier[q["d_tier"]].append(q)
+    per = max(1, args.controls // max(1, len(by_tier)))
+    picked_c = [q for t in sorted(by_tier) for q in _spread(by_tier[t], per)][: args.controls]
+    picked_l = _spread(lost, args.lost)
+    items: list[dict[str, Any]] = []
+    for part, qs in (("control", picked_c), ("planner_lost", picked_l)):
+        for q in qs:
+            items.append({"id": q["id"], "part": part, "question": q["question"], "graphs": sources_of(q),
+                          "d_tier": q["d_tier"], "gold_kind": q["ex_gold"]["kind"],
+                          "expected": q["ex_gold"].get("expected") or [], "anchor_id": anchor_of(q),
+                          "property_read": not q["spec"]["steps"]})
+    for bank in EXIT_BANKS:
+        b = json.loads(bank.read_text())
+        for it in b.get("items") or b.get("questions") or b.get("cases"):
+            g = it["card_gen"]
+            items.append({"id": it["id"], "part": "exit", "question": it["question"], "graphs": [(g.get("slot") or {}).get("dataset") or it["ex_gold"]["scheme"]],
+                          "d_tier": it["tier"], "gold_kind": "set", "expected": it["ex_gold"].get("expected") or [],
+                          "anchor_id": g.get("anchor"), "property_read": False, "exit_kind": g.get("kind"),
+                          "diagnosis": g.get("diagnosis")})
+    out = Path(args.out)
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(json.dumps(items, indent=1, sort_keys=True) + "\n")
+    print(f"wrote {out}: {len(items)} items", dict(collections.Counter(i["part"] for i in items)),
+          f"(pool: {len(controls)} controls, {len(lost)} planner-lost)")
+    return 0
+
+
+_FAST_LOCK = threading.Lock()
+
+
+def run_one(item: dict[str, Any], model: Any, catalogs: dict[str, Any], cl: dict[str, Any], logs: Path,
+            steps: int, seconds: float, stop_rule: str, arm: str = "loop") -> dict[str, Any]:
+    """One question through the loop with a served model. Never raises: a failure is a row.
+
+    Arm ``fast_then_loop`` goes through the route (``answer_request``, switch on, mode ``auto``): the
+    fast path with no model first, the loop only when the fast path gives no answer. Arm ``fast`` is the
+    fast path alone, through the same call.
+    """
+    from utils.agent.agent import ask
+    from utils.agent.contracts import AgentRequest, Budget
+    from utils.agent.log import RunLog
+
+    row: dict[str, Any] = {k: item.get(k) for k in ("id", "part", "d_tier", "graphs", "exit_kind")}
+    row["case_id"] = item["id"]
+    path = logs / (re.sub(r"[^A-Za-z0-9]+", "_", item["id"]) + ".sqlite")
+    started = time.monotonic()
+    try:
+        graphs = item["graphs"]
+        req = AgentRequest(question=item["question"], graph=graphs[0] if len(graphs) == 1 else list(graphs),
+                           budget=Budget(steps=steps, seconds=seconds))
+        def loop_path(r: Any) -> Any:
+            return ask(r, model, catalogs, cl, path, stop_rule=stop_rule)
+
+        if arm == "loop":
+            env = loop_path(req)
+        else:
+            from utils.agent import route
+            from utils.orchestration.main import answer_request
+
+            def fast_path(r: Any) -> Any:
+                with _FAST_LOCK:  # the pipeline is not known to be safe on many threads; it calls no model
+                    return answer_request(r.model_copy(update={"mode": "fast"}), loop=loop_path, mode="query",
+                                          use_llm=False)
+
+            # the route's own rules (R1-R4) decide; cmd_run turns the switch on for these arms
+            env = route.answer(req.model_copy(update={"mode": "fast" if arm == "fast" else "auto"}),
+                               fast_path, loop_path)
+        row["path"] = env.path
+        events = []
+        if env.path != "fast":
+            with RunLog(path) as log:
+                events = log.events(env.run_id)
+    except Exception as exc:  # noqa: BLE001 - a harness fault is counted, not hidden
+        row.update({"status": "harness_error", "reason": f"{type(exc).__name__}: {exc}"[:600],
+                    "wall_s": round(time.monotonic() - started, 2)})
+        return row
+    calls = [e.payload for e in events if e.type == "model_call"]
+    sets = [[norm(i) for i in s.ids] for s in (env.answer.sets if env.answer else [])]
+    if env.path == "fast" and env.answer:
+        # the fast path's envelope sets hold the records it read; what it answers with is what it cites
+        sets = [sorted({norm(c.id) for c in env.citations})]
+    results = [e.payload for e in events if e.type == "tool_result"]
+    row.update({
+        "status": env.status, "reason": env.reason, "answer_text": env.answer.text if env.answer else None,
+        "sets": sets, "ids": sorted({i for s in sets for i in s}),
+        "values": [v.value for v in (env.answer.values if env.answer else [])],
+        "model_calls": len(calls), "wall_s": round(time.monotonic() - started, 2),
+        "model_s": round(sum(c.get("seconds") or 0 for c in calls), 2),
+        "prompt_tokens": [(c.get("usage") or {}).get("prompt_tokens") for c in calls],
+        "completion_tokens": sum((c.get("usage") or {}).get("completion_tokens") or 0 for c in calls),
+        "reply_status": [c.get("status") for c in calls if c.get("status") != "ok"],
+        "wrap_up": any(c.get("wrap_up") for c in calls),
+        "repairs": sum(1 for e in events if e.type == "repair"),
+        "tool_calls": [{"name": e.payload["name"], "arguments": e.payload["arguments"]}
+                       for e in events if e.type == "tool_call"],
+        "refusals": [str((r.get("content") or {}).get("code")) for r in results
+                     if isinstance(r.get("content"), dict) and r["content"].get("ok") is False],
+        "verdicts": [{k: e.payload.get(k) for k in ("ok", "rule", "detail", "status")}
+                     for e in events if e.type == "validator"],
+        "errors": [e.payload.get("detail") for e in events if e.type == "error"],
+    })
+    return row
+
+
+def cmd_run(args: argparse.Namespace) -> int:
+    """A sitting: every item of a question set through the loop with one served model."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from utils.agent.catalog import catalog_for
+    from utils.agent.runner import RegistryModel
+    from utils.config import load_env
+    from utils.llm import registry
+    from utils.planner.cards import load_source_cards
+
+    load_env()
+    if args.lookups == "ladder":
+        os.environ["ARIADNE_GROUND_LADDER"] = "1"
+    else:
+        os.environ.pop("ARIADNE_GROUND_LADDER", None)
+    spec = registry.load()[args.model]
+    kw: dict[str, Any] = {}
+    if spec.reasoning_param:
+        kw["reasoning"] = spec.reasoning_off if args.thinking == "off" else (spec.reasoning_default or "medium")
+    elif args.thinking != "default":
+        raise SystemExit(f"{spec.name} has no thinking control: pass --thinking default")
+    model = RegistryModel(spec, **kw)
+    catalogs = {k: catalog_for(v) for k, v in load_source_cards(REPO / "data").items()}
+    cl = clients(pool=max(4, args.workers))
+    items = json.loads(Path(args.set).read_text())
+    if args.only:
+        items = [i for i in items if re.search(args.only, i["id"]) or i.get("part") == args.only]
+    if args.limit:
+        items = _spread(items, args.limit)
+    name = args.name or (("" if args.arm == "loop" else args.arm + "_") +
+                         f"{args.model}_{args.lookups}_think-{args.thinking}_steps{args.steps}_r{args.repeat}")
+    if args.arm != "loop":
+        # The fast path is the rules-only pipeline of Step 10: its switches come from the harness's own
+        # table, so no model is called on it (the checked-in .env turns the rewrite model on).
+        from scripts.variant_harness import REWRITE_ENV
+
+        os.environ.update(REWRITE_ENV["fast_ladder" if args.lookups == "ladder" else "fast0"])
+        os.environ["ARIADNE_AGENT_LOOP"] = "1"   # the route is the thing under test in these arms
+    out = Path(args.out)
+    logs = Path(args.logs or (out / "logs")) / name
+    if logs.exists() and any(logs.iterdir()):
+        raise SystemExit(f"{logs} is not empty: a sitting never reuses a log directory")
+    logs.mkdir(parents=True, exist_ok=True)
+    started = time.monotonic()
+    with ThreadPoolExecutor(max_workers=args.workers) as pool:
+        rows = list(pool.map(lambda it: run_one(it, model, catalogs, cl, logs, args.steps, args.seconds,
+                                                args.stop_rule, args.arm), items))
+    for c in cl.values():
+        getattr(c, "close", lambda: None)()
+    meta = {"name": name, "arm": args.arm, "model": args.model, "served_model": model.served_model, "lookups": args.lookups,
+            "thinking": args.thinking, "request_extra": kw, "steps": args.steps, "seconds": args.seconds,
+            "stop_rule": args.stop_rule, "workers": args.workers, "repeat": args.repeat, "set": args.set,
+            "n": len(rows), "wall_s": round(time.monotonic() - started, 1)}
+    (out / f"{name}.json").write_text(json.dumps({"meta": meta, "rows": rows}, indent=1, sort_keys=True) + "\n")
+    print(f"wrote {out / (name + '.json')}: {len(rows)} in {meta['wall_s']} s",
+          collections.Counter(r["status"] for r in rows).most_common())
+    return 0
+
+
+def score_run(path: Path, items: dict[str, dict[str, Any]]) -> dict[str, Any]:
+    """Outcome per question: right, wrong (answered, not the gold), or no answer; exits against gold."""
+    data = json.loads(path.read_text())
+    per = []
+    for r in data["rows"]:
+        it = items[r["case_id"]]
+        expected = {norm(v) for v in it["expected"]}
+        answered = r["status"] == "answered"
+        union = set(r.get("ids") or [])
+        anchor = norm(it["anchor_id"]) if it.get("anchor_id") else None
+        sets = [set(s) for s in r.get("sets") or []]
+        ambiguous = it.get("exit_kind") == "ambiguous"
+        if it.get("property_read"):
+            got = {norm(v) for vals in (r.get("values") or []) for v in (vals if isinstance(vals, list) else [vals])}
+            # the value asked for is stated; another value of the same entity beside it (its name) is not an error
+            right = answered and bool(expected) and expected <= got
+            if answered and expected and not right and r.get("path") == "fast":
+                # the fast path states a value in its text and carries no value list
+                text = norm(r.get("answer_text") or "")
+                right = all(v in text for v in expected)
+        elif it["gold_kind"] != "set":
+            right = None
+        else:
+            # the gold is the last hop's set. An answer that also cites the sets on the way is right when some
+            # of its cited sets, taken whole, are exactly the gold.
+            import itertools
+            whole = any(set().union(*combo) == expected for n in range(1, min(len(sets), 6) + 1)
+                        for combo in itertools.combinations(sets, n))
+            right = answered and bool(expected) and (union == expected or union - {anchor} == expected or whole)
+        # an exit the loop decided is one thing; running out of steps or a failed model reply is another
+        stopped = ("no_answer:error" if r["status"] in ("error", "harness_error") else
+                   "exit_by_budget" if (not answered and "budget" in (r.get("reason") or "")) else None)
+        if r["status"] in ("error", "harness_error"):
+            outcome = "no_answer:error"
+        elif not expected and it["gold_kind"] == "set" and not it.get("property_read"):
+            # nothing in the graph answers it: the right outcome is an honest "nothing" or an exit
+            outcome = stopped or ("right_exit" if (not answered or not union) else "answered_when_nothing")
+        elif ambiguous:
+            # two entities carry the name; the gold is one reading. Without a caller to ask, an exit is right.
+            outcome = stopped or ("right_exit" if not answered else "one_reading_right" if right else
+                                  "both_readings" if expected <= union else "wrong")
+        elif right is None:
+            outcome = "unscored_" + ("answered" if answered else r["status"])
+        elif right:
+            outcome = "right"
+        elif answered:
+            outcome = "wrong"
+        else:
+            outcome = "no_answer:" + r["status"]
+        per.append({"case_id": r["case_id"], "part": r.get("part"), "outcome": outcome, "status": r["status"],
+                    "model_calls": r.get("model_calls"), "reason": (r.get("reason") or "")[:200]})
+    rows = data["rows"]
+    n = len(rows)
+    calls = [r.get("model_calls") or 0 for r in rows]
+    summary = {
+        "n": n, "meta": data["meta"],
+        "outcomes": dict(collections.Counter(p["outcome"] for p in per).most_common()),
+        "by_part": {part: dict(collections.Counter(p["outcome"] for p in per if p["part"] == part).most_common())
+                    for part in sorted({p["part"] or "" for p in per})},
+        "status": dict(collections.Counter(r["status"] for r in rows).most_common()),
+        "valid_envelopes": sum(1 for r in rows if r["status"] != "harness_error"),
+        "model_less": sum(1 for r in rows if r["status"] in ("error", "harness_error")),
+        "budget_exits": sum(1 for r in rows if "budget" in (r.get("reason") or "")),
+        "refused_finishes": sum(1 for r in rows for v in r.get("verdicts") or [] if not v["ok"]),
+        "wrap_ups": sum(1 for r in rows if r.get("wrap_up")),
+        "mean_model_calls": round(sum(calls) / max(1, n), 2),
+        "mean_wall_s": round(sum(r.get("wall_s") or 0 for r in rows) / max(1, n), 1),
+        "max_prompt_tokens": max([t for r in rows for t in r.get("prompt_tokens") or [] if t] or [0]),
+        "first_prompt_tokens": sorted({(r.get("prompt_tokens") or [None])[0] for r in rows} - {None})[:6],
+        "completion_tokens": sum(r.get("completion_tokens") or 0 for r in rows),
+    }
+    return {"summary": summary, "per_question": per}
+
+
+def cmd_runscore(args: argparse.Namespace) -> int:
+    out = Path(args.out)
+    items = {i["id"]: i for i in json.loads(Path(args.set).read_text())}
+    table = {}
+    for p in sorted(out.glob("*.json")):
+        if p.name.endswith(".scored.json") or p.name in ("run_summary.json",) or p.name.startswith("proofset"):
+            continue
+        s = score_run(p, items)
+        (out / (p.stem + ".scored.json")).write_text(json.dumps(s, indent=1, sort_keys=True) + "\n")
+        table[p.stem] = s["summary"]
+        m = s["summary"]
+        print(p.stem, json.dumps({k: m[k] for k in ("outcomes", "model_less", "budget_exits", "mean_model_calls",
+                                                    "mean_wall_s", "refused_finishes")}))
+    (out / "run_summary.json").write_text(json.dumps(table, indent=1, sort_keys=True) + "\n")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -780,6 +1072,34 @@ def main(argv: list[str] | None = None) -> int:
     fa.add_argument("--out", required=True)
     fa.add_argument("--step", type=int, default=1, help="take every n-th question (a small proof before the full run)")
     fa.set_defaults(fn=cmd_faults)
+    ps = sub.add_parser("proofset")
+    ps.add_argument("--out", required=True)
+    ps.add_argument("--replay-scored", required=True, help="Phase A's replay_resolve_ladder.scored.json")
+    ps.add_argument("--controls", type=int, default=36)
+    ps.add_argument("--lost", type=int, default=35)
+    ps.set_defaults(fn=cmd_proofset)
+    ru = sub.add_parser("run")
+    ru.add_argument("--out", required=True)
+    ru.add_argument("--set", required=True)
+    ru.add_argument("--model", required=True, help="a name in utils/llm/models.yaml")
+    ru.add_argument("--lookups", choices=("today", "ladder"), required=True)
+    ru.add_argument("--thinking", choices=("on", "off", "default"), default="default")
+    ru.add_argument("--steps", type=int, default=12)
+    ru.add_argument("--seconds", type=float, default=600.0)
+    ru.add_argument("--stop-rule", default="validator")
+    ru.add_argument("--workers", type=int, default=8)
+    ru.add_argument("--repeat", type=int, default=1)
+    ru.add_argument("--limit", type=int, default=0)
+    ru.add_argument("--only", default=None)
+    ru.add_argument("--logs", default=None)
+    ru.add_argument("--name", default=None)
+    ru.add_argument("--arm", choices=("loop", "fast_then_loop", "fast"), default="loop",
+                    help="loop alone (default); the fast path then the loop, through the route; the fast path alone")
+    ru.set_defaults(fn=cmd_run)
+    rs = sub.add_parser("runscore")
+    rs.add_argument("--out", required=True)
+    rs.add_argument("--set", required=True)
+    rs.set_defaults(fn=cmd_runscore)
     s = sub.add_parser("score")
     s.add_argument("--out", required=True)
     s.set_defaults(fn=cmd_score)
