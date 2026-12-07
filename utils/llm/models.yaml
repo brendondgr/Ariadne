@@ -115,6 +115,33 @@ models:
     max_concurrency: 16
     notes: "Served Era 2 Steps 2-3; retired 2026-11-15; reopened 2026-11-18 as a replication arm."
 
+  # Operator, 2026-12-07: the servers were restarted; :9090 default-model now
+  # serves Qwen 4.0 35B, alone (the second server is down), at 64 at a time.
+  # Probed 2026-12-07:
+  # - the reply ends on 248046, the same end-of-turn id as Qwen 3.8 27B, so the
+  #   prompt fingerprint is the check: the server's default rendering injects
+  #   "Reasoning effort is set to high." (Qwen 3.8 27B's default was xhigh).
+  # - reasoning_effort takes xhigh, high, low, off; "medium" is refused with a
+  #   400. "none" is also accepted and turns thinking off (2 tokens written).
+  # - native tool calls work with thinking off.
+  # The operator's word is the evidence for the name and size.
+  qwen40-35b:
+    kind: llm
+    endpoint: http://localhost:9090/v1
+    alias: default-model
+    identity:
+      stop_token_id: 248046
+      family: qwen3.5-family tokenizer
+      prompt_fingerprint: [248045, 8678, 198, 24342, 286, 4879, 369, 716, 310, 1496, 13, 248046, 198, 248045, 846, 198, 20206, 440, 279, 3299, 5226, 13, 248046, 198, 248045, 74455, 198, 248068]
+    size: "35B"
+    licence: null
+    context_window: null
+    reasoning: {param: reasoning_effort, values: [xhigh, high, low, "off", none], default: high, thinking_off: "none", think_close_token_id: 248069}
+    tool_calls: {native: true, grammar_constrained: false}
+    status: open
+    max_concurrency: 64
+    notes: "Served from 2026-12-07. While it holds default-model, gemma4-31b (same alias) and qwen38-27b (default-model-2, down) are not reachable; their identity checks fail."
+
   # Decision models answer multiple-choice, yes/no or score questions with a
   # probability per option and no generated text. Two servers (user, 2026-11-16).
   # The registry's token-id identity check does not apply to them.

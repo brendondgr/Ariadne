@@ -155,8 +155,9 @@ def test_default_is_qwen_and_two_llms_are_open():
     reg = R.load()
     assert reg.default.name == "qwen38-27b" and reg.default.status == "open"
     # two open LLMs from 2026-11-18 (operator): Qwen on default-model-2, Gemma on default-model;
-    # the two decision-model servers are open alongside them (2026-11-16)
-    assert sorted(n for n in reg.open_models() if reg[n].kind == "llm") == ["gemma4-31b", "qwen38-27b"]
+    # the two decision-model servers are open alongside them (2026-11-16); Qwen 4.0 35B was
+    # registered on 2026-12-07, when it took default-model alone
+    assert sorted(n for n in reg.open_models() if reg[n].kind == "llm") == ["gemma4-31b", "qwen38-27b", "qwen40-35b"]
     assert reg.default.alias == "default-model-2" and reg["gemma4-31b"].alias == "default-model"
     assert {n for n in reg.open_models() if reg[n].kind == "decision"} == {"pplx-decider", "d3-lite"}
     assert reg.default.think_close_token_id == 248069 and reg.default.max_concurrency == 16
