@@ -1,0 +1,167 @@
+# Filled by scripts/new_experiment.py. Every field below is required unless
+# marked optional. Do not delete a field you do not know — record it as null or
+# "unknown" and explain in ISSUES.md. Inventing a value is worse than admitting
+# a gap.
+id: EXP-2026-12-005
+slug: era2-agent-loop-qwen40-35b
+title: "Era 2 Step 11: the agent loop on the open sets with Qwen 4.0 35B, against Qwen 3.8 27B (EXP-2026-12-004)"
+status: complete           # planned | running | complete | failed | superseded
+date_started: 2026-12-07
+date_completed: 2026-12-07       # null until status is complete/failed
+authors: ["brendondgr", "Claude Fable 5.2"]
+
+purpose: >
+  Does a newly served model, Qwen 4.0 35B, do the Step 11 agent-loop work as well as Qwen 3.8 27B did in EXP-2026-12-004, on the same open sets (dev 284, Step 6 tuning banks 433, over-cap 43) with the same loop, tools and scorer? A model check on open questions; no paper claim.
+
+hypothesis: >
+  Exploratory, no prior hypothesis. The operator asked how well the new model functions for these tasks.
+
+# --- Reproducibility block (all fields mandatory) ---
+code:
+  commit: fb7a08d6946fba2fd5bd24b2f1d7fb020c92edaa          # 40-char sha, or "unknown" for a back-filled experiment
+  branch: main
+  entrypoint: "docs/evaluation/experiments/agent-loop-2026-12-07-qwen40/queue.txt through era2_step11_h.py queue; then era2_step11_h.py score and agg; build_metrics.py"
+  dirty: false            # uncommitted changes at run time? if true, explain in ISSUES.md
+config:
+  path: null               # repo-relative path, or null if the run takes no config file
+  hash: null               # sha256:... of that file
+data:
+  name: "dev bank (284), Step 6 tuning banks (433), over-cap dev questions (43)"
+  version: "docs/evaluation/experiments/agent-loop-2026-12-06/phase_h/sets/"
+  split: "open sets only; sealed held-out banks unread"
+  n_examples: 717
+  dvc_path: null           # this repository does not use DVC; leave null
+  hash: "sha256:f0c5e9a9a5c621b3b9168694cdaac114d895a5b8833110b8bf43fe5253e92834"   # dev.json  # md5:... or sha256:... of the dataset artifact
+seeds: []                  # [] means seeds were not recorded — say so in ISSUES.md
+n_runs: 77                 # SYSTEM runs over the question set — grading passes are not runs
+environment:
+  python: "3.13"
+  lockfile: env/requirements.lock
+  container: null
+compute:
+  hardware: "32-core x86_64 host, 121 GB RAM; one model on a remote relay, 64 requests at a time"
+  wall_clock_hours: 4.18
+  estimated_cost_usd: 0.0
+
+# --- LLM / agentic block (delete entirely if no model was in the loop) ---
+llm:
+  model: "local relay :9090 default-model = Qwen 4.0 35B @2026-12-07 (operator's word for the name; end-of-turn id 248046 and the prompt fingerprint in utils/llm/models.yaml, checked in each sitting)"
+  temperature: null
+  top_p: null
+  max_tokens: 16384
+  prompt_files: ["utils/agent/prompt.py"]
+  prompt_hash: null
+  tool_schema_hash: null
+  total_input_tokens: null
+  total_output_tokens: 14723595
+  nondeterminism_note: >
+    No temperature or seed is sent; the server samples at its defaults. Five repeats per arm on dev
+    and the over-cap set, three on the tuning banks.
+
+# --- Results block ---
+metrics:
+  primary: dev_loop_qwen40_ladder_bank_coverage
+  values:
+    card_fast_then_loop_qwen40_ladder_confidently_wrong: {mean: 212.6667, std: 0.4714, n: 3}
+    card_fast_then_loop_qwen40_ladder_correct_of_answers_given: {mean: 0.4818, std: 0.0061, n: 3}
+    card_fast_then_loop_qwen40_ladder_exit_exact_status_share: {mean: 0.0886, std: 0.0, n: 3}
+    card_fast_then_loop_qwen40_ladder_model_less: {mean: 0.6667, std: 0.4714, n: 3}
+    card_fast_then_loop_qwen40_ladder_right: {mean: 176, std: 2.1602, n: 3}
+    card_fast_then_loop_qwen40_today_confidently_wrong: {mean: 210.3333, std: 1.2472, n: 3}
+    card_fast_then_loop_qwen40_today_correct_of_answers_given: {mean: 0.4586, std: 0.0048, n: 3}
+    card_fast_then_loop_qwen40_today_exit_exact_status_share: {mean: 0.1565, std: 0.0, n: 3}
+    card_fast_then_loop_qwen40_today_model_less: {mean: 0.3333, std: 0.4714, n: 3}
+    card_fast_then_loop_qwen40_today_right: {mean: 162.3333, std: 2.6247, n: 3}
+    card_loop_qwen40_ladder_confidently_wrong: {mean: 27.6667, std: 1.6997, n: 3}
+    card_loop_qwen40_ladder_correct_of_answers_given: {mean: 0.968, std: 0.0033, n: 3}
+    card_loop_qwen40_ladder_exit_exact_status_share: {mean: 0.3061, std: 0.0, n: 3}
+    card_loop_qwen40_ladder_model_less: {mean: 1.3333, std: 1.2472, n: 3}
+    card_loop_qwen40_ladder_right: {mean: 352.3333, std: 0.4714, n: 3}
+    card_loop_qwen40_today_confidently_wrong: {mean: 27, std: 2.1602, n: 3}
+    card_loop_qwen40_today_correct_of_answers_given: {mean: 0.9552, std: 0.0029, n: 3}
+    card_loop_qwen40_today_exit_exact_status_share: {mean: 0.3945, std: 0.0, n: 3}
+    card_loop_qwen40_today_model_less: {mean: 0.3333, std: 0.4714, n: 3}
+    card_loop_qwen40_today_right: {mean: 305, std: 5.7155, n: 3}
+    dev_fast_then_loop_qwen40_ladder_bank_coverage: {mean: 0.6053, std: 0.0001, n: 5}
+    dev_fast_then_loop_qwen40_ladder_confidently_wrong: {mean: 119, std: 0.0, n: 5}
+    dev_fast_then_loop_qwen40_ladder_correct_of_answers_given: {mean: 0.4035, std: 0.0017, n: 5}
+    dev_fast_then_loop_qwen40_ladder_model_less: {mean: 0, std: 0.0, n: 5}
+    dev_fast_then_loop_qwen40_ladder_right: {mean: 83.2, std: 0.4, n: 5}
+    dev_fast_then_loop_qwen40_today_bank_coverage: {mean: 0.5908, std: 0.002, n: 5}
+    dev_fast_then_loop_qwen40_today_confidently_wrong: {mean: 116.4, std: 0.4899, n: 5}
+    dev_fast_then_loop_qwen40_today_correct_of_answers_given: {mean: 0.408, std: 0.0042, n: 5}
+    dev_fast_then_loop_qwen40_today_model_less: {mean: 0, std: 0.0, n: 5}
+    dev_fast_then_loop_qwen40_today_right: {mean: 83.8, std: 1.1662, n: 5}
+    dev_loop_qwen40_ladder_bank_coverage: {mean: 0.8711, std: 0.0011, n: 5}
+    dev_loop_qwen40_ladder_confidently_wrong: {mean: 25.8, std: 1.1662, n: 5}
+    dev_loop_qwen40_ladder_correct_of_answers_given: {mean: 0.8428, std: 0.0048, n: 5}
+    dev_loop_qwen40_ladder_model_less: {mean: 0.2, std: 0.4, n: 5}
+    dev_loop_qwen40_ladder_right: {mean: 172.6, std: 1.0198, n: 5}
+    dev_loop_qwen40_ladder_stop_model_bank_coverage: {mean: 0.7835, std: 0.0013, n: 5}
+    dev_loop_qwen40_ladder_stop_model_confidently_wrong: {mean: 32.4, std: 1.3565, n: 5}
+    dev_loop_qwen40_ladder_stop_model_correct_of_answers_given: {mean: 0.8093, std: 0.0021, n: 5}
+    dev_loop_qwen40_ladder_stop_model_model_less: {mean: 0.2, std: 0.4, n: 5}
+    dev_loop_qwen40_ladder_stop_model_right: {mean: 167.2, std: 0.4, n: 5}
+    dev_loop_qwen40_ladder_stop_validator_decision_bank_coverage: {mean: 0.8744, std: 0.0034, n: 5}
+    dev_loop_qwen40_ladder_stop_validator_decision_confidently_wrong: {mean: 19.4, std: 1.6248, n: 5}
+    dev_loop_qwen40_ladder_stop_validator_decision_correct_of_answers_given: {mean: 0.8416, std: 0.0069, n: 5}
+    dev_loop_qwen40_ladder_stop_validator_decision_model_less: {mean: 0, std: 0.0, n: 5}
+    dev_loop_qwen40_ladder_stop_validator_decision_right: {mean: 173.2, std: 1.9391, n: 5}
+    dev_loop_qwen40_ladder_think_off_bank_coverage: {mean: 0.8705, std: 0.0046, n: 5}
+    dev_loop_qwen40_ladder_think_off_confidently_wrong: {mean: 28.2, std: 0.9798, n: 5}
+    dev_loop_qwen40_ladder_think_off_correct_of_answers_given: {mean: 0.825, std: 0.0041, n: 5}
+    dev_loop_qwen40_ladder_think_off_model_less: {mean: 0.2, std: 0.4, n: 5}
+    dev_loop_qwen40_ladder_think_off_right: {mean: 168.8, std: 2.0396, n: 5}
+    dev_loop_qwen40_today_bank_coverage: {mean: 0.8096, std: 0.0044, n: 5}
+    dev_loop_qwen40_today_confidently_wrong: {mean: 24.8, std: 1.1662, n: 5}
+    dev_loop_qwen40_today_correct_of_answers_given: {mean: 0.8255, std: 0.0081, n: 5}
+    dev_loop_qwen40_today_model_less: {mean: 0, std: 0.0, n: 5}
+    dev_loop_qwen40_today_right: {mean: 165.6, std: 2.7276, n: 5}
+    dev_loop_qwen40_today_stop_model_bank_coverage: {mean: 0.7278, std: 0.0054, n: 5}
+    dev_loop_qwen40_today_stop_model_confidently_wrong: {mean: 33.6, std: 1.8547, n: 5}
+    dev_loop_qwen40_today_stop_model_correct_of_answers_given: {mean: 0.7929, std: 0.0095, n: 5}
+    dev_loop_qwen40_today_stop_model_model_less: {mean: 0.4, std: 0.4899, n: 5}
+    dev_loop_qwen40_today_stop_model_right: {mean: 160.8, std: 1.833, n: 5}
+    dev_loop_qwen40_today_stop_validator_decision_bank_coverage: {mean: 0.8183, std: 0.0047, n: 5}
+    dev_loop_qwen40_today_stop_validator_decision_confidently_wrong: {mean: 18.6, std: 0.4899, n: 5}
+    dev_loop_qwen40_today_stop_validator_decision_correct_of_answers_given: {mean: 0.8398, std: 0.0053, n: 5}
+    dev_loop_qwen40_today_stop_validator_decision_model_less: {mean: 0.2, std: 0.4, n: 5}
+    dev_loop_qwen40_today_stop_validator_decision_right: {mean: 169.8, std: 1.4697, n: 5}
+    dev_loop_qwen40_today_think_off_bank_coverage: {mean: 0.7969, std: 0.0092, n: 5}
+    dev_loop_qwen40_today_think_off_confidently_wrong: {mean: 25.2, std: 2.1354, n: 5}
+    dev_loop_qwen40_today_think_off_correct_of_answers_given: {mean: 0.8148, std: 0.006, n: 5}
+    dev_loop_qwen40_today_think_off_model_less: {mean: 0.2, std: 0.4, n: 5}
+    dev_loop_qwen40_today_think_off_right: {mean: 161, std: 1.6733, n: 5}
+    harness_errors: {mean: 0, std: 0.0, n: 20041}
+    model_runs: {mean: 77, std: 0.0, n: 1}
+    overcap_loop_qwen40_ladder_form_rows_answer_recall: {mean: 0.3024, std: 0.0603, n: 5}
+    overcap_loop_qwen40_ladder_form_rows_bank_coverage: {mean: 0.4446, std: 0.0581, n: 5}
+    overcap_loop_qwen40_ladder_form_rows_complete_lists: {mean: 0.6, std: 0.4899, n: 5}
+    overcap_loop_qwen40_ladder_form_rows_confidently_wrong: {mean: 0.2, std: 0.4, n: 5}
+    overcap_loop_qwen40_ladder_form_rows_correct_of_answers_given: {mean: 0.0, std: 0.0, n: 5}
+    overcap_loop_qwen40_ladder_form_rows_labelled_answer_recall: {mean: 0.2923, std: 0.0304, n: 5}
+    overcap_loop_qwen40_ladder_form_rows_labelled_bank_coverage: {mean: 0.5407, std: 0.0609, n: 5}
+    overcap_loop_qwen40_ladder_form_rows_labelled_complete_lists: {mean: 1.4, std: 0.4899, n: 5}
+    overcap_loop_qwen40_ladder_form_rows_labelled_confidently_wrong: {mean: 0.4, std: 0.4899, n: 5}
+    overcap_loop_qwen40_ladder_form_rows_labelled_correct_of_answers_given: {mean: 0.0, std: 0.0, n: 5}
+    overcap_loop_qwen40_ladder_form_rows_labelled_model_less: {mean: 1.2, std: 1.1662, n: 5}
+    overcap_loop_qwen40_ladder_form_rows_labelled_right: {mean: 0, std: 0.0, n: 5}
+    overcap_loop_qwen40_ladder_form_rows_model_less: {mean: 0, std: 0.0, n: 5}
+    overcap_loop_qwen40_ladder_form_rows_right: {mean: 0, std: 0.0, n: 5}
+    overcap_loop_qwen40_ladder_form_views_answer_recall: {mean: 0.7017, std: 0.0084, n: 5}
+    overcap_loop_qwen40_ladder_form_views_bank_coverage: {mean: 0.6546, std: 0.0069, n: 5}
+    overcap_loop_qwen40_ladder_form_views_complete_lists: {mean: 15.8, std: 0.4, n: 5}
+    overcap_loop_qwen40_ladder_form_views_confidently_wrong: {mean: 0, std: 0.0, n: 5}
+    overcap_loop_qwen40_ladder_form_views_correct_of_answers_given: {mean: 0.3818, std: 0.0124, n: 5}
+    overcap_loop_qwen40_ladder_form_views_model_less: {mean: 0, std: 0.0, n: 5}
+    overcap_loop_qwen40_ladder_form_views_right: {mean: 14.2, std: 0.4, n: 5}
+  withdrawn: {}            # values later retracted by amendment: {metric: {mean, std, n, withdrawn_on, reason, replaced_by}}
+baselines_compared: ["EXP-2026-12-004: Qwen 3.8 27B, same sets, loop, tools and scorer (thinking off, 32 at a time)"]
+statistical_test: "none: means and ranges over repeats"
+
+# --- Linkage ---
+supports_claims: []        # every ID here must exist in ../../CLAIMS.md
+figures: []                # every name here must have a file in figures/ and vice versa
+supersedes: null           # set in BOTH manifests or in neither; the validator checks symmetry
+superseded_by: null
+related: ["EXP-2026-12-003", "EXP-2026-12-004"]
