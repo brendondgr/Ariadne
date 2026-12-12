@@ -831,6 +831,7 @@ def cmd_proofset(args: argparse.Namespace) -> int:
 
 
 _FAST_LOCK = threading.BoundedSemaphore(8)   # the existing harness runs the pipeline on 8 threads
+_PLANNED_LOCK = threading.BoundedSemaphore(16)   # the planner arms have run the pipeline on 16 (EXP-2026-11-015)
 
 
 def run_one(item: dict[str, Any], model: Any, catalogs: dict[str, Any], cl: dict[str, Any], logs: Path,
@@ -878,11 +879,21 @@ def run_one(item: dict[str, Any], model: Any, catalogs: dict[str, Any], cl: dict
             def fast_path(r: Any) -> Any:
                 # the body of ``answer_request``'s fast path, kept here so the ids the pipeline read can
                 # be scored the way the existing fast-path arms are (``variant_harness._entity_ids``)
-                with _FAST_LOCK:
+                with (_PLANNED_LOCK if arm == "planned" else _FAST_LOCK):
                     t0 = time.monotonic()
-                    run = run_pipeline(r.question, mode="query", use_llm=False,
+                    pk: dict[str, Any] = {"use_llm": False}
+                    if arm == "planned":
+                        from scripts.variant_harness import _planner_agent
+
+                        agent, specialist, _ = _planner_agent({"typed": None})
+                        pk = {"use_llm": True, "agent": agent, "specialist_config": specialist}
+                    run = run_pipeline(r.question, mode="query",
                                        synthesis_config=dataclasses.replace(SynthesisConfig.from_env(),
-                                                                            llm_enabled=False))
+                                                                            llm_enabled=False), **pk)
+                    if arm == "planned":
+                        # which drafter wrote the plan: a dropped model call falls back to the rules
+                        # silently, and that row is not this arm's
+                        fast_info["drafter"] = getattr(agent._drafter, "last_used", "")  # noqa: SLF001
                     fast_info["seconds"] = round(time.monotonic() - t0, 3)
                     fast_info["entity_ids"] = sorted({norm(i) for res in getattr(run.evidence, "results", []) or []
                                                       for i in _entity_ids(res)})
@@ -893,7 +904,7 @@ def run_one(item: dict[str, Any], model: Any, catalogs: dict[str, Any], cl: dict
                                                    evidence=run.evidence)
 
             # the route's own rules (R1-R4) decide; cmd_run turns the switch on for these arms
-            env = route.answer(req.model_copy(update={"mode": "fast" if arm == "fast" else "auto"}),
+            env = route.answer(req.model_copy(update={"mode": "fast" if arm in ("fast", "planned") else "auto"}),
                                fast_path, loop_path)
         row["path"] = env.path
         events = []
@@ -933,6 +944,7 @@ def _fill_row(row: dict[str, Any], env: Any, events: list[Any], touched: set[str
         "status": env.status, "reason": env.reason, "answer_text": env.answer.text if env.answer else None,
         "sets": sets, "ids": sorted({i for s in sets for i in s}), "touched_ids": sorted(touched),
         "fast_s": fast_info.get("seconds"), "decisions": fast_info.get("decisions"),
+        "drafter": fast_info.get("drafter"),
         "values": [v.value for v in (env.answer.values if env.answer else [])],
         "model_calls": len(calls), "wall_s": wall_s,
         "model_s": round(sum(c.get("seconds") or 0 for c in calls), 2),
@@ -998,7 +1010,22 @@ def cmd_run(args: argparse.Namespace) -> int:
                          ("" if args.stop_rule == "validator" else "stop-" + args.stop_rule.replace("+", "-") + "_") +
                          ("" if args.result_form == "views" else "form-" + args.result_form + "_") +
                          f"{args.model}_{args.lookups}_think-{args.thinking}_steps{args.steps}_r{args.repeat}")
-    if args.arm != "loop":
+    if args.arm == "planned":
+        # Phase H arm 6, the old model-planned arm: the rules-only pipeline of posture ``off`` with one
+        # seam turned on, the English planner, pointed at the registry entry (variant_harness arm ``E``).
+        from scripts.variant_harness import BASE_ENV, PLANNER_PIPELINE_TIMEOUT_S, REWRITE_ENV
+
+        os.environ.update(BASE_ENV)
+        os.environ.update(REWRITE_ENV["off"])
+        os.environ.update({
+            "PLANNER_LLM_ENABLED": "true", "PLANNER_INTENT_LLM_ENABLED": "false",
+            "SPECIALIST_LLM_QUERY_BUILDER": "false", "PLANNER_LLM_BASE_URL": spec.endpoint,
+            "PLANNER_LLM_MODEL": spec.alias or spec.name, "LLM_REASONING_EFFORT": str(kw.get("reasoning") or ""),
+            "ARIADNE_PLANNER_REGISTRY_MODEL": spec.name, "PLANNER_LLM_MAX_TOKENS": str(spec.max_tokens),
+            "PLANNER_LLM_THINKING_BUDGET": "0", "PIPELINE_TIMEOUT_S": PLANNER_PIPELINE_TIMEOUT_S,
+        })
+        os.environ["ARIADNE_AGENT_LOOP"] = "1"
+    elif args.arm != "loop":
         # The fast path is the rules-only pipeline of Step 10: its switches come from the harness's own
         # table, so no model is called on it (the checked-in .env turns the rewrite model on).
         from scripts.variant_harness import REWRITE_ENV
@@ -1214,7 +1241,7 @@ def main(argv: list[str] | None = None) -> int:
     ru.add_argument("--fast-posture", default=None, help="arm fast only: a row of variant_harness.REWRITE_ENV (off, fast0, ...)")
     ru.add_argument("--result-form", default="views", choices=("views", "rows", "rows_labelled"),
                     help="what a tool result shows the model (RQ2)")
-    ru.add_argument("--arm", choices=("loop", "fast_then_loop", "fast"), default="loop",
+    ru.add_argument("--arm", choices=("loop", "fast_then_loop", "fast", "planned"), default="loop",
                     help="loop alone (default); the fast path then the loop, through the route; the fast path alone")
     ru.set_defaults(fn=cmd_run)
     rs = sub.add_parser("runscore")
