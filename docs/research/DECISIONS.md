@@ -1127,3 +1127,25 @@ So everything after Step 9, Step 10 included, builds on today's typed planner un
 
 **To revisit:** Q65 (Gemma's loss) and Q66 (describes kept under a union). Any revisit is a new
 pre-registered experiment, with off-A and off-B both sat.
+
+## D-041 — Qwen 4.0 35B is the default model; the Step 11 loop continues with its 0.90 gate recorded as missed (2026-12-12)
+
+**By the operator, 2026-12-12.**
+- `utils/llm/models.yaml` names `qwen40-35b` as the default (thinking high, 64 at a time).
+  Qwen 3.8 27B stays registered and is down.
+- The loop's third gate (0.90 of dev answers exact) is missed at 0.8428 (EXP-2026-12-005) and
+  stays recorded as missed. The operator accepts the loop as close enough to carry on: the other
+  two gates pass (bank coverage 0.8711 against 0.75; confidently wrong 25.8 against the rules-only
+  116).
+- `ARIADNE_AGENT_LOOP` stays off by default. Step 15 cannot claim the gate.
+
+**Why:**
+- On the open sets the model matches Qwen 3.8 27B on dev and is better on the tuning banks
+  (EXP-2026-12-005).
+- The same model writing one plan up front reaches 42.2 of 207 exact on dev against the loop's
+  172.6 (EXP-2026-12-006).
+
+**Open:** the model answers 13.7 of 25 questions the graph holds nothing for. This is to be fixed
+before the held-out banks are opened.
+
+**Reversible.** The default is one line in the registry.
