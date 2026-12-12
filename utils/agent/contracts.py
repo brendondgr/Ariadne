@@ -161,6 +161,8 @@ class AnswerEnvelope(_Strict):
     trace: Trace = Field(default_factory=Trace)
     clarification: Clarification | None = None
     reason: str | None = None
+    related: list[AnswerSet] = Field(default_factory=list, description=(
+        "with status insufficient: sets the run reached by another route than the one asked; not the answer"))
 
     @model_validator(mode="after")
     def _exits(self) -> "AnswerEnvelope":

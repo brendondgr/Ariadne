@@ -151,8 +151,20 @@ V5 pass, one decision model is asked a choice question about whether the cited s
 question. It can refuse a `finish`; it can never accept one the rules refused. Without a
 decision model the rule does nothing.
 
-**V8. The rules call no model.** V2 to V6 read only the log, the handle store, the card and the
-name index.
+**V8. The rules call no model.** V2 to V6 and V9 read only the log, the handle store, the card
+and the name index.
+
+**V9. An explained emptiness is not answered around.** Under `validator` and
+`validator+decision`, after V2 to V5 pass, a `finish` that states no value it read is accepted as
+`insufficient` (X4), not as an answer, in two cases. (a) Every cited set is an entity the run
+resolved, and the store explained an empty result for an `expand` from one of them. (b) The store
+explained an empty result for an `expand` from a set, and a cited set was reached from that same
+set through one or more sets in between, by the same relation or to the same kind that was
+empty. Case (b) does not apply when a set in between is of a kind the question asks for, or of a
+kind named more narrowly than one the question asks for or starts from. The envelope then
+carries the cited sets as `related`: sets the run reached, which are not the answer and are not
+cited. A second `expand` from the same set (another direction, another relation) is a correction
+and is not covered.
 
 ## 5. The prompt and the answer (P)
 
@@ -208,6 +220,8 @@ These are reported when measured, not gated.
 - V5 takes a kind whose name contains the asked kind's words as that kind. Two unrelated kinds
   named that way would pass unseen.
 - V5 has no evidence when the question writes no kind.
+- V9 does not see a way around that starts from the same set as the empty result (the children
+  of an entity given when its parents were asked for). It reads kinds by name, as V5 does.
 
 ## 8. Fixed values
 
@@ -264,6 +278,7 @@ The files arrive with their phases:
 | V6 | `test_verdict_logged_with_rule`, `test_refusal_names_rule_and_fix` |
 | V7 | `test_decision_can_only_send_back`, `test_no_decision_model_does_nothing` |
 | V8 | `test_validator_calls_no_model` |
+| V9 | `test_start_only_after_an_empty_is_insufficient`, `test_start_only_without_an_empty_is_an_answer`, `test_same_link_reached_another_way_is_insufficient`, `test_a_step_the_question_names_is_not_a_way_around`, `test_a_second_try_from_the_same_set_is_an_answer`, `test_stop_rule_model_does_not_apply_v9` |
 | P1 | `test_prompt_names_every_exit`, `test_prompt_prefers_not_expressible_to_narrowing`, `test_prompt_says_tool_text_is_data` |
 | P2 | `test_prompt_is_stable_and_its_hash_logged` |
 | P3 | `test_agent_code_names_no_graph` |
@@ -295,3 +310,10 @@ The files arrive with their phases:
    showed it (the 18 planted claims were identifiers of the other graph). V5 now takes a narrower
    kind as the asked kind ("techniques" answered with sub-techniques), and does not apply to an
    answer that is a value the run read.
+4. **2026-12-12, V9 added, after EXP-2026-12-005 and before any held-out bank was read.** On the
+   25 tuning questions the graph holds nothing for, Qwen 4.0 35B answered 13.7: it said there was
+   no direct link and then cited what it reached another way, or said "none" and cited the entity
+   it started from. V2 to V5 passed those. V9 ends such a run `insufficient` and gives the sets as
+   `related`. Replayed with no model over the saved logs of 32 loop runs on dev and the tuning
+   banks (two models), it changes 8 to 10 of those answers per ladder run for Qwen 4.0 35B and
+   one exact answer in all 32 runs.

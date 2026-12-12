@@ -943,6 +943,7 @@ def _fill_row(row: dict[str, Any], env: Any, events: list[Any], touched: set[str
     row.update({
         "status": env.status, "reason": env.reason, "answer_text": env.answer.text if env.answer else None,
         "sets": sets, "ids": sorted({i for s in sets for i in s}), "touched_ids": sorted(touched),
+        "related": [[norm(i) for i in s.ids] for s in (getattr(env, "related", None) or [])],
         "fast_s": fast_info.get("seconds"), "decisions": fast_info.get("decisions"),
         "drafter": fast_info.get("drafter"),
         "values": [v.value for v in (env.answer.values if env.answer else [])],

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The answer validator (Era 2, Step 11): when is a model's ``finish`` accepted?
 
-The rules are ``docs/era-2-expansion/agent-loop.md`` § 4 (V1-V8); when this module and that
+The rules are ``docs/era-2-expansion/agent-loop.md`` § 4 (V1-V9); when this module and that
 text disagree, this module is wrong. A :class:`Validator` is the loop's checker
 (:data:`utils.agent.loop.Checker`): it reads the run's log, its handle store, the card and the
 name index, and returns a :class:`~utils.agent.loop.Verdict`. It calls no model (V8); under the
@@ -49,7 +49,7 @@ def _same(a: Any, b: Any) -> bool:
 
 
 class Validator:
-    """V1-V8. ``held_ids(text)`` gives the identifiers a text writes that the graph holds;
+    """V1-V9. ``held_ids(text)`` gives the identifiers a text writes that the graph holds;
     ``store_ids(written)`` gives the store's spelling of one. Both default to "none known"."""
 
     def __init__(self, catalog: Catalog, *, stop_rule: str = "validator",
@@ -93,6 +93,9 @@ class Validator:
             if v is not None and (not v.ok or v.status == "insufficient"):
                 return v
         values = tuple(self._confirmed(args, facts))
+        v = self._v9(request, args, records, facts, handles, values)
+        if v is not None:
+            return v
         if self.stop_rule == "validator+decision" and self._decide is not None:  # V7
             if self._decide(request, args, records) is False:
                 detail = "the cited sets do not answer the question as asked"
@@ -216,6 +219,83 @@ class Validator:
             hint="expand to that kind (to_label), then cite the set it returns", rule="V5"))
 
 
+    # -- V9 ------------------------------------------------------------- #
+
+    @staticmethod
+    def _named_step(kind: str, asked: set[str], own: set[str]) -> bool:
+        """A step in between is the question's own when it is a kind the question asks for, or a kind
+        named more narrowly than one it asks for or starts from (sub-techniques, for techniques)."""
+        if kind in asked:
+            return True
+        w = f" {words(kind)} "
+        return any(k != kind and f" {words(k)} " in w for k in asked | own)
+
+    def _v9(self, request: AgentRequest, args: dict[str, Any], records: list[SetRecord], facts: "_Facts",
+            handles: HandleStore, values: tuple[dict[str, Any], ...]) -> Verdict | None:
+        """An explained emptiness is not answered around: the run ends ``insufficient`` and the
+        cited sets go to the caller as related sets, not as the answer."""
+        if not facts.empty_calls or not records or values:
+            return None
+        why = "the store found nothing for the link the question asks for"
+        cited_handles = tuple(r.handle for r in records)
+        starts = [r for r in records if r.origin.get("tool") == "resolve_entity"]
+        if len(starts) == len(records):                     # (a) only the entity the question starts from
+            for a, c in reversed(facts.empty_calls):
+                if _from_of(a, records):
+                    return Verdict(True, "V9", "the answer cites only the entity it started from, after the store "
+                                   "explained an empty result from it", status="insufficient",
+                                   reason=str(c.get("detail") or why), related=cited_handles)
+            return None
+        asked = self.asked(request.question, facts)
+        for a, c in facts.empty_calls:                      # (b) the same link, reached from somewhere else
+            x = a.get("from")
+            if not isinstance(x, str):
+                continue
+            rel, label = a.get("relation"), a.get("to_label")
+            for r in records:
+                o = r.origin
+                if o.get("tool") != "expand" or o.get("from") == x:
+                    continue
+                kinds = facts.kinds.get(r.handle) or {k for k in str(r.kind).split("|") if k}
+                if not ((rel and o.get("relation") == rel) or (label and label in kinds)):
+                    continue
+                between = _between(handles, o.get("from"), x)
+                if between is None:
+                    continue                                # not reached from the set that was empty
+                if any(self._named_step(k, asked, facts.own_kinds) for b in between for k in str(b.kind).split("|")):
+                    continue                                # the question itself names the step in between
+                detail = (f"{r.handle} was reached through {[b.handle for b in between]} after the store "
+                          f"explained an empty result for the same link from {x}")
+                return Verdict(True, "V9", detail, status="insufficient",
+                               reason=str(c.get("detail") or why) + "; the sets it reached another way are "
+                               "given as related, not as the answer", related=cited_handles)
+        return None
+
+
+def _from_of(a: dict[str, Any], records: list[SetRecord]) -> bool:
+    """Whether an expand's ``from`` is one of these sets, by handle or by its ids."""
+    x = a.get("from")
+    if isinstance(x, str):
+        return any(r.handle == x for r in records)
+    if isinstance(x, list) and x:
+        ids = {_key(i) for r in records for i in r.ids}
+        return {_key(i) for i in x} <= ids
+    return False
+
+
+def _between(handles: HandleStore, start: Any, target: str) -> list[SetRecord] | None:
+    """The sets from ``start`` back to (not including) ``target`` along ``from``; None when
+    ``start`` does not come from ``target``."""
+    held, out, h = set(handles.handles()), [], start
+    while isinstance(h, str) and h in held and len(out) < 32:
+        if h == target:
+            return out or None
+        r = handles.get(h)
+        out.append(r)
+        h = r.origin.get("from")
+    return None
+
+
 _MISSING = object()
 
 
@@ -235,6 +315,7 @@ class _Facts:
         self.mentions: set[str] = set()       # the words it looked up
         self.own_kinds: set[str] = set()      # kinds of the entities it started from
         self.empties: list[dict[str, Any]] = []
+        self.empty_calls: list[tuple[dict[str, Any], dict[str, Any]]] = []   # an expand the store found empty
         self.kinds: dict[str, set[str]] = {}  # the labels a set's view showed, when it showed them all
         self._values: list[tuple[set[str], dict[str, Any]]] = []
         self.read_texts: list[str] = []       # the property values it read, as text
@@ -250,6 +331,8 @@ class _Facts:
                 continue
             if c.get("code") == "empty":
                 self.empties.append(c)
+                if e.payload.get("name") == "expand":
+                    self.empty_calls.append((a, c))
             shown = (c.get("facets") or {}).get("label") if isinstance(c.get("facets"), dict) else None
             if isinstance(c.get("handle"), str) and isinstance(shown, dict) and shown and "(other)" not in shown:
                 self.kinds[c["handle"]] = {str(k) for k in shown}

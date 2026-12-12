@@ -1,4 +1,4 @@
-"""The answer validator against its rules (docs/era-2-expansion/agent-loop.md § 4: V1-V8).
+"""The answer validator against its rules (docs/era-2-expansion/agent-loop.md § 4: V1-V9).
 
 Era 2 Step 11, Phase D. The loop, the real tools and a scripted model over the invented graph
 of ``test_tools``; no model server, no graph store.
@@ -288,3 +288,53 @@ def test_validator_calls_no_model(run, monkeypatch):
              fin(["set:1"], "c1.", values=[{"id": "p1", "property": "age", "value": 41}])]
     env, verdicts, _ = run(CITY_Q, steps)
     assert env.status == "answered" and [v["rule"] for v in verdicts] == ["V2", "V3", "V4", "V5"]
+
+
+# -- V9: an explained emptiness is not answered around ---------------------- #
+
+DI = [("resolve_entity", {"text": "Di", "label": "Person"})]                               # set:1, p4
+BO_KNOWS = [("expand", {"from": ["p2"], "relation": "knows", "direction": "out"})]         # set:1, p3
+THEY_KNOW = [("expand", {"from": "set:1", "relation": "knows", "direction": "out"})]       # p3 knows nobody
+KNOW_THEM = [("expand", {"from": "set:1", "relation": "knows", "direction": "in"})]        # set:2, p2
+AROUND = [("expand", {"from": "set:2", "relation": "knows", "direction": "out"})]          # set:3, p3
+
+
+def test_start_only_after_an_empty_is_insufficient(run):
+    nowhere = [("expand", {"from": "set:1", "relation": "livesIn", "direction": "out"})]
+    env, verdicts, results = run("Where does Di live?", [DI, nowhere, fin(["set:1"], "None: Di lives nowhere.")])
+    assert results[1]["content"]["code"] == "empty"
+    assert env.status == "insufficient" and env.answer is None and "None: Di lives nowhere." in env.reason
+    assert (verdicts[-1]["ok"], verdicts[-1]["rule"], verdicts[-1]["status"]) == (True, "V9", "insufficient")
+    assert [(s.handle, s.ids) for s in env.related] == [("set:1", ["p4"])]
+
+
+def test_start_only_without_an_empty_is_an_answer(run):
+    env, verdicts, _ = run("Is there someone called Di?", [DI, fin(["set:1"], "Yes.")])
+    assert env.status == "answered" and verdicts[-1]["rule"] == "V5" and env.related == []
+
+
+def test_same_link_reached_another_way_is_insufficient(run):
+    steps = [BO_KNOWS, THEY_KNOW, KNOW_THEM, AROUND, fin(["set:2", "set:3"], "Nobody directly; through p2, p3.")]
+    env, verdicts, results = run("Who do the friends of p2 know?", steps)
+    assert results[1]["content"]["code"] == "empty"
+    assert env.status == "insufficient" and env.answer is None and env.citations == []
+    assert verdicts[-1]["rule"] == "V9" and "set:3 was reached through ['set:2']" in verdicts[-1]["detail"]
+    assert [s.handle for s in env.related] == ["set:2", "set:3"] and "related" in env.reason
+
+
+def test_a_step_the_question_names_is_not_a_way_around(run):
+    steps = [BO_KNOWS, THEY_KNOW, KNOW_THEM, AROUND, fin(["set:3"], "p3.")]
+    env, verdicts, _ = run("Which persons do the persons who know them know?", steps)
+    assert env.status == "answered" and verdicts[-1]["rule"] == "V5"
+
+
+def test_a_second_try_from_the_same_set_is_an_answer(run):
+    # the first direction was empty and the other one answers: a correction, not a way around
+    env, verdicts, _ = run("Who knows the friends of p2?", [BO_KNOWS, THEY_KNOW, KNOW_THEM, fin(["set:2"], "p2.")])
+    assert env.status == "answered" and verdicts[-1]["rule"] == "V5"
+
+
+def test_stop_rule_model_does_not_apply_v9(run):
+    steps = [BO_KNOWS, THEY_KNOW, KNOW_THEM, AROUND, fin(["set:3"], "p3.")]
+    env, _, _ = run("Who do the friends of p2 know?", steps, stop_rule="model")
+    assert env.status == "answered"
