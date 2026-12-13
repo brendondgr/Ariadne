@@ -4,72 +4,111 @@
 # a gap.
 id: EXP-2026-12-007
 slug: era2-agent-loop-exits-v9
-title: <one line, the question this answers>
-status: planned            # planned | running | complete | failed | superseded
+title: "Era 2 Step 11: validator rule V9 (an explained emptiness is not answered around), measured on the open sets with Qwen 4.0 35B"
+status: complete           # planned | running | complete | failed | superseded
 date_started: 2026-12-12
-date_completed: null       # null until status is complete/failed
-authors: []
+date_completed: 2026-12-12      # null until status is complete/failed
+authors: ["brendondgr", "Claude Fable 5.2"]
 
 purpose: >
-  One paragraph. What question does this answer, and which paper claim
-  does it support or refute?
+  Does validator rule V9 make Qwen 4.0 35B end "the graph holds nothing" questions with the right status, without costing exact answers on questions that have one? The loop alone on dev (284) and the Step 6 tuning banks (433), against EXP-2026-12-005 (same model, sets, loop and scorer, without V9). No paper claim.
 
 hypothesis: >
-  Stated before the run. If exploratory, write "exploratory — no prior hypothesis".
+  H1: at least 15 of the 25 nothing-in-graph tuning questions end in the exact status (ladder, mean of three; 10.3 before). H2: exact answers on the tuning banks no more than 5 below EXP-2026-12-005 (352.3 ladder, 305.0 today's look-up). H3: exact answers on dev no more than 3 below (172.6 ladder, 165.6 today's look-up). Written in PROTOCOL.md before any measured run.
 
 # --- Reproducibility block (all fields mandatory) ---
 code:
-  commit: 7e468392943f7ee03a0c8ea9e319e7544f28e2bf          # 40-char sha, or "unknown" for a back-filled experiment
+  commit: 4a23f075c9b9e68940410550e0aeb7041d8daf02          # 40-char sha, or "unknown" for a back-filled experiment
   branch: main
-  entrypoint: "<exact command>"
-  dirty: true             # uncommitted changes at run time? if true, explain in ISSUES.md
+  entrypoint: "docs/evaluation/experiments/agent-loop-2026-12-12-exits/queue.txt (and queue_retake.txt) through era2_step11_h.py queue; then era2_step11_h.py score and agg; build_metrics.py"
+  dirty: false            # uncommitted changes at run time? if true, explain in ISSUES.md
 config:
   path: null               # repo-relative path, or null if the run takes no config file
   hash: null               # sha256:... of that file
 data:
-  name: <dataset>
-  version: <version>
-  split: <split>
-  n_examples: 0
+  name: "dev bank (284), Step 6 tuning banks (433)"
+  version: "docs/evaluation/experiments/agent-loop-2026-12-06/phase_h/sets/"
+  split: "open sets only; sealed held-out banks unread"
+  n_examples: 717
   dvc_path: null           # this repository does not use DVC; leave null
-  hash: null               # md5:... or sha256:... of the dataset artifact
+  hash: "sha256:f0c5e9a9a5c621b3b9168694cdaac114d895a5b8833110b8bf43fe5253e92834"   # dev.json  # md5:... or sha256:... of the dataset artifact
 seeds: []                  # [] means seeds were not recorded — say so in ISSUES.md
-n_runs: 1                  # SYSTEM runs over the question set — grading passes are not runs
+n_runs: 17                 # SYSTEM runs over the question set — grading passes are not runs
 environment:
   python: "3.13"
   lockfile: env/requirements.lock
   container: null
 compute:
-  hardware: "<cpu/gpu, ram>"
-  wall_clock_hours: 0.0
+  hardware: "32-core x86_64 host, 121 GB RAM; one model on a remote relay, 32 requests at a time"
+  wall_clock_hours: 2.75
   estimated_cost_usd: 0.0
 
 # --- LLM / agentic block (delete entirely if no model was in the loop) ---
 llm:
-  model: "<provider>/<model>@<version-or-date>"
-  temperature: 0.0
-  top_p: 1.0
-  max_tokens: 2048
-  prompt_files: []
+  model: "local relay :9090 default-model = Qwen 4.0 35B @2026-12-12 (end-of-turn id 248046 and the prompt fingerprint in utils/llm/models.yaml, checked in each run)"
+  temperature: null
+  top_p: null
+  max_tokens: 16384
+  prompt_files: ["utils/agent/prompt.py"]
   prompt_hash: null
   tool_schema_hash: null
   total_input_tokens: null
-  total_output_tokens: null
+  total_output_tokens: 5520740
   nondeterminism_note: >
-    Provider-side nondeterminism remains even at temperature 0; results
-    are reported as mean ± std over n_runs.
+    No temperature or seed is sent; the server samples at its defaults. Five repeats per look-up on dev,
+    three on the tuning banks.
 
 # --- Results block ---
 metrics:
-  primary: <metric name>
-  values: {}               # {metric: {mean: 0.0, std: 0.0, n: 1}} — must be non-empty when status: complete
+  primary: card_loop_qwen40_ladder_v9_exit_insufficient_exact_status
+  values:
+    card_loop_qwen40_ladder_v9_confidently_wrong: {mean: 24, std: 1.4142, n: 3}
+    card_loop_qwen40_ladder_v9_correct_of_answers_given: {mean: 0.9577, std: 0.0033, n: 3}
+    card_loop_qwen40_ladder_v9_exit_ambiguous_exact_status: {mean: 0, std: 0.0, n: 3}
+    card_loop_qwen40_ladder_v9_exit_exact_status_share: {mean: 0.5035, std: 0.0, n: 3}
+    card_loop_qwen40_ladder_v9_exit_insufficient_exact_status: {mean: 19, std: 0.0, n: 3}
+    card_loop_qwen40_ladder_v9_exit_out_of_coverage_exact_status: {mean: 5.67, std: 0.0, n: 3}
+    card_loop_qwen40_ladder_v9_model_less: {mean: 1, std: 0.8165, n: 3}
+    card_loop_qwen40_ladder_v9_right: {mean: 347, std: 0.8165, n: 3}
+    card_loop_qwen40_ladder_v9_right_change: {mean: -5.3333, std: 0.0, n: 3}
+    card_loop_qwen40_ladder_v9_step_cap_exits: {mean: 23.3333, std: 0.4714, n: 3}
+    card_loop_qwen40_ladder_v9_v9_fired_with_answer_per_run: {mean: 0.0, std: 0.0, n: 3}
+    card_loop_qwen40_today_v9_confidently_wrong: {mean: 19.6667, std: 0.9428, n: 3}
+    card_loop_qwen40_today_v9_correct_of_answers_given: {mean: 0.9625, std: 0.0088, n: 3}
+    card_loop_qwen40_today_v9_exit_ambiguous_exact_status: {mean: 0, std: 0.0, n: 3}
+    card_loop_qwen40_today_v9_exit_exact_status_share: {mean: 0.4829, std: 0.0, n: 3}
+    card_loop_qwen40_today_v9_exit_insufficient_exact_status: {mean: 17.33, std: 0.0, n: 3}
+    card_loop_qwen40_today_v9_exit_out_of_coverage_exact_status: {mean: 6.33, std: 0.0, n: 3}
+    card_loop_qwen40_today_v9_model_less: {mean: 2, std: 1.633, n: 3}
+    card_loop_qwen40_today_v9_right: {mean: 307.6667, std: 0.9428, n: 3}
+    card_loop_qwen40_today_v9_right_change: {mean: 2.6667, std: 0.0, n: 3}
+    card_loop_qwen40_today_v9_step_cap_exits: {mean: 56.3333, std: 4.1899, n: 3}
+    card_loop_qwen40_today_v9_v9_fired_with_answer_per_run: {mean: 1.67, std: 0.0, n: 3}
+    dev_loop_qwen40_ladder_v9_bank_coverage: {mean: 0.8689, std: 0.0023, n: 5}
+    dev_loop_qwen40_ladder_v9_confidently_wrong: {mean: 25.6, std: 1.0198, n: 5}
+    dev_loop_qwen40_ladder_v9_correct_of_answers_given: {mean: 0.8452, std: 0.0067, n: 5}
+    dev_loop_qwen40_ladder_v9_model_less: {mean: 0.4, std: 0.4899, n: 5}
+    dev_loop_qwen40_ladder_v9_right: {mean: 173.6, std: 1.0198, n: 5}
+    dev_loop_qwen40_ladder_v9_right_change: {mean: 1.0, std: 0.0, n: 5}
+    dev_loop_qwen40_ladder_v9_step_cap_exits: {mean: 3.6, std: 1.3565, n: 5}
+    dev_loop_qwen40_ladder_v9_v9_fired_with_answer_per_run: {mean: 0.0, std: 0.0, n: 5}
+    dev_loop_qwen40_today_v9_bank_coverage: {mean: 0.8099, std: 0.0047, n: 5}
+    dev_loop_qwen40_today_v9_confidently_wrong: {mean: 23.4, std: 2.0591, n: 5}
+    dev_loop_qwen40_today_v9_correct_of_answers_given: {mean: 0.8347, std: 0.0058, n: 5}
+    dev_loop_qwen40_today_v9_model_less: {mean: 0.4, std: 0.4899, n: 5}
+    dev_loop_qwen40_today_v9_right: {mean: 167.6, std: 1.8547, n: 5}
+    dev_loop_qwen40_today_v9_right_change: {mean: 2.0, std: 0.0, n: 5}
+    dev_loop_qwen40_today_v9_step_cap_exits: {mean: 15.2, std: 2.3152, n: 5}
+    dev_loop_qwen40_today_v9_v9_fired_with_answer_per_run: {mean: 0.0, std: 0.0, n: 5}
+    harness_errors: {mean: 0, std: 0.0, n: 5722}
+    model_runs: {mean: 17, std: 0.0, n: 1}
   withdrawn: {}            # values later retracted by amendment: {metric: {mean, std, n, withdrawn_on, reason, replaced_by}}
-baselines_compared: []
-statistical_test: null
+baselines_compared: ["EXP-2026-12-005"]
+statistical_test: "none: means and ranges over repeats"
 
 # --- Linkage ---
 supports_claims: []        # every ID here must exist in ../../CLAIMS.md
 figures: []                # every name here must have a file in figures/ and vice versa
 supersedes: null           # set in BOTH manifests or in neither; the validator checks symmetry
 superseded_by: null
-related: []
+related: ["EXP-2026-12-004", "EXP-2026-12-005", "EXP-2026-12-006"]

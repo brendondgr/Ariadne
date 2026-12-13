@@ -145,5 +145,6 @@ this file says which number is *current*.
 | [`EXP-2026-12-004`](experiments/EXP-2026-12-004-era2-agent-loop-open-sets/) | 2026-12-07 | `dev_loop_qwen_ladder_bank_coverage` | 0.8762 ± 0.0028 (n=5) | — | — |
 | [`EXP-2026-12-005`](experiments/EXP-2026-12-005-era2-agent-loop-qwen40-35b/) | 2026-12-07 | `dev_loop_qwen40_ladder_bank_coverage` | 0.8711 ± 0.0011 (n=5) | — | — |
 | [`EXP-2026-12-006`](experiments/EXP-2026-12-006-era2-agent-loop-qwen40-planned/) | 2026-12-12 | `dev_planned_qwen40_ladder_right` | 42.2000 ± 2.3152 (n=5) | — | — |
+| [`EXP-2026-12-007`](experiments/EXP-2026-12-007-era2-agent-loop-exits-v9/) | 2026-12-12 | `card_loop_qwen40_ladder_v9_exit_insufficient_exact_status` | 19.0000 ± 0.0000 (n=3) | — | — |
 
-**25 withdrawn figure(s), 6 superseded experiment(s), 86 current headline(s).**
+**25 withdrawn figure(s), 6 superseded experiment(s), 87 current headline(s).**

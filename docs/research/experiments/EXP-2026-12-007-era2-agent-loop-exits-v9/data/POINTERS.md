@@ -1,21 +1,53 @@
 # POINTERS — EXP-2026-12-007
 
-Large artifacts live outside `docs/research/`, which must stay cloneable in
-seconds. This file is the only link between this experiment and its raw run
-output. **Every entry needs a hash** — the validator rejects a pointer without
-one, because a path alone does not tell you whether the file still holds what
-it held when the number was computed.
+Large artifacts live outside `docs/research/`. **Every entry needs a hash.**
 
 | Artifact | Path (repo-relative) | Bytes | SHA-256 | What it is |
 |---|---|---|---|---|
-| | | | | |
-
-If this experiment reads no raw output outside `docs/research/`, delete the
-table and write one line: `No external artifacts: <why>` — the validator
-rejects an empty table on a completed experiment.
-
-Regenerate hashes with:
-
-```bash
-uv run python -m utils.research_record.hashing <path>
-```
+| build_metrics.py | docs/evaluation/experiments/agent-loop-2026-12-12-exits/build_metrics.py | 6836 | sha256:5050668e4a7d59c0cca5f9055bb0f328909b2dd847a60d56669c1d38f8ff6d4b | builds this record's metrics |
+| card/h_agg.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/card/h_agg.json | 4537 | sha256:0361931e80140e95866b664d98093b397bfd2644b8932312e8b9fa3601277223 | tuning-bank runs: summary of the directory |
+| card/h_summary.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/card/h_summary.json | 17771 | sha256:ce748db2e4032a08bc5883493b4f17c9e00420a9f59356aaa3789625a855c3a2 | tuning-bank runs: summary of the directory |
+| card/qwen40-35b_ladder_think-on_steps16_r1.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/card/qwen40-35b_ladder_think-on_steps16_r1.h.json | 142178 | sha256:90a108801e62486674ee42e3ae0bbc30fe73ffeb8897e7b067bcb90163c96638 | tuning-bank run (scored) |
+| card/qwen40-35b_ladder_think-on_steps16_r1.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/card/qwen40-35b_ladder_think-on_steps16_r1.json | 1347971 | sha256:06fd012b5d3c84cb09fdd9a6115dad24172f24eb207b92e4dbed2ab46bc6607c | tuning-bank run |
+| card/qwen40-35b_ladder_think-on_steps16_r2.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/card/qwen40-35b_ladder_think-on_steps16_r2.h.json | 142096 | sha256:f4175b2aa33ec898b6d0efdc41353b07e5a5879ee6099caa92b080a0b949eafe | tuning-bank run (scored) |
+| card/qwen40-35b_ladder_think-on_steps16_r2.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/card/qwen40-35b_ladder_think-on_steps16_r2.json | 1323739 | sha256:cbbd0434df2196e140cc37eedf0d816f8caa694f3c61cd7cf8b8e4451f4dccba | tuning-bank run |
+| card/qwen40-35b_ladder_think-on_steps16_r3.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/card/qwen40-35b_ladder_think-on_steps16_r3.h.json | 142009 | sha256:dfcfb04a11bad25f3dc3fa1ddf92085fdd71b5f559ed9eff7c63a3249fe7d96e | tuning-bank run (scored) |
+| card/qwen40-35b_ladder_think-on_steps16_r3.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/card/qwen40-35b_ladder_think-on_steps16_r3.json | 1324146 | sha256:1ce2d4b0672047d5edc612b16efc343fbb5e629a08b093663a184f8fff6f4128 | tuning-bank run |
+| card/qwen40-35b_today_think-on_steps16_r1.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/card/qwen40-35b_today_think-on_steps16_r1.h.json | 142867 | sha256:64609fcc265287e954471ca0076a6dc0484d2f68e23739887bea6e0837c0f10e | tuning-bank run (scored) |
+| card/qwen40-35b_today_think-on_steps16_r1.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/card/qwen40-35b_today_think-on_steps16_r1.json | 1484454 | sha256:567b830be8b5299446aa2cd063e731ac4036fb31aec0bc7cfb699b504f4e21aa | tuning-bank run |
+| card/qwen40-35b_today_think-on_steps16_r2.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/card/qwen40-35b_today_think-on_steps16_r2.h.json | 142895 | sha256:c6e4f048de83f26095476096604adb7d7c1a181a48715f3033dcba3416008712 | tuning-bank run (scored) |
+| card/qwen40-35b_today_think-on_steps16_r2.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/card/qwen40-35b_today_think-on_steps16_r2.json | 1471233 | sha256:70d5233b964b001fd006ec412ac24b197fe03c531cd123556563c492b42e1d89 | tuning-bank run |
+| card/qwen40-35b_today_think-on_steps16_r3.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/card/qwen40-35b_today_think-on_steps16_r3.h.json | 142854 | sha256:81a26cc8fb07dc34999a202187a2566013df45b6e8a006b4b88ab648fbaf0a28 | tuning-bank run (scored) |
+| card/qwen40-35b_today_think-on_steps16_r3.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/card/qwen40-35b_today_think-on_steps16_r3.json | 1448998 | sha256:02b37c5fb06ba27326a388c58d2ba0732662b6b146bf5b342a77913831ff5579 | tuning-bank run |
+| dev/h_agg.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/dev/h_agg.json | 4079 | sha256:4f8bdcda0efad6f65abd7377c9500372e6277971c1dbfaa9b454c5751b005267 | dev runs: summary of the directory |
+| dev/h_summary.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/dev/h_summary.json | 21858 | sha256:a51488d01369d707207bc4b234a50355644930455ea55dfbaabcda113ce921b0 | dev runs: summary of the directory |
+| dev/qwen40-35b_ladder_think-on_steps16_r1.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/dev/qwen40-35b_ladder_think-on_steps16_r1.h.json | 99878 | sha256:432c3af450e2702f07800e3ad81281a59e1e9b2b60fa296a24ca9f8d764b1574 | dev run (scored) |
+| dev/qwen40-35b_ladder_think-on_steps16_r1.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/dev/qwen40-35b_ladder_think-on_steps16_r1.json | 989605 | sha256:c12f8cd13b0a2dc4888a3838baf6738e4b9931a2b95159c85600409dc4f333fb | dev run |
+| dev/qwen40-35b_ladder_think-on_steps16_r2.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/dev/qwen40-35b_ladder_think-on_steps16_r2.h.json | 99817 | sha256:4d4611b5d9afd4af0ea3ca6387645943545dfa7b58f0ba33a9a1b5e3dae1d6b5 | dev run (scored) |
+| dev/qwen40-35b_ladder_think-on_steps16_r2.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/dev/qwen40-35b_ladder_think-on_steps16_r2.json | 1003436 | sha256:9e78dcab2aec2393fc5fc72776287e045ea54dfb38146b96c05292afb514fd1f | dev run |
+| dev/qwen40-35b_ladder_think-on_steps16_r3.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/dev/qwen40-35b_ladder_think-on_steps16_r3.h.json | 99846 | sha256:c842964e62e32fc92ef04f40a3e36d9026db282d1afb69d682c30fb93a1341cd | dev run (scored) |
+| dev/qwen40-35b_ladder_think-on_steps16_r3.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/dev/qwen40-35b_ladder_think-on_steps16_r3.json | 1018364 | sha256:f288baf51de437174583bf8571d3cd7c5251b951ef6ef2c2b94720d927cd9dec | dev run |
+| dev/qwen40-35b_ladder_think-on_steps16_r4.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/dev/qwen40-35b_ladder_think-on_steps16_r4.h.json | 99878 | sha256:0bf9be38d39e822a0ae47ad6141b807f04a8e311e5ca0d2b21583645ea082a2a | dev run (scored) |
+| dev/qwen40-35b_ladder_think-on_steps16_r4.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/dev/qwen40-35b_ladder_think-on_steps16_r4.json | 976557 | sha256:255ac7b8b0311982d4f8072577be1fa97da22298c069edb25ef01311d62fd5a7 | dev run |
+| dev/qwen40-35b_ladder_think-on_steps16_r5.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/dev/qwen40-35b_ladder_think-on_steps16_r5.h.json | 99919 | sha256:65130322fd4880def58450a7335d9d745a7c5e282968bc342eacda37d2fe72e5 | dev run (scored) |
+| dev/qwen40-35b_ladder_think-on_steps16_r5.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/dev/qwen40-35b_ladder_think-on_steps16_r5.json | 1019368 | sha256:06e5db31f3e02db112520120411117b015ff0dd74365f174092eacfdd1d81676 | dev run |
+| dev/qwen40-35b_today_think-on_steps16_r1.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/dev/qwen40-35b_today_think-on_steps16_r1.h.json | 100009 | sha256:58900a714087b39557bc6c7d4f3a2302bed3fee81136bb1293cae37e8af2e2c0 | dev run (scored) |
+| dev/qwen40-35b_today_think-on_steps16_r1.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/dev/qwen40-35b_today_think-on_steps16_r1.json | 1053670 | sha256:9537ab427b08f03466dff7e25b5e7a79ea47c78259140a2893ac93114e675b43 | dev run |
+| dev/qwen40-35b_today_think-on_steps16_r2.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/dev/qwen40-35b_today_think-on_steps16_r2.h.json | 100031 | sha256:2af4dab015f98118baf44b83f03bc1f74e17cc45ca8446150257a9f4315ae0a4 | dev run (scored) |
+| dev/qwen40-35b_today_think-on_steps16_r2.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/dev/qwen40-35b_today_think-on_steps16_r2.json | 1032460 | sha256:eb6f51469da81ee638f22817ed62be7972b2d09337ae9c31ac5a1e02fb7858a6 | dev run |
+| dev/qwen40-35b_today_think-on_steps16_r3.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/dev/qwen40-35b_today_think-on_steps16_r3.h.json | 100082 | sha256:87fd5cf0f1f54e2471fa2943e48c6c3f396a49d66a4443023ffd20be3b8b34ae | dev run (scored) |
+| dev/qwen40-35b_today_think-on_steps16_r3.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/dev/qwen40-35b_today_think-on_steps16_r3.json | 1041063 | sha256:115fe5e424a36c1006ab9dae96f3f1ca35a01890543f7c0fef31cb6f91a59635 | dev run |
+| dev/qwen40-35b_today_think-on_steps16_r4.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/dev/qwen40-35b_today_think-on_steps16_r4.h.json | 100026 | sha256:810b61ff079f8bf7aa0fa98f889efce9383aef81f85b78df9a0800737e74289e | dev run (scored) |
+| dev/qwen40-35b_today_think-on_steps16_r4.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/dev/qwen40-35b_today_think-on_steps16_r4.json | 1049015 | sha256:b6e06fd9fc7c2ac465f4b867ae05ac416a330a5ceccfa1457ff835728df64d8d | dev run |
+| dev/qwen40-35b_today_think-on_steps16_r5.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/dev/qwen40-35b_today_think-on_steps16_r5.h.json | 100024 | sha256:a00e3be7a23f9e3dd2617d62c4dedb477a99b446110c276f64eb266845051830 | dev run (scored) |
+| dev/qwen40-35b_today_think-on_steps16_r5.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/dev/qwen40-35b_today_think-on_steps16_r5.json | 1029532 | sha256:c4b39eb71861f4ee1fe5e8e75e7c7ae4eeb60d68c7eeed2b5e57068b0466a1ea | dev run |
+| proof/h_summary.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/proof/h_summary.json | 2941 | sha256:c1997ddb307fe6c1ad5671a56fc274fdeeb4287f1e5b29e7cf030d47d0c70943 | 127-question live proof (no results table)s: summary of the directory |
+| proof/qwen40-35b_ladder_think-on_steps16_r1.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/proof/qwen40-35b_ladder_think-on_steps16_r1.h.json | 42455 | sha256:eb7ffd4f7122ca75ecde5da34245a8769f676634b99caf876f77a7568de998de | 127-question live proof (no results table) (scored) |
+| proof/qwen40-35b_ladder_think-on_steps16_r1.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/proof/qwen40-35b_ladder_think-on_steps16_r1.json | 411707 | sha256:d96bd984b4a7c97594a9ff9c0da98c23f1e50257f87f828848b9be7d178ba5f8 | 127-question live proof (no results table) |
+| queue.status | docs/evaluation/experiments/agent-loop-2026-12-12-exits/queue.status | 4366 | sha256:27a04e89cd92801b2871c43e63ff37eb2f35ccbdfc3cb554892f6a2b0efa87d1 | the run list and its log |
+| queue.txt | docs/evaluation/experiments/agent-loop-2026-12-12-exits/queue.txt | 8128 | sha256:e44d877854991bffd3efa5a3a28546e90c4206a7944eed086844064fdad28e4c | the run list and its log |
+| queue_retake.status | docs/evaluation/experiments/agent-loop-2026-12-12-exits/queue_retake.status | 352 | sha256:111acaf05f899e1e2648e81d445f39f8b74d0633ca47f957531401c45025a0c7 | the run list and its log |
+| queue_retake.txt | docs/evaluation/experiments/agent-loop-2026-12-12-exits/queue_retake.txt | 508 | sha256:2d93232ecd1e3664a27866c83b7215a8665f00670bbfa0ce172a2b03b355014c | the run list and its log |
+| retaken/dev_qwen40-35b_ladder_think-on_steps16_r1.first.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/retaken/dev_qwen40-35b_ladder_think-on_steps16_r1.first.h.json | 99726 | sha256:9e7fbe7b1e494fdec668083fa9382bf7ac421a1b6c77bcc491ba733c6a34070b | the first take of a run over the 3% bar; not counted (scored) |
+| retaken/dev_qwen40-35b_ladder_think-on_steps16_r1.first.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/retaken/dev_qwen40-35b_ladder_think-on_steps16_r1.first.json | 999959 | sha256:7fd0fb2e2bb75b6ba895de88078ccfdf9a69c052105879d9f05f78fba0d2330c | the first take of a run over the 3% bar; not counted |
+| sets/proof.json | docs/evaluation/experiments/agent-loop-2026-12-12-exits/sets/proof.json | 58096 | sha256:4e4c6a7a509c5336fdff5d880effb00b724b77a093cf28e65415f6ff9a67bc57 | the proof's question set |

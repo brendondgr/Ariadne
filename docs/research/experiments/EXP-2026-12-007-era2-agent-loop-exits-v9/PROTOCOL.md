@@ -54,4 +54,4 @@ EXP-2026-12-005, same model, sets, loop and scorer, without V9.
 
 ## Deviations
 
-None yet.
+One dev run (ladder, repeat 1) crossed the 3% bar and was re-taken, as the Metrics section says; see ISSUES.md.

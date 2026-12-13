@@ -10,7 +10,6 @@ that a dead end is walked into once rather than twice.
 
 | ID | Date | Title | Status | Primary metric | Claims | Link |
 |---|---|---|---|---|---|---|
-| `EXP-2026-12-007` | 2026-12-12 | <one line, the question this answers> | planned | <metric name> (not recorded) | — | [era2-agent-loop-exits-v9](experiments/EXP-2026-12-007-era2-agent-loop-exits-v9/) |
 | `EXP-2026-07-001` | 2026-07-26 | Arm A — fully deterministic pipeline (planning, extraction, synthesis) | complete | correctness 0.9972 (n=1) | C-001, C-004 | [arm-a-deterministic](experiments/EXP-2026-07-001-arm-a-deterministic/) |
 | `EXP-2026-07-002` | 2026-07-26 | Arm B — LLM planning with deterministic extraction and an LLM writer | complete | correctness 0.8505 (n=1) | C-002, C-003, C-016 | [arm-b-llm-planned](experiments/EXP-2026-07-002-arm-b-llm-planned/) |
 | `EXP-2026-07-003` | 2026-07-26 | Arm C — authored plan with an LLM writer reading raw evidence | complete | correctness 0.9690 (n=1) | C-002, C-005 | [arm-c-llm-writer-evidence](experiments/EXP-2026-07-003-arm-c-llm-writer-evidence/) |
@@ -97,6 +96,7 @@ that a dead end is walked into once rather than twice.
 | `EXP-2026-12-004` | 2026-12-07 | Era 2 Step 11 Phase H on the open sets: the agent loop measured against the fast path and the replay ceiling | complete | dev_loop_qwen_ladder_bank_coverage 0.8762 ± 0.0028 (n=5) | — | [era2-agent-loop-open-sets](experiments/EXP-2026-12-004-era2-agent-loop-open-sets/) |
 | `EXP-2026-12-005` | 2026-12-07 | Era 2 Step 11: the agent loop on the open sets with Qwen 4.0 35B, against Qwen 3.8 27B (EXP-2026-12-004) | complete | dev_loop_qwen40_ladder_bank_coverage 0.8711 ± 0.0011 (n=5) | — | [era2-agent-loop-qwen40-35b](experiments/EXP-2026-12-005-era2-agent-loop-qwen40-35b/) |
 | `EXP-2026-12-006` | 2026-12-12 | Era 2 Step 11: the old model-planned arm on dev with Qwen 4.0 35B, against the agent loop (EXP-2026-12-005) | complete | dev_planned_qwen40_ladder_right 42.2000 ± 2.3152 (n=5) | — | [era2-agent-loop-qwen40-planned](experiments/EXP-2026-12-006-era2-agent-loop-qwen40-planned/) |
+| `EXP-2026-12-007` | 2026-12-12 | Era 2 Step 11: validator rule V9 (an explained emptiness is not answered around), measured on the open sets with Qwen 4.0 35B | complete | card_loop_qwen40_ladder_v9_exit_insufficient_exact_status 19.0000 ± 0.0000 (n=3) | — | [era2-agent-loop-exits-v9](experiments/EXP-2026-12-007-era2-agent-loop-exits-v9/) |
 | `EXP-2026-07-007` | 2026-07-26 | Arm G — generic primitives only, every hand-written template disabled | superseded → EXP-2026-08-001 | correctness 0.6388 (n=1) | C-003 | [arm-g-templates-disabled](experiments/EXP-2026-07-007-arm-g-templates-disabled/) |
 | `EXP-2026-07-010` | 2026-07-20 | First independent cross-model grading pass (the pre-fix committed baseline) | superseded → EXP-2026-07-001 | correctness 0.8946 (n=1) | C-009 | [independent-eval-baseline](experiments/EXP-2026-07-010-independent-eval-baseline/) |
 | `EXP-2026-07-011` | 2026-07-26 | Portability audit — what survives a dataset that is not MITRE | superseded → EXP-2026-08-011 | — | C-010 | [portability-audit](experiments/EXP-2026-07-011-portability-audit/) |
