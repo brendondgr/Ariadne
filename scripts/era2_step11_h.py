@@ -43,26 +43,19 @@ sys.path.insert(0, str(REPO / "scripts"))
 
 CARD_BANKS = [REPO / "docs" / "evaluation" / "banks" / f"card-sonnet-2026-11-16-{ds}-{dec}-tuning" / "bank.json"
               for ds in ("attack", "capec") for dec in ("grounding", "relation_choice", "exit")]
+HELDOUT_BANKS = [REPO / "docs" / "evaluation" / "banks" / f"card-sonnet-2026-11-16-{ds}-{dec}-heldout" / "bank.json"
+                 for ds in ("attack", "capec") for dec in ("grounding", "relation_choice", "exit")]
 EXIT_STATUS = {"out_of_coverage": ("not_expressible",), "insufficient": ("insufficient", "not_expressible"),
                "ambiguous": ("needs_clarification", "insufficient", "not_expressible")}
 EXACT_EXIT = {"out_of_coverage": "not_expressible", "insufficient": "insufficient", "ambiguous": "needs_clarification"}
 BAD = ("confidently_wrong",)
 
 
-def cmd_sets(args: argparse.Namespace) -> int:
+def _card_items(paths: list[Path], name: str) -> list[dict[str, Any]]:
     import era2_step11 as s11
 
-    out = Path(args.out)
-    out.mkdir(parents=True, exist_ok=True)
-    dev = []
-    for q in s11.load_dev():
-        dev.append({"id": q["id"], "set": "dev", "part": q["d_tier"], "question": q["question"],
-                    "graphs": s11.sources_of(q), "d_tier": q["d_tier"], "gold_kind": q["ex_gold"]["kind"],
-                    "expected": q["ex_gold"].get("expected") or [], "anchor_id": s11.anchor_of(q),
-                    "property_read": not q["spec"]["steps"], "gold_cov": sorted(s11.gold_of(q))})
     card = []
-    for path in CARD_BANKS:
-        assert "heldout" not in str(path)
+    for path in paths:
         if not path.exists():
             continue
         bank = json.loads(path.read_text())
@@ -73,12 +66,34 @@ def cmd_sets(args: argparse.Namespace) -> int:
             kind = cg.get("kind")
             tier = f"{cg['decision']}:{q['tier']}" if kind == "answerable" else f"exit:{kind}"
             gold = sorted({s11.norm(g) for g in cg.get("gold_ids") or []})
-            card.append({"id": q["id"], "set": "card", "part": tier, "question": q["question"],
+            card.append({"id": q["id"], "set": name, "part": tier, "question": q["question"],
                          "graphs": [slot.get("dataset") or dataset], "d_tier": tier, "gold_kind": "set",
                          "expected": gold, "anchor_id": cg.get("anchor"), "property_read": False,
                          "exit_kind": None if kind == "answerable" else kind, "gold_cov": gold})
     seen: set[str] = set()
-    card = [c for c in card if not (c["id"] in seen or seen.add(c["id"]))]
+    return [c for c in card if not (c["id"] in seen or seen.add(c["id"]))]
+
+
+def cmd_sets(args: argparse.Namespace) -> int:
+    import era2_step11 as s11
+
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    if args.heldout:
+        # The first read of the sealed card-sonnet held-out banks (Step 11 plan, A2.3). Only this
+        # branch opens them; the card-2026-11-16-*-heldout banks are not touched.
+        items = _card_items(HELDOUT_BANKS, "heldout")
+        (out / "heldout.json").write_text(json.dumps(items, indent=1, sort_keys=True) + "\n")
+        print("heldout", len(items), dict(collections.Counter(i["part"] for i in items)))
+        return 0
+    dev = []
+    for q in s11.load_dev():
+        dev.append({"id": q["id"], "set": "dev", "part": q["d_tier"], "question": q["question"],
+                    "graphs": s11.sources_of(q), "d_tier": q["d_tier"], "gold_kind": q["ex_gold"]["kind"],
+                    "expected": q["ex_gold"].get("expected") or [], "anchor_id": s11.anchor_of(q),
+                    "property_read": not q["spec"]["steps"], "gold_cov": sorted(s11.gold_of(q))})
+    assert not any("heldout" in str(p) for p in CARD_BANKS)
+    card = _card_items(CARD_BANKS, "card")
     for name, items in (("dev", dev), ("card", card)):
         (out / f"{name}.json").write_text(json.dumps(items, indent=1, sort_keys=True) + "\n")
         print(name, len(items), dict(collections.Counter(i["part"] for i in items)))
@@ -344,6 +359,7 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("sets")
     s.add_argument("--out", required=True)
+    s.add_argument("--heldout", action="store_true", help="write heldout.json from the sealed card-sonnet held-out banks; this opens them")
     sc = sub.add_parser("score")
     sc.add_argument("--out", required=True)
     sc.add_argument("--sets", required=True)

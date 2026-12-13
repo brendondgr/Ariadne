@@ -1149,3 +1149,21 @@ pre-registered experiment, with off-A and off-B both sat.
 before the held-out banks are opened.
 
 **Reversible.** The default is one line in the registry.
+
+## D-042 — Rule V9 stays on for the held-out run, as a trade the operator accepts (2026-12-13)
+
+**By the operator, 2026-12-13.**
+- The Step 11 held-out run carries validator rule V9 (`ARIADNE_AGENT_V9` left at its default, on).
+- The cost is accepted: about 5.6 fewer exact answers of 384 on the tuning banks with the ladder
+  (346.2 against 351.8, EXP-2026-12-008).
+- What it buys: 18.2 of 25 nothing-in-graph questions ending in the exact status against 10.8,
+  and 25.2 confidently wrong answers against 30.4.
+
+**Why:** the operator weighs fewer confident wrong answers and correct "nothing here" exits above
+five exact answers.
+
+**Open:** how V9 lowers exact answers is not found (EXP-2026-12-008 ISSUES). EXP-2026-12-008's H1
+stays recorded as failed; this decision does not change that record.
+
+**Reversible** for later work (one environment variable). Not reversible for the held-out run:
+the `card-sonnet` held-out banks are spent with V9 on.
