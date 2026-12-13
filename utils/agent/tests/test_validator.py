@@ -338,3 +338,10 @@ def test_stop_rule_model_does_not_apply_v9(run):
     steps = [BO_KNOWS, THEY_KNOW, KNOW_THEM, AROUND, fin(["set:3"], "p3.")]
     env, _, _ = run("Who do the friends of p2 know?", steps, stop_rule="model")
     assert env.status == "answered"
+
+
+def test_v9_can_be_switched_off_for_a_control(run, monkeypatch):
+    monkeypatch.setenv("ARIADNE_AGENT_V9", "off")
+    steps = [BO_KNOWS, THEY_KNOW, KNOW_THEM, AROUND, fin(["set:2", "set:3"], "Nobody directly; through p2, p3.")]
+    env, _, _ = run("Who do the friends of p2 know?", steps)
+    assert env.status == "answered"

@@ -15,6 +15,7 @@ relation or a reversed direction that returns the right kind. Those are measured
 from __future__ import annotations
 
 import json
+import os
 from collections.abc import Callable, Iterable
 from typing import Any
 
@@ -93,9 +94,10 @@ class Validator:
             if v is not None and (not v.ok or v.status == "insufficient"):
                 return v
         values = tuple(self._confirmed(args, facts))
-        v = self._v9(request, args, records, facts, handles, values)
-        if v is not None:
-            return v
+        if os.environ.get("ARIADNE_AGENT_V9", "on") != "off":  # a measurement control only; on by default
+            v = self._v9(request, args, records, facts, handles, values)
+            if v is not None:
+                return v
         if self.stop_rule == "validator+decision" and self._decide is not None:  # V7
             if self._decide(request, args, records) is False:
                 detail = "the cited sets do not answer the question as asked"

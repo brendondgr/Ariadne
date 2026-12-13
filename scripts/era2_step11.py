@@ -1053,7 +1053,8 @@ def cmd_run(args: argparse.Namespace) -> int:
             "model": args.model, "served_model": model.served_model, "lookups": args.lookups,
             "thinking": args.thinking, "request_extra": kw, "steps": args.steps, "seconds": args.seconds,
             "stop_rule": args.stop_rule, "workers": args.workers, "repeat": args.repeat, "set": args.set,
-            "n": len(rows), "wall_s": round(time.monotonic() - started, 1)}
+            "n": len(rows), "wall_s": round(time.monotonic() - started, 1),
+            "v9": os.environ.get("ARIADNE_AGENT_V9", "on")}
     (out / f"{name}.json").write_text(json.dumps({"meta": meta, "rows": rows}, indent=1, sort_keys=True) + "\n")
     print(f"wrote {out / (name + '.json')}: {len(rows)} in {meta['wall_s']} s",
           collections.Counter(r["status"] for r in rows).most_common())
