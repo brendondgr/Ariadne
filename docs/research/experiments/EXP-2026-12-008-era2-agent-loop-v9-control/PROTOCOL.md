@@ -44,4 +44,9 @@ Full test suite; both stores reloaded; the six runs through `era2_step11_h.py qu
 
 ## Deviations
 
-None yet.
+1. 2026-12-13, after the six runs were scored (off 352.3, on 345.7: H1 failed) and the lost
+   questions were read. The rule fired on one question-run with an answer; the other losses are
+   runs that never reached a finish, where V9 runs no code. In every pair the off run came
+   first. Four more runs were added with the order reversed (on, off, on, off; repeats 4 and 5,
+   same commit, no store reload or test run in between) to see whether the difference follows
+   the switch or the position. H1's verdict on the first six runs stands whatever these show.

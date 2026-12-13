@@ -4,72 +4,90 @@
 # a gap.
 id: EXP-2026-12-008
 slug: era2-agent-loop-v9-control
-title: <one line, the question this answers>
-status: planned            # planned | running | complete | failed | superseded
+title: "Era 2 Step 11: a same-day control for rule V9 on the tuning banks (V9 off against V9 on, Qwen 4.0 35B, ladder)"
+status: complete           # planned | running | complete | failed | superseded
 date_started: 2026-12-12
-date_completed: null       # null until status is complete/failed
-authors: []
+date_completed: 2026-12-13      # null until status is complete/failed
+authors: ["brendondgr", "Claude Fable 5.2"]
 
 purpose: >
-  One paragraph. What question does this answer, and which paper claim
-  does it support or refute?
+  EXP-2026-12-007 found 347.0 exact answers on the tuning banks with the ladder and rule V9 against 352.3 five days earlier without it. Is that difference the rule or the day? Two arms on one commit differing only in ARIADNE_AGENT_V9, runs interleaved. No paper claim.
 
 hypothesis: >
-  Stated before the run. If exploratory, write "exploratory — no prior hypothesis".
+  H1: with V9 on, exact answers (of 384, mean of three) are no more than 3 below the same-day runs with V9 off. Written in PROTOCOL.md before any run.
 
 # --- Reproducibility block (all fields mandatory) ---
 code:
-  commit: 8ec069e700d8fcff72ca02fc01f7d841a447e9b2          # 40-char sha, or "unknown" for a back-filled experiment
+  commit: 2b370e683d3ae8de0b9ad4c1242c6c5e5b338d42          # 40-char sha, or "unknown" for a back-filled experiment
   branch: main
-  entrypoint: "<exact command>"
-  dirty: true             # uncommitted changes at run time? if true, explain in ISSUES.md
+  entrypoint: "docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/queue.txt and queue_reversed.txt through era2_step11_h.py queue; then era2_step11_h.py score and agg per arm; build_metrics.py"
+  dirty: false            # uncommitted changes at run time? if true, explain in ISSUES.md
 config:
   path: null               # repo-relative path, or null if the run takes no config file
   hash: null               # sha256:... of that file
 data:
-  name: <dataset>
-  version: <version>
-  split: <split>
-  n_examples: 0
+  name: "Step 6 tuning banks (433; 384 with gold)"
+  version: "docs/evaluation/experiments/agent-loop-2026-12-06/phase_h/sets/card.json"
+  split: "open set only; sealed held-out banks unread"
+  n_examples: 433
   dvc_path: null           # this repository does not use DVC; leave null
-  hash: null               # md5:... or sha256:... of the dataset artifact
+  hash: "sha256:deb63e9f28e162c58e05ee47b9d9e8312317542d8d673fe326747b6c750c47a1"   # md5:... or sha256:... of the dataset artifact
 seeds: []                  # [] means seeds were not recorded — say so in ISSUES.md
-n_runs: 1                  # SYSTEM runs over the question set — grading passes are not runs
+n_runs: 10                 # SYSTEM runs over the question set — grading passes are not runs
 environment:
   python: "3.13"
   lockfile: env/requirements.lock
   container: null
 compute:
-  hardware: "<cpu/gpu, ram>"
-  wall_clock_hours: 0.0
+  hardware: "32-core x86_64 host, 121 GB RAM; one model on a remote relay, 32 requests at a time"
+  wall_clock_hours: 1.13
   estimated_cost_usd: 0.0
 
 # --- LLM / agentic block (delete entirely if no model was in the loop) ---
 llm:
-  model: "<provider>/<model>@<version-or-date>"
-  temperature: 0.0
-  top_p: 1.0
-  max_tokens: 2048
-  prompt_files: []
+  model: "local relay :9090 default-model = Qwen 4.0 35B @2026-12-12 (end-of-turn id 248046, checked in each run)"
+  temperature: null
+  top_p: null
+  max_tokens: 16384
+  prompt_files: ["utils/agent/prompt.py"]
   prompt_hash: null
   tool_schema_hash: null
   total_input_tokens: null
-  total_output_tokens: null
+  total_output_tokens: 4085382
   nondeterminism_note: >
-    Provider-side nondeterminism remains even at temperature 0; results
-    are reported as mean ± std over n_runs.
+    No temperature or seed is sent; the server samples at its defaults. Five runs per arm.
 
 # --- Results block ---
 metrics:
-  primary: <metric name>
-  values: {}               # {metric: {mean: 0.0, std: 0.0, n: 1}} — must be non-empty when status: complete
+  primary: right_drop_first_six
+  values:
+    card_ladder_v9_off_confidently_wrong: {mean: 30.4, std: 1.9596, n: 5}
+    card_ladder_v9_off_correct_of_answers_given: {mean: 0.9617, std: 0.0061, n: 5}
+    card_ladder_v9_off_exit_exact_status_share: {mean: 0.351, std: 0.0, n: 5}
+    card_ladder_v9_off_exit_insufficient_exact_status: {mean: 10.8, std: 0.0, n: 5}
+    card_ladder_v9_off_model_less: {mean: 1, std: 0.6325, n: 5}
+    card_ladder_v9_off_right: {mean: 351.8, std: 1.7205, n: 5}
+    card_ladder_v9_off_right_first_three: {mean: 352.3333, std: 0.0, n: 3}
+    card_ladder_v9_off_step_cap_exits: {mean: 19.6, std: 3.6111, n: 5}
+    card_ladder_v9_on_confidently_wrong: {mean: 25.2, std: 1.9391, n: 5}
+    card_ladder_v9_on_correct_of_answers_given: {mean: 0.9596, std: 0.0066, n: 5}
+    card_ladder_v9_on_exit_exact_status_share: {mean: 0.4735, std: 0.0, n: 5}
+    card_ladder_v9_on_exit_insufficient_exact_status: {mean: 18.2, std: 0.0, n: 5}
+    card_ladder_v9_on_model_less: {mean: 0.4, std: 0.4899, n: 5}
+    card_ladder_v9_on_right: {mean: 346.2, std: 2.4, n: 5}
+    card_ladder_v9_on_right_first_three: {mean: 345.6667, std: 0.0, n: 3}
+    card_ladder_v9_on_step_cap_exits: {mean: 24.8, std: 2.0396, n: 5}
+    harness_errors: {mean: 0, std: 0.0, n: 4330}
+    right_drop_all_ten: {mean: 5.6, std: 0.0, n: 5}
+    right_drop_first_six: {mean: 6.6666, std: 0.0, n: 3}
+    v9_on_fired_with_answer: {mean: 1, std: 0.0, n: 5}
   withdrawn: {}            # values later retracted by amendment: {metric: {mean, std, n, withdrawn_on, reason, replaced_by}}
-baselines_compared: []
-statistical_test: null
+baselines_compared: ["EXP-2026-12-005", "EXP-2026-12-007"]
+statistical_test: "none: means and per-run values over five runs an arm"
 
 # --- Linkage ---
 supports_claims: []        # every ID here must exist in ../../CLAIMS.md
 figures: []                # every name here must have a file in figures/ and vice versa
 supersedes: null           # set in BOTH manifests or in neither; the validator checks symmetry
 superseded_by: null
-related: []
+related: ["EXP-2026-12-005", "EXP-2026-12-007"]

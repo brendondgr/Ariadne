@@ -1,21 +1,35 @@
 # POINTERS — EXP-2026-12-008
 
-Large artifacts live outside `docs/research/`, which must stay cloneable in
-seconds. This file is the only link between this experiment and its raw run
-output. **Every entry needs a hash** — the validator rejects a pointer without
-one, because a path alone does not tell you whether the file still holds what
-it held when the number was computed.
+Large artifacts live outside `docs/research/`. **Every entry needs a hash.**
 
 | Artifact | Path (repo-relative) | Bytes | SHA-256 | What it is |
 |---|---|---|---|---|
-| | | | | |
-
-If this experiment reads no raw output outside `docs/research/`, delete the
-table and write one line: `No external artifacts: <why>` — the validator
-rejects an empty table on a completed experiment.
-
-Regenerate hashes with:
-
-```bash
-uv run python -m utils.research_record.hashing <path>
-```
+| build_metrics.py | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/build_metrics.py | 5001 | sha256:7fb8c12e253d4829e0b6927738eda3382c74b57b64712025bd2d3af89fdbe98b | builds this record's metrics |
+| off/h_agg.json | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/off/h_agg.json | 2346 | sha256:afec6906eb09f09b51b59418b08553365141ac895e8f25e12548bd67956554b5 | tuning-bank run, V9 off: summary of the directory |
+| off/h_summary.json | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/off/h_summary.json | 14886 | sha256:c4050204763a2b39d237a7c3047e29f505b0c4bf56921d65f5edfd15be6dbe9e | tuning-bank run, V9 off: summary of the directory |
+| off/qwen40-35b_ladder_think-on_steps16_r1.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/off/qwen40-35b_ladder_think-on_steps16_r1.h.json | 141989 | sha256:da5181d236d51570856eb0e5c631f69b68f0924a392c511ce2f7a05341308e83 | tuning-bank run, V9 off (scored) |
+| off/qwen40-35b_ladder_think-on_steps16_r1.json | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/off/qwen40-35b_ladder_think-on_steps16_r1.json | 1325373 | sha256:3ef3b802532eb52300f30f2c3fc68e0d60ef67e0c7c14fa65c55a33989052b5e | tuning-bank run, V9 off |
+| off/qwen40-35b_ladder_think-on_steps16_r2.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/off/qwen40-35b_ladder_think-on_steps16_r2.h.json | 141955 | sha256:1500e82ccd05752c0a0e39799f51b26dd0af6423b13f6254c70cb3be57e14ecd | tuning-bank run, V9 off (scored) |
+| off/qwen40-35b_ladder_think-on_steps16_r2.json | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/off/qwen40-35b_ladder_think-on_steps16_r2.json | 1310974 | sha256:28a02aad3ede8cafeb436e1c2a07255bce5d05d7e99ce7c66aa272361d1ff91d | tuning-bank run, V9 off |
+| off/qwen40-35b_ladder_think-on_steps16_r3.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/off/qwen40-35b_ladder_think-on_steps16_r3.h.json | 141922 | sha256:f5d548b823351e55f390c4a5112b7a6c5c2ad0becdea48dfa57fceb9b0a6269f | tuning-bank run, V9 off (scored) |
+| off/qwen40-35b_ladder_think-on_steps16_r3.json | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/off/qwen40-35b_ladder_think-on_steps16_r3.json | 1278991 | sha256:a8542ffe489d4956427209e147378b03e1df79b43404e7c737d286ac0e8ab62c | tuning-bank run, V9 off |
+| off/qwen40-35b_ladder_think-on_steps16_r4.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/off/qwen40-35b_ladder_think-on_steps16_r4.h.json | 142027 | sha256:8845e32f4394fe8e16dda456382075a2842fa754d7a4c9c5918bd7139659a01d | tuning-bank run, V9 off (scored) |
+| off/qwen40-35b_ladder_think-on_steps16_r4.json | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/off/qwen40-35b_ladder_think-on_steps16_r4.json | 1292192 | sha256:e3cae4e6115d0eebd5ccc57d171e4a41da511c653b84dbc93a8452a499815a32 | tuning-bank run, V9 off |
+| off/qwen40-35b_ladder_think-on_steps16_r5.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/off/qwen40-35b_ladder_think-on_steps16_r5.h.json | 141974 | sha256:5f1825d58119ae4a2dc7be9eb1e22e1adb978e75e38298dbc15315b978b00ab7 | tuning-bank run, V9 off (scored) |
+| off/qwen40-35b_ladder_think-on_steps16_r5.json | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/off/qwen40-35b_ladder_think-on_steps16_r5.json | 1312061 | sha256:d21abcc6c4085db46721cbb476e3165160a7d62ff630b9c9439db0378e22a8d0 | tuning-bank run, V9 off |
+| on/h_agg.json | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/on/h_agg.json | 2342 | sha256:cdc2b0375437415d993c36a2b9a7efca5513549815ab18e301fb8240dbea249d | tuning-bank run, V9 on: summary of the directory |
+| on/h_summary.json | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/on/h_summary.json | 14844 | sha256:b756e106cabec1fbed45ed682a0b83d67464dc1d8acdc3c2cc0ef7df30b6ce6d | tuning-bank run, V9 on: summary of the directory |
+| on/qwen40-35b_ladder_think-on_steps16_r1.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/on/qwen40-35b_ladder_think-on_steps16_r1.h.json | 142039 | sha256:1a103da486bc9ded6c4b8440711d258165dad56d9e1f6132cec77d7a31aa8698 | tuning-bank run, V9 on (scored) |
+| on/qwen40-35b_ladder_think-on_steps16_r1.json | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/on/qwen40-35b_ladder_think-on_steps16_r1.json | 1302172 | sha256:e769db5c75757bead5a459b2d8e5f2d5e387a7ecfa4904f81c6766e21ad3ac10 | tuning-bank run, V9 on |
+| on/qwen40-35b_ladder_think-on_steps16_r2.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/on/qwen40-35b_ladder_think-on_steps16_r2.h.json | 141983 | sha256:a21d831a70c266527a3636836792b3c03cc554c77c4580518002537ba48b2885 | tuning-bank run, V9 on (scored) |
+| on/qwen40-35b_ladder_think-on_steps16_r2.json | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/on/qwen40-35b_ladder_think-on_steps16_r2.json | 1316207 | sha256:14addeebed6d44e851b2801a585ac3999f06b09b8a18f1ea8d673b270fe614f0 | tuning-bank run, V9 on |
+| on/qwen40-35b_ladder_think-on_steps16_r3.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/on/qwen40-35b_ladder_think-on_steps16_r3.h.json | 142059 | sha256:17202bc7640eb50730f3d8164b821450901868bf90d00d0486a8865d8b880f1e | tuning-bank run, V9 on (scored) |
+| on/qwen40-35b_ladder_think-on_steps16_r3.json | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/on/qwen40-35b_ladder_think-on_steps16_r3.json | 1296449 | sha256:68cc65660e42368012ed116455dd1000e47934d2179d66003ca13a6c22447b35 | tuning-bank run, V9 on |
+| on/qwen40-35b_ladder_think-on_steps16_r4.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/on/qwen40-35b_ladder_think-on_steps16_r4.h.json | 142015 | sha256:0085d243b9a3399bbc46317d222189cac81117de195f6e7e74bfadc572a9418c | tuning-bank run, V9 on (scored) |
+| on/qwen40-35b_ladder_think-on_steps16_r4.json | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/on/qwen40-35b_ladder_think-on_steps16_r4.json | 1282456 | sha256:7ca8f5274e75bd432164669de24e3e66db272d536e70aace17d8ca2b292b1888 | tuning-bank run, V9 on |
+| on/qwen40-35b_ladder_think-on_steps16_r5.h.json | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/on/qwen40-35b_ladder_think-on_steps16_r5.h.json | 142057 | sha256:20fc5e3ec41f3973dfef783ffb0e560c3a1511cd6538d112410c1d2c2d1995de | tuning-bank run, V9 on (scored) |
+| on/qwen40-35b_ladder_think-on_steps16_r5.json | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/on/qwen40-35b_ladder_think-on_steps16_r5.json | 1323238 | sha256:ec3381b4ff0cfe87bad77d3a44b7725c9977635d32353e3e69e85fb7788d18f2 | tuning-bank run, V9 on |
+| queue.status | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/queue.status | 1723 | sha256:5e0516d065b69d316c31cc706b34684eb08183b8e5a81280507b376b76c7b043 | a run list or its log |
+| queue.txt | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/queue.txt | 3282 | sha256:6e71f3dcca74978ea192a7a1956fca30894343ad5755de3bb2ba5039eeba0806 | a run list or its log |
+| queue_reversed.status | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/queue_reversed.status | 1201 | sha256:0ee6eeae6e8f9f6c0aaa606c9bcc85d122add58e3bc8e184e94369422912ae60 | a run list or its log |
+| queue_reversed.txt | docs/evaluation/experiments/agent-loop-2026-12-12-v9-control/queue_reversed.txt | 2188 | sha256:96b5bed6fde3a93747a48d597708e45e7630ef3b0b8fdb45743877089f5cbfa9 | a run list or its log |
