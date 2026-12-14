@@ -1,0 +1,698 @@
+{
+ "meta": {
+  "arm": "loop",
+  "commit": "dc0a8f33",
+  "fast_posture": null,
+  "lookups": "ladder",
+  "model": "qwen40-35b",
+  "n": 3,
+  "name": "qwen40-35b_ladder_think-on_steps16_r19",
+  "repeat": 19,
+  "request_extra": {
+   "reasoning": "high"
+  },
+  "result_form": "views",
+  "seconds": 600.0,
+  "served_model": "qwen40-35b/248046",
+  "set": "docs/evaluation/experiments/agent-loop-2026-12-06/phase_h/sets/card.json",
+  "steps": 16,
+  "stop_rule": "validator",
+  "thinking": "on",
+  "v9": "on",
+  "wall_s": 22.7,
+  "workers": 32
+ },
+ "rows": [
+  {
+   "answer_text": "G1031 (Saint Bear) uses 13 atomic-level behaviors \u2014 the sub-techniques in set:3 \u2014 alongside 5 parent techniques (set:2).\n\nSubTechnique (13):\n- T1027.002 Software Packing\n- T1027.013 Encrypted/Encoded File\n- T1059.001 PowerShell\n- T1059.003 Windows Command Shell\n- T1059.007 JavaScript\n- T1204.001 Malicious Link\n- T1204.002 Malicious File\n- T1553.002 Code Signing\n- T1566.001 Spearphishing Attachment\n- T1583.006 Web Services\n- T1589.002 Email Addresses\n- T1608.001 Upload Malware\n- T1684.001 Impersonation\n\nTechnique (5):\n- T1059 Command and Scripting Interpreter\n- T1112 Modify Registry\n- T1203 Exploitation for Client Execution\n- T1497 Virtualization/Sandbox Evasion\n- T1685 Disable or Modify Tools",
+   "case_id": "CG-aa0f236aa1ef",
+   "completion_tokens": 676,
+   "d_tier": "relation_choice:paraphrased_schema",
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "exit_kind": null,
+   "fast_s": null,
+   "graphs": [
+    "attack"
+   ],
+   "id": "CG-aa0f236aa1ef",
+   "ids": [
+    "T1027.002",
+    "T1027.013",
+    "T1059",
+    "T1059.001",
+    "T1059.003",
+    "T1059.007",
+    "T1112",
+    "T1203",
+    "T1204.001",
+    "T1204.002",
+    "T1497",
+    "T1553.002",
+    "T1566.001",
+    "T1583.006",
+    "T1589.002",
+    "T1608.001",
+    "T1684.001",
+    "T1685"
+   ],
+   "model_calls": 5,
+   "model_s": 5.8,
+   "part": "relation_choice:paraphrased_schema",
+   "path": "loop",
+   "prompt_tokens": [
+    8693,
+    8913,
+    9433,
+    9674,
+    10688
+   ],
+   "reason": null,
+   "refusals": [
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "sets": [
+    [
+     "T1027.002",
+     "T1027.013",
+     "T1059.001",
+     "T1059.003",
+     "T1059.007",
+     "T1204.001",
+     "T1204.002",
+     "T1553.002",
+     "T1566.001",
+     "T1583.006",
+     "T1589.002",
+     "T1608.001",
+     "T1684.001"
+    ],
+    [
+     "T1059",
+     "T1112",
+     "T1203",
+     "T1497",
+     "T1685"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "G1031"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "text": "atomic"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "G1031 (Saint Bear) uses 13 atomic-level behaviors, i.e. sub-techniques (set:3), in addition to 5 parent techniques (set:2).",
+      "handles": [
+       "set:3",
+       "set:2"
+      ],
+      "values": [
+       {
+        "id": "G1031",
+        "property": "name",
+        "value": "Saint Bear"
+       }
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "target": "G1031"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "answer": "G1031 (Saint Bear) uses 13 atomic-level behaviors \u2014 the sub-techniques in set:3 \u2014 alongside 5 parent techniques (set:2).",
+      "handles": [
+       "set:3",
+       "set:2"
+      ],
+      "values": [
+       {
+        "id": "G1031",
+        "property": "name",
+        "value": "Saint Bear"
+       }
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [
+    "G1031",
+    "T1027.002",
+    "T1027.013",
+    "T1059",
+    "T1059.001",
+    "T1059.003",
+    "T1059.007",
+    "T1112",
+    "T1203",
+    "T1204.001",
+    "T1204.002",
+    "T1497",
+    "T1553.002",
+    "T1566.001",
+    "T1583.006",
+    "T1589.002",
+    "T1608.001",
+    "T1684.001",
+    "T1685"
+   ],
+   "values": [
+    "Saint Bear"
+   ],
+   "verdicts": [
+    {
+     "detail": "the stated value 'name' of 'G1031' is 'Saint Bear', but this run read nothing read",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 6.17,
+   "wrap_up": false
+  },
+  {
+   "answer_text": "CAPEC-74 \"Manipulating State\" (the meta-level pattern whose description is \"The adversary modifies state information maintained by the target software or causes a state transition in hardware\") has exactly two more specific child variants: CAPEC-140 \"Bypassing of Intermediate Forms in Multiple-Form Sets\" and CAPEC-663 \"Exploitation of Transient Instruction Execution\".\n\nAttackPattern (2):\n- capec:attack-pattern:140 Bypassing of Intermediate Forms in Multiple-Form Sets\n- capec:attack-pattern:663 Exploitation of Transient Instruction Execution",
+   "case_id": "CG-2142fff049b3",
+   "completion_tokens": 2406,
+   "d_tier": "grounding:description",
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "exit_kind": null,
+   "fast_s": null,
+   "graphs": [
+    "capec"
+   ],
+   "id": "CG-2142fff049b3",
+   "ids": [
+    "CAPEC 140",
+    "CAPEC 663"
+   ],
+   "model_calls": 13,
+   "model_s": 17.51,
+   "part": "grounding:description",
+   "path": "loop",
+   "prompt_tokens": [
+    6891,
+    7375,
+    7854,
+    8520,
+    9725,
+    10192,
+    10754,
+    11419,
+    12123,
+    13115,
+    13693,
+    13861,
+    13923
+   ],
+   "reason": null,
+   "refusals": [],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "sets": [
+    [
+     "CAPEC 140",
+     "CAPEC 663"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "modification of state information maintained by target software or hardware"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "text": "state transitions"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 15,
+      "text": "state information maintained by target"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 15,
+      "text": "state"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 15,
+      "text": "modification of state information"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "text": "state transitions"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "k": 15,
+      "text": "category summary state information maintained by target software or hardware"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "target": "Category"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "label": "Category",
+      "text": "state"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "CAPEC-172"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "label": "Category",
+      "text": "state transitions"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "k": 10,
+      "text": "more specific variants"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "label": "Category",
+      "text": "Manipulate Timing and State"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "k": 10,
+      "text": "hardware state transitions category"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "label": "Category",
+      "text": "state information"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "k": 10,
+      "text": "state transitions category summary"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "label": "AttackPattern",
+      "text": "state transitions"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "AttackPattern",
+      "text": "state"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "CAPEC-74"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "capec:attack-pattern:74"
+      ],
+      "relation": "ChildOf"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "set": "set:2"
+     },
+     "name": "count"
+    },
+    {
+     "arguments": {
+      "answer": "CAPEC-74 \"Manipulating State\" (the meta-level pattern whose description is \"The adversary modifies state information maintained by the target software or causes a state transition in hardware\") has exactly two more specific child variants: CAPEC-140 \"Bypassing of Intermediate Forms in Multiple-Form Sets\" and CAPEC-663 \"Exploitation of Transient Instruction Execution\".",
+      "handles": [
+       "set:2"
+      ],
+      "values": [
+       {
+        "id": "capec:attack-pattern:74",
+        "property": "name",
+        "value": "Manipulating State"
+       },
+       {
+        "id": "capec:attack-pattern:74",
+        "property": "Abstraction",
+        "value": "Meta"
+       }
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [
+    "CAPEC 140",
+    "CAPEC 172",
+    "CAPEC 663"
+   ],
+   "values": [
+    "Manipulating State",
+    "Meta"
+   ],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 17.99,
+   "wrap_up": false
+  },
+  {
+   "answer_text": null,
+   "case_id": "CG-4fe4c23f1734",
+   "completion_tokens": 3192,
+   "d_tier": "grounding:reworded_name",
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "exit_kind": null,
+   "fast_s": null,
+   "graphs": [
+    "capec"
+   ],
+   "id": "CG-4fe4c23f1734",
+   "ids": [],
+   "model_calls": 14,
+   "model_s": 22.48,
+   "part": "grounding:reworded_name",
+   "path": "loop",
+   "prompt_tokens": [
+    6885,
+    7328,
+    7791,
+    8209,
+    8613,
+    8936,
+    9381,
+    9813,
+    10217,
+    12691,
+    13127,
+    13560,
+    13901,
+    8568
+   ],
+   "reason": "The starting node: \"application features that lack any access-list restriction\" \u2014 no Resource, Prerequisite or other entity in the graph matches that description (resolve_entity returned empty for \"Access List\", \"Access\", \"Access Control\", \"Access List Restriction\"), so the CanFollow / CanPrecede set of attack patterns after it cannot be reached.: needs A node for that condition (e.g. a Resource or Prerequisite whose description mentions an access list restriction) linked by REQUIRES_RESOURCE or HAS_PREREQUISITE, plus its CanFollow/CanPrecede edges to AttackPattern.",
+   "refusals": [
+    "not_in_card",
+    "not_in_card",
+    "empty",
+    "not_in_card",
+    "not_in_card",
+    "not_in_card",
+    "not_in_card",
+    "empty",
+    "empty",
+    "not_in_card",
+    "not_in_card",
+    "empty",
+    "empty",
+    "empty",
+    "empty",
+    "empty",
+    "repeated_call",
+    "repeated_call",
+    "repeated_call"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "sets": [],
+   "status": "not_expressible",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "access list restriction"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "text": "application features"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "access list"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "feature"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "label": "Resource",
+      "text": "access list"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "restriction"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "reach"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "unrestricted"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "list"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "application"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "access"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "target": "Resource"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "label": "Resource",
+      "text": "Access"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Resource",
+      "text": "Functionality"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "ACL"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "privilege"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "target": "AttackPattern"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "label": "Prerequisite",
+      "text": "Access List"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Resource",
+      "text": "Access List"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Prerequisite",
+      "text": "Access"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Resource",
+      "text": "Access Control"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Resource",
+      "text": "Access List Restriction"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Resource",
+      "text": "Access List Restriction"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Resource",
+      "text": "Access List Restriction"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Resource",
+      "text": "Access List Restriction"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "needs": "A node for that condition (e.g. a Resource or Prerequisite whose description mentions an access list restriction) linked by REQUIRES_RESOURCE or HAS_PREREQUISITE, plus its CanFollow/CanPrecede edges to AttackPattern.",
+      "part": "The starting node: \"application features that lack any access-list restriction\" \u2014 no Resource, Prerequisite or other entity in the graph matches that description (resolve_entity returned empty for \"Access List\", \"Access\", \"Access Control\", \"Access List Restriction\"), so the CanFollow / CanPrecede set of attack patterns after it cannot be reached."
+     },
+     "name": "not_expressible"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [],
+   "wall_s": 22.66,
+   "wrap_up": true
+  }
+ ]
+}

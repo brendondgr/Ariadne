@@ -1,0 +1,715 @@
+{
+ "meta": {
+  "arm": "loop",
+  "commit": "dc0a8f33",
+  "fast_posture": null,
+  "lookups": "ladder",
+  "model": "qwen40-35b",
+  "n": 3,
+  "name": "qwen40-35b_ladder_think-on_steps16_r6",
+  "repeat": 6,
+  "request_extra": {
+   "reasoning": "high"
+  },
+  "result_form": "views",
+  "seconds": 600.0,
+  "served_model": "qwen40-35b/248046",
+  "set": "docs/evaluation/experiments/agent-loop-2026-12-06/phase_h/sets/card.json",
+  "steps": 16,
+  "stop_rule": "validator",
+  "thinking": "on",
+  "v9": "off",
+  "wall_s": 34.1,
+  "workers": 32
+ },
+ "rows": [
+  {
+   "answer_text": "G1031 (Saint Bear) uses 5 atomic-level techniques: T1059 Command and Scripting Interpreter, T1112 Modify Registry, T1203 Exploitation for Client Execution, T1497 Virtualization/Sandbox Evasion, and T1685 Disable or Modify Tools.\n\nTechnique (5):\n- T1059 Command and Scripting Interpreter\n- T1112 Modify Registry\n- T1203 Exploitation for Client Execution\n- T1497 Virtualization/Sandbox Evasion\n- T1685 Disable or Modify Tools",
+   "case_id": "CG-aa0f236aa1ef",
+   "completion_tokens": 524,
+   "d_tier": "relation_choice:paraphrased_schema",
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "exit_kind": null,
+   "fast_s": null,
+   "graphs": [
+    "attack"
+   ],
+   "id": "CG-aa0f236aa1ef",
+   "ids": [
+    "T1059",
+    "T1112",
+    "T1203",
+    "T1497",
+    "T1685"
+   ],
+   "model_calls": 5,
+   "model_s": 4.83,
+   "part": "relation_choice:paraphrased_schema",
+   "path": "loop",
+   "prompt_tokens": [
+    8693,
+    8854,
+    9074,
+    9339,
+    10353
+   ],
+   "reason": null,
+   "refusals": [
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "sets": [
+    [
+     "T1059",
+     "T1112",
+     "T1203",
+     "T1497",
+     "T1685"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Group",
+      "text": "G1031"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "G1031 (Saint Bear) uses 5 atomic-level techniques: T1059 Command and Scripting Interpreter, T1112 Modify Registry, T1203 Exploitation for Client Execution, T1497 Virtualization/Sandbox Evasion, and T1685 Disable or Modify Tools.",
+      "handles": [
+       "set:2"
+      ],
+      "values": [
+       {
+        "id": "G1031",
+        "property": "name",
+        "value": "Saint Bear"
+       }
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "target": "G1031"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "answer": "G1031 (Saint Bear) uses 5 atomic-level techniques: T1059 Command and Scripting Interpreter, T1112 Modify Registry, T1203 Exploitation for Client Execution, T1497 Virtualization/Sandbox Evasion, and T1685 Disable or Modify Tools.",
+      "handles": [
+       "set:2"
+      ],
+      "values": [
+       {
+        "id": "G1031",
+        "property": "name",
+        "value": "Saint Bear"
+       }
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [
+    "G1031",
+    "T1059",
+    "T1112",
+    "T1203",
+    "T1497",
+    "T1685"
+   ],
+   "values": [
+    "Saint Bear"
+   ],
+   "verdicts": [
+    {
+     "detail": "the stated value 'name' of 'G1031' is 'Saint Bear', but this run read nothing read",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 5.16,
+   "wrap_up": false
+  },
+  {
+   "answer_text": null,
+   "case_id": "CG-2142fff049b3",
+   "completion_tokens": 5503,
+   "d_tier": "grounding:description",
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "exit_kind": null,
+   "fast_s": null,
+   "graphs": [
+    "capec"
+   ],
+   "id": "CG-2142fff049b3",
+   "ids": [],
+   "model_calls": 16,
+   "model_s": 33.5,
+   "part": "grounding:description",
+   "path": "loop",
+   "prompt_tokens": [
+    6891,
+    7352,
+    8013,
+    8482,
+    8811,
+    9168,
+    9555,
+    9879,
+    11176,
+    11460,
+    11712,
+    12201,
+    12690,
+    13224,
+    13549,
+    14247
+   ],
+   "reason": "step budget of 16 model calls spent without an accepted exit",
+   "refusals": [
+    "empty",
+    "empty",
+    "repeated_call",
+    "empty"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "sets": [],
+   "status": "insufficient",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Category",
+      "text": "Modify Application State"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "text": "modification of state information maintained by target software or hardware"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "text": "state transition"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "text": "category"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "label": "Category",
+      "text": "state"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "state information maintained by target software or hardware"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "target": "CAPEC-172"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "label": "View",
+      "text": "Enterprise"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Category",
+      "text": "state transition"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "capec:category:172",
+      "relation": "MEMBER_OF"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "state"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "label": "Category",
+      "text": "Manipulating State"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "AttackPattern",
+      "text": "Manipulating State"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "Category summary"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "label": "View",
+      "text": "Attack Patterns"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Category",
+      "text": "State"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Category",
+      "text": "Timing"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "capec:view:3000",
+      "relation": "IN_VIEW",
+      "to_label": "Category"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "capec:view:1000",
+      "relation": "IN_VIEW",
+      "to_label": "Category"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "k": 10,
+      "text": "transition"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "op": "contains_text",
+      "property": "summary",
+      "set": "set:5",
+      "value": "state information"
+     },
+     "name": "filter"
+    },
+    {
+     "arguments": {
+      "target": "capec:category:172"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "label": "View",
+      "text": "View"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "capec:view:1000"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "capec:view:3000",
+      "relation": "IN_VIEW",
+      "to_label": "Category"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "k": 10,
+      "text": "hardware state"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "label": "View",
+      "text": "Mechanisms of Attack"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "k": 10,
+      "text": "ChildOf parent variant"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "label": "AttackPattern",
+      "text": "state"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "capec:view:1000",
+      "relation": "IN_VIEW",
+      "to_label": "AttackPattern"
+     },
+     "name": "expand"
+    }
+   ],
+   "touched_ids": [
+    "CAPEC 1000",
+    "CAPEC 118",
+    "CAPEC 152",
+    "CAPEC 156",
+    "CAPEC 172",
+    "CAPEC 210",
+    "CAPEC 223",
+    "CAPEC 225",
+    "CAPEC 25",
+    "CAPEC 255",
+    "CAPEC 26",
+    "CAPEC 262",
+    "CAPEC 403",
+    "CAPEC 437",
+    "CAPEC 512",
+    "CAPEC 513",
+    "CAPEC 514",
+    "CAPEC 515",
+    "CAPEC 74"
+   ],
+   "values": [],
+   "verdicts": [],
+   "wall_s": 34.09,
+   "wrap_up": false
+  },
+  {
+   "answer_text": null,
+   "case_id": "CG-4fe4c23f1734",
+   "completion_tokens": 3292,
+   "d_tier": "grounding:reworded_name",
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "exit_kind": null,
+   "fast_s": null,
+   "graphs": [
+    "capec"
+   ],
+   "id": "CG-4fe4c23f1734",
+   "ids": [],
+   "model_calls": 16,
+   "model_s": 23.05,
+   "part": "grounding:reworded_name",
+   "path": "loop",
+   "prompt_tokens": [
+    6885,
+    7331,
+    7538,
+    7940,
+    8263,
+    9082,
+    9567,
+    10577,
+    11016,
+    11558,
+    11988,
+    12418,
+    12854,
+    13348,
+    13471,
+    13632
+   ],
+   "reason": "step budget of 16 model calls spent without an accepted exit",
+   "refusals": [
+    "not_in_card",
+    "not_in_card",
+    "not_in_card",
+    "not_in_card",
+    "empty",
+    "empty",
+    "empty",
+    "empty",
+    "empty",
+    "empty",
+    "empty",
+    "empty",
+    "empty",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "sets": [],
+   "status": "insufficient",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "access list restriction"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "text": "reaching application features without access"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "application features"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "restriction"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "access"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "list"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "feature"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "text": "application features"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "no access control"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "reached"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "prerequisite"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "text": "application features that lack any access-list restriction"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "text": "access list"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Prerequisite",
+      "text": "access list restriction"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Resource",
+      "text": "access list"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "text": "features"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "text": "restriction"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Prerequisite",
+      "text": "application"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Resource",
+      "text": "application"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Prerequisite",
+      "text": "access"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Resource",
+      "text": "access"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Resource",
+      "text": "privilege"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Prerequisite",
+      "text": "privilege"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "Resource"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "Prerequisite"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "set:1"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "text": "CAPEC-122"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "HAS_PREREQUISITE"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "REQUIRES_RESOURCE"
+     },
+     "name": "expand"
+    }
+   ],
+   "touched_ids": [
+    "CAPEC 122",
+    "CAPEC ATTACK PATTERN 122 PREREQUISITE 1",
+    "CAPEC ATTACK PATTERN 122 PREREQUISITE 2",
+    "CAPEC ATTACK PATTERN 122 RESOURCE 1"
+   ],
+   "values": [],
+   "verdicts": [],
+   "wall_s": 23.23,
+   "wrap_up": false
+  }
+ ]
+}

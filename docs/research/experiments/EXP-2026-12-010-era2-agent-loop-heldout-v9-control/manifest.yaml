@@ -4,72 +4,97 @@
 # a gap.
 id: EXP-2026-12-010
 slug: era2-agent-loop-heldout-v9-control
-title: <one line, the question this answers>
-status: planned            # planned | running | complete | failed | superseded
+title: "Era 2 Step 11: rule V9 off against on over the opened held-out set, and a probe of three tuning questions"
+status: complete           # planned | running | complete | failed | superseded
 date_started: 2026-12-14
-date_completed: null       # null until status is complete/failed
-authors: []
+date_completed: 2026-12-14      # null until status is complete/failed
+authors: ["brendondgr", "Claude Fable 5.2"]
 
 purpose: >
-  One paragraph. What question does this answer, and which paper claim
-  does it support or refute?
+  Does rule V9's trade on the tuning banks (fewer exact answers, more nothing-in-graph exits in the exact status, fewer confidently wrong) appear on the card-sonnet held-out set, and where do V9-on and V9-off runs part on the three tuning questions that lost most? Exploratory: the held-out set was opened by EXP-2026-12-009. No paper claim.
 
 hypothesis: >
-  Stated before the run. If exploratory, write "exploratory — no prior hypothesis".
+  Predictions without bounds, written in PROTOCOL.md before any run: P1 exact off minus on between 0 and 9; P2 nothing-in-graph exits in the exact status at least 4 higher with V9 on; P3 confidently wrong lower with V9 on; P4 each probe question right more often with V9 off.
 
 # --- Reproducibility block (all fields mandatory) ---
 code:
-  commit: 5ff239237e2089056aa3bf579d8034fe58cf7875          # 40-char sha, or "unknown" for a back-filled experiment
+  commit: dc0a8f33d7f39157e0a414b687ebc872c0e1b2bb          # 40-char sha, or "unknown" for a back-filled experiment
   branch: main
-  entrypoint: "<exact command>"
-  dirty: true             # uncommitted changes at run time? if true, explain in ISSUES.md
+  entrypoint: "era2_step11_h.py queue --file docs/evaluation/experiments/agent-loop-2026-12-14-heldout-v9/queue.txt; era2_step11_h.py score and agg per directory; build_metrics.py"
+  dirty: false            # uncommitted changes at run time? if true, explain in ISSUES.md
 config:
   path: null               # repo-relative path, or null if the run takes no config file
   hash: null               # sha256:... of that file
 data:
-  name: <dataset>
-  version: <version>
-  split: <split>
-  n_examples: 0
+  name: "Card-sonnet held-out set (404), opened 2026-12-13; three tuning-bank questions for the probe"
+  version: "docs/evaluation/experiments/agent-loop-2026-12-13-heldout/sets/heldout.json"
+  split: "held-out, already read once (EXP-2026-12-009); probe on the open tuning banks"
+  n_examples: 404
   dvc_path: null           # this repository does not use DVC; leave null
-  hash: null               # md5:... or sha256:... of the dataset artifact
+  hash: "sha256:f3509598843dfc015a144ab784148b6c526adc625ff1c6159e7966efb0e51406"   # md5:... or sha256:... of the dataset artifact
 seeds: []                  # [] means seeds were not recorded — say so in ISSUES.md
-n_runs: 1                  # SYSTEM runs over the question set — grading passes are not runs
+n_runs: 52                 # SYSTEM runs over the question set — grading passes are not runs
 environment:
   python: "3.13"
   lockfile: env/requirements.lock
   container: null
 compute:
-  hardware: "<cpu/gpu, ram>"
-  wall_clock_hours: 0.0
+  hardware: "32-core x86_64 host, 121 GB RAM; one model on a remote relay, 32 requests at a time"
+  wall_clock_hours: 1.63
   estimated_cost_usd: 0.0
 
 # --- LLM / agentic block (delete entirely if no model was in the loop) ---
 llm:
-  model: "<provider>/<model>@<version-or-date>"
-  temperature: 0.0
-  top_p: 1.0
-  max_tokens: 2048
-  prompt_files: []
+  model: "local relay :9090 default-model = Qwen 4.0 35B @2026-12-14 (end-of-turn id 248046, checked in each run)"
+  temperature: null
+  top_p: null
+  max_tokens: 16384
+  prompt_files: ["utils/agent/prompt.py"]
   prompt_hash: null
   tool_schema_hash: null
   total_input_tokens: null
-  total_output_tokens: null
+  total_output_tokens: 4823046
   nondeterminism_note: >
-    Provider-side nondeterminism remains even at temperature 0; results
-    are reported as mean ± std over n_runs.
+    No temperature or seed is sent; the server samples at its defaults. Five runs an arm in Part A, twenty in Part B, two in Part C.
 
 # --- Results block ---
 metrics:
-  primary: <metric name>
-  values: {}               # {metric: {mean: 0.0, std: 0.0, n: 1}} — must be non-empty when status: complete
+  primary: heldout_right_off_minus_on
+  values:
+    harness_errors: {mean: 0, std: 0.0, n: 4968}
+    heldout_confidently_wrong_off_minus_on: {mean: 7.4, std: 0.0, n: 5}
+    heldout_ladder_v9_off_confidently_wrong: {mean: 34.2, std: 2.9933, n: 5}
+    heldout_ladder_v9_off_correct_of_answers_given: {mean: 0.9493, std: 0.0044, n: 5}
+    heldout_ladder_v9_off_exit_exact_status_share: {mean: 0.3111, std: 0.0, n: 5}
+    heldout_ladder_v9_off_exit_insufficient_exact_status: {mean: 9.6, std: 0.0, n: 5}
+    heldout_ladder_v9_off_model_less: {mean: 1.2, std: 1.1662, n: 5}
+    heldout_ladder_v9_off_right: {mean: 321.8, std: 2.9257, n: 5}
+    heldout_ladder_v9_off_step_cap_exits: {mean: 21, std: 2.0, n: 5}
+    heldout_ladder_v9_on_confidently_wrong: {mean: 26.8, std: 4.7074, n: 5}
+    heldout_ladder_v9_on_correct_of_answers_given: {mean: 0.9438, std: 0.0048, n: 5}
+    heldout_ladder_v9_on_exit_exact_status_share: {mean: 0.4622, std: 0.0, n: 5}
+    heldout_ladder_v9_on_exit_insufficient_exact_status: {mean: 17.4, std: 0.0, n: 5}
+    heldout_ladder_v9_on_model_less: {mean: 1.2, std: 0.7483, n: 5}
+    heldout_ladder_v9_on_right: {mean: 319, std: 2.7568, n: 5}
+    heldout_ladder_v9_on_step_cap_exits: {mean: 21.8, std: 3.3106, n: 5}
+    heldout_loop_today_decision_right_five: {mean: 286.0, std: 0.0, n: 5}
+    heldout_loop_today_decision_right_r4_r5: {mean: 279.5, std: 0.0, n: 2}
+    heldout_right_off_minus_on: {mean: 2.8, std: 0.0, n: 5}
+    probe_CG-2142fff049b3_v9_off_right: {mean: 18, std: 0.0, n: 20}
+    probe_CG-2142fff049b3_v9_on_right: {mean: 17, std: 0.0, n: 20}
+    probe_CG-4fe4c23f1734_v9_off_right: {mean: 9, std: 0.0, n: 20}
+    probe_CG-4fe4c23f1734_v9_on_right: {mean: 6, std: 0.0, n: 20}
+    probe_CG-aa0f236aa1ef_v9_off_right: {mean: 17, std: 0.0, n: 20}
+    probe_CG-aa0f236aa1ef_v9_on_right: {mean: 19, std: 0.0, n: 20}
+    probe_right_v9_off: {mean: 44, std: 0.0, n: 60}
+    probe_right_v9_on: {mean: 42, std: 0.0, n: 60}
   withdrawn: {}            # values later retracted by amendment: {metric: {mean, std, n, withdrawn_on, reason, replaced_by}}
-baselines_compared: []
-statistical_test: null
+baselines_compared: ["EXP-2026-12-008", "EXP-2026-12-009"]
+statistical_test: "none: means and per-run values"
 
 # --- Linkage ---
 supports_claims: []        # every ID here must exist in ../../CLAIMS.md
 figures: []                # every name here must have a file in figures/ and vice versa
 supersedes: null           # set in BOTH manifests or in neither; the validator checks symmetry
 superseded_by: null
-related: []
+related: ["EXP-2026-12-007", "EXP-2026-12-008", "EXP-2026-12-009"]

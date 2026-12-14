@@ -67,4 +67,5 @@ further take. Harness errors on more than 2% of rows: stop.
 
 ## Deviations
 
-None yet.
+- Part B's "first step at which the two arms' tool calls differ" is reported as the first tool call's
+  distribution per arm (ISSUES.md): independent runs have no pairing.

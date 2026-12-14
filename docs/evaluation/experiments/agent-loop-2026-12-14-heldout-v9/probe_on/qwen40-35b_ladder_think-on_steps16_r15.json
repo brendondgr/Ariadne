@@ -1,0 +1,612 @@
+{
+ "meta": {
+  "arm": "loop",
+  "commit": "dc0a8f33",
+  "fast_posture": null,
+  "lookups": "ladder",
+  "model": "qwen40-35b",
+  "n": 3,
+  "name": "qwen40-35b_ladder_think-on_steps16_r15",
+  "repeat": 15,
+  "request_extra": {
+   "reasoning": "high"
+  },
+  "result_form": "views",
+  "seconds": 600.0,
+  "served_model": "qwen40-35b/248046",
+  "set": "docs/evaluation/experiments/agent-loop-2026-12-06/phase_h/sets/card.json",
+  "steps": 16,
+  "stop_rule": "validator",
+  "thinking": "on",
+  "v9": "on",
+  "wall_s": 25.3,
+  "workers": 32
+ },
+ "rows": [
+  {
+   "answer_text": "G1031 (Saint Bear) uses 5 atomic-level techniques: T1059 Command and Scripting Interpreter, T1112 Modify Registry, T1203 Exploitation for Client Execution, T1497 Virtualization/Sandbox Evasion, and T1685 Disable or Modify Tools.\n\nTechnique (5):\n- T1059 Command and Scripting Interpreter\n- T1112 Modify Registry\n- T1203 Exploitation for Client Execution\n- T1497 Virtualization/Sandbox Evasion\n- T1685 Disable or Modify Tools",
+   "case_id": "CG-aa0f236aa1ef",
+   "completion_tokens": 311,
+   "d_tier": "relation_choice:paraphrased_schema",
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "exit_kind": null,
+   "fast_s": null,
+   "graphs": [
+    "attack"
+   ],
+   "id": "CG-aa0f236aa1ef",
+   "ids": [
+    "T1059",
+    "T1112",
+    "T1203",
+    "T1497",
+    "T1685"
+   ],
+   "model_calls": 3,
+   "model_s": 2.63,
+   "part": "relation_choice:paraphrased_schema",
+   "path": "loop",
+   "prompt_tokens": [
+    8693,
+    8854,
+    9074
+   ],
+   "reason": null,
+   "refusals": [],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "sets": [
+    [
+     "T1059",
+     "T1112",
+     "T1203",
+     "T1497",
+     "T1685"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Group",
+      "text": "G1031"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "G1031 (Saint Bear) uses 5 atomic-level techniques: T1059 Command and Scripting Interpreter, T1112 Modify Registry, T1203 Exploitation for Client Execution, T1497 Virtualization/Sandbox Evasion, and T1685 Disable or Modify Tools.",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [
+    "G1031",
+    "T1059",
+    "T1112",
+    "T1203",
+    "T1497",
+    "T1685"
+   ],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 2.97,
+   "wrap_up": false
+  },
+  {
+   "answer_text": "The pattern described \u2014 \"the adversary modifies state information maintained by the target software or causes a state transition in hardware\" \u2014 is CAPEC-74 Manipulating State (a Meta-level pattern). Its more specific child variants are CAPEC-140 Bypassing of Intermediate Forms in Multiple-Form Sets and CAPEC-663 Exploitation of Transient Instruction Execution.\n\nAttackPattern (2):\n- capec:attack-pattern:140 Bypassing of Intermediate Forms in Multiple-Form Sets\n- capec:attack-pattern:663 Exploitation of Transient Instruction Execution",
+   "case_id": "CG-2142fff049b3",
+   "completion_tokens": 3925,
+   "d_tier": "grounding:description",
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "exit_kind": null,
+   "fast_s": null,
+   "graphs": [
+    "capec"
+   ],
+   "id": "CG-2142fff049b3",
+   "ids": [
+    "CAPEC 140",
+    "CAPEC 663"
+   ],
+   "model_calls": 14,
+   "model_s": 24.67,
+   "part": "grounding:description",
+   "path": "loop",
+   "prompt_tokens": [
+    6891,
+    7695,
+    8028,
+    8350,
+    9465,
+    9934,
+    10115,
+    10519,
+    10881,
+    11756,
+    12192,
+    12917,
+    13130,
+    13265
+   ],
+   "reason": null,
+   "refusals": [
+    "not_in_card",
+    "not_in_card",
+    "empty"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "sets": [
+    [
+     "CAPEC 140",
+     "CAPEC 663"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "modification of state information maintained by target software or hardware"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "text": "State Transitions"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "k": 15,
+      "text": "state information maintained by target software or hardware state transitions"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 15,
+      "text": "state transitions"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "label": "Category",
+      "text": "State Transitions"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "CAPEC-172"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "k": 15,
+      "text": "Category summary state"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "label": "Category",
+      "text": "State"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "k": 10,
+      "text": "state information maintained by target software or hardware"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 50,
+      "text": "state"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 10,
+      "text": "hardware"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 10,
+      "text": "transitions"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "label": "Category",
+      "text": "Manipulate Timing and State"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "CAPEC-172",
+      "relation": "MEMBER_OF"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "label": "View",
+      "text": "View"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "k": 10,
+      "text": "ChildOf variant more specific"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "target": "Category"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "label": "View",
+      "text": "CAPEC View"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "capec:attack-pattern:74"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "capec:attack-pattern:74",
+      "relation": "ChildOf"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "target": "set:3"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "answer": "The pattern described \u2014 \"the adversary modifies state information maintained by the target software or causes a state transition in hardware\" \u2014 is CAPEC-74 Manipulating State (a Meta-level pattern). Its more specific child variants are CAPEC-140 Bypassing of Intermediate Forms in Multiple-Form Sets and CAPEC-663 Exploitation of Transient Instruction Execution.",
+      "handles": [
+       "set:3"
+      ],
+      "values": [
+       {
+        "id": "capec:attack-pattern:74",
+        "property": "name",
+        "value": "Manipulating State"
+       },
+       {
+        "id": "capec:attack-pattern:74",
+        "property": "Abstraction",
+        "value": "Meta"
+       }
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [
+    "CAPEC 140",
+    "CAPEC 172",
+    "CAPEC 25",
+    "CAPEC 26",
+    "CAPEC 663",
+    "CAPEC 74"
+   ],
+   "values": [
+    "Manipulating State",
+    "Meta"
+   ],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 25.21,
+   "wrap_up": false
+  },
+  {
+   "answer_text": null,
+   "case_id": "CG-4fe4c23f1734",
+   "completion_tokens": 2491,
+   "d_tier": "grounding:reworded_name",
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "exit_kind": null,
+   "fast_s": null,
+   "graphs": [
+    "capec"
+   ],
+   "id": "CG-4fe4c23f1734",
+   "ids": [],
+   "model_calls": 16,
+   "model_s": 18.54,
+   "part": "grounding:reworded_name",
+   "path": "loop",
+   "prompt_tokens": [
+    6885,
+    7448,
+    7655,
+    7980,
+    8387,
+    8850,
+    9254,
+    9459,
+    9866,
+    10867,
+    11190,
+    11918,
+    12581,
+    12765,
+    13357,
+    13465
+   ],
+   "reason": "step budget of 16 model calls spent without an accepted exit; the last finish was refused (V4: the stated value 'name' of 'capec:attack-pattern:17' is 'Using Malicious Files', but this run read nothing read)",
+   "refusals": [
+    "not_in_card",
+    "not_in_card",
+    "not_in_card",
+    "not_in_card",
+    "not_in_card",
+    "not_in_card",
+    "not_in_card",
+    "not_in_card",
+    "not_in_card",
+    "empty",
+    "empty",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "sets": [],
+   "status": "insufficient",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "access list restriction"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "text": "application features lack access control"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "application features"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "access control authorization"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "reach features"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "authorization privileges"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "access list"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "restriction"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "features"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "functionality"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "access"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "unprotected"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "privilege"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "text": "application features"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "text": "access list"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "list"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "reach"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "text": "application features without access list restriction"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Prerequisite",
+      "text": "access list"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "CAPEC-1"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": "capec:attack-pattern:1",
+      "relation": "CanPrecede"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": "capec:attack-pattern:1",
+      "relation": "CanFollow"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "target": "set:1"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "answer": "The pattern \"Accessing Functionality Not Properly Constrained by ACLs\" (CAPEC-1) has exactly one CanPrecede edge: it can be followed by CAPEC-17 \"Using Malicious Files\".",
+      "handles": [
+       "set:1"
+      ],
+      "values": [
+       {
+        "id": "capec:attack-pattern:1",
+        "property": "name",
+        "value": "Accessing Functionality Not Properly Constrained by ACLs"
+       },
+       {
+        "id": "capec:attack-pattern:17",
+        "property": "name",
+        "value": "Using Malicious Files"
+       }
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [
+    "CAPEC 17"
+   ],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "the stated value 'name' of 'capec:attack-pattern:17' is 'Using Malicious Files', but this run read nothing read",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 18.94,
+   "wrap_up": false
+  }
+ ]
+}

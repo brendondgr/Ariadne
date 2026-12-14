@@ -148,5 +148,6 @@ this file says which number is *current*.
 | [`EXP-2026-12-007`](experiments/EXP-2026-12-007-era2-agent-loop-exits-v9/) | 2026-12-12 | `card_loop_qwen40_ladder_v9_exit_insufficient_exact_status` | 19.0000 ± 0.0000 (n=3) | — | — |
 | [`EXP-2026-12-008`](experiments/EXP-2026-12-008-era2-agent-loop-v9-control/) | 2026-12-13 | `right_drop_first_six` | 6.6666 ± 0.0000 (n=3) | — | — |
 | [`EXP-2026-12-009`](experiments/EXP-2026-12-009-era2-agent-loop-heldout/) | 2026-12-13 | `heldout_loop_ladder_exact_of_answerable` | 0.8914 ± 0.0000 (n=5) | — | — |
+| [`EXP-2026-12-010`](experiments/EXP-2026-12-010-era2-agent-loop-heldout-v9-control/) | 2026-12-14 | `heldout_right_off_minus_on` | 2.8000 ± 0.0000 (n=5) | — | — |
 
-**25 withdrawn figure(s), 6 superseded experiment(s), 89 current headline(s).**
+**25 withdrawn figure(s), 6 superseded experiment(s), 90 current headline(s).**
