@@ -79,4 +79,8 @@ Stop rules:
 
 ## Deviations
 
-None yet.
+- Held-out set sizes, read at opening: 404 questions, 359 with gold, 45 exits.
+- Loop with `validator+decision` and today's look-up: three repeats, not five. Repeats 4 and 5 and
+  their re-takes are void under the rule above (decision-log errors); see ISSUES.md.
+- Two runs were re-taken once for model-less rows over 5% (ISSUES.md).
+- Data files were committed while the queue ran, so runs record four commit ids; no code changed.

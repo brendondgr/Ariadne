@@ -4,72 +4,160 @@
 # a gap.
 id: EXP-2026-12-009
 slug: era2-agent-loop-heldout
-title: <one line, the question this answers>
-status: planned            # planned | running | complete | failed | superseded
+title: "Era 2 Step 11: the agent loop on the sealed held-out banks (404 questions, Qwen 4.0 35B, rule V9 on)"
+status: complete           # planned | running | complete | failed | superseded
 date_started: 2026-12-13
-date_completed: null       # null until status is complete/failed
-authors: []
+date_completed: 2026-12-13      # null until status is complete/failed
+authors: ["brendondgr", "Claude Fable 5.2"]
 
 purpose: >
-  One paragraph. What question does this answer, and which paper claim
-  does it support or refute?
+  Does the Step 11 agent loop, as built and with rule V9, carry from the tuning banks to questions nobody has looked at? The six card-sonnet held-out banks, read for the first time by this run. No paper claim is moved here.
 
 hypothesis: >
-  Stated before the run. If exploratory, write "exploratory — no prior hypothesis".
+  H1 exact of answerable >= 0.80; H2 confidently wrong <= 0.12 and not above the rules-only path; H3 exact of answers given >= 0.90; H4 H1 within 0.10 of the tuning banks' 0.9016; H5 and H6 predictions without a bound. Written in PROTOCOL.md before any sealed bank was read.
 
 # --- Reproducibility block (all fields mandatory) ---
 code:
-  commit: 9513a559a41a25bd8c8752c4a0e60c07788b1cc8          # 40-char sha, or "unknown" for a back-filled experiment
+  commit: 89739913a1c502e02434492ddddd3cdf683c9d91          # 40-char sha, or "unknown" for a back-filled experiment
   branch: main
-  entrypoint: "<exact command>"
-  dirty: true             # uncommitted changes at run time? if true, explain in ISSUES.md
+  entrypoint: "era2_step11_h.py sets --heldout; era2_step11.py run for each line of docs/evaluation/experiments/agent-loop-2026-12-13-heldout/queue.txt; era2_step11_h.py score and agg; build_metrics.py"
+  dirty: false            # uncommitted changes at run time? if true, explain in ISSUES.md
 config:
   path: null               # repo-relative path, or null if the run takes no config file
   hash: null               # sha256:... of that file
 data:
-  name: <dataset>
-  version: <version>
-  split: <split>
-  n_examples: 0
+  name: "Step 6 card-sonnet held-out banks (404; 359 with gold, 45 exits)"
+  version: "docs/evaluation/experiments/agent-loop-2026-12-13-heldout/sets/heldout.json"
+  split: "sealed held-out, first read 2026-12-13"
+  n_examples: 404
   dvc_path: null           # this repository does not use DVC; leave null
-  hash: null               # md5:... or sha256:... of the dataset artifact
+  hash: "sha256:f3509598843dfc015a144ab784148b6c526adc625ff1c6159e7966efb0e51406"   # md5:... or sha256:... of the dataset artifact
 seeds: []                  # [] means seeds were not recorded — say so in ISSUES.md
-n_runs: 1                  # SYSTEM runs over the question set — grading passes are not runs
+n_runs: 37                 # SYSTEM runs over the question set — grading passes are not runs
 environment:
   python: "3.13"
   lockfile: env/requirements.lock
   container: null
 compute:
-  hardware: "<cpu/gpu, ram>"
-  wall_clock_hours: 0.0
+  hardware: "32-core x86_64 host, 121 GB RAM; one model on a remote relay, 32 requests at a time (16 for the model-planned arm)"
+  wall_clock_hours: 7.76
   estimated_cost_usd: 0.0
 
 # --- LLM / agentic block (delete entirely if no model was in the loop) ---
 llm:
-  model: "<provider>/<model>@<version-or-date>"
-  temperature: 0.0
-  top_p: 1.0
-  max_tokens: 2048
-  prompt_files: []
+  model: "local relay :9090 default-model = Qwen 4.0 35B @2026-12-13 (end-of-turn id 248046, checked in each run)"
+  temperature: null
+  top_p: null
+  max_tokens: 16384
+  prompt_files: ["utils/agent/prompt.py"]
   prompt_hash: null
   tool_schema_hash: null
   total_input_tokens: null
-  total_output_tokens: null
+  total_output_tokens: 8925959
   nondeterminism_note: >
-    Provider-side nondeterminism remains even at temperature 0; results
-    are reported as mean ± std over n_runs.
+    No temperature or seed is sent; the server samples at its defaults. Five runs per model arm unless stated.
 
 # --- Results block ---
 metrics:
-  primary: <metric name>
-  values: {}               # {metric: {mean: 0.0, std: 0.0, n: 1}} — must be non-empty when status: complete
+  primary: heldout_loop_ladder_exact_of_answerable
+  values:
+    decision_errors: {mean: 0, std: 0.0, n: 2803}
+    harness_errors: {mean: 0, std: 0.0, n: 14948}
+    heldout_fast_path_ladder_answer_recall: {mean: 0.1476, std: 0.0, n: 1}
+    heldout_fast_path_ladder_confidently_wrong: {mean: 196, std: 0.0, n: 1}
+    heldout_fast_path_ladder_confidently_wrong_rate: {mean: 0.4851, std: 0.0, n: 1}
+    heldout_fast_path_ladder_correct_of_answers_given: {mean: 0.1878, std: 0.0, n: 1}
+    heldout_fast_path_ladder_right: {mean: 40, std: 0.0, n: 1}
+    heldout_fast_path_today_answer_recall: {mean: 0.1504, std: 0.0, n: 1}
+    heldout_fast_path_today_confidently_wrong: {mean: 194, std: 0.0, n: 1}
+    heldout_fast_path_today_confidently_wrong_rate: {mean: 0.4802, std: 0.0, n: 1}
+    heldout_fast_path_today_correct_of_answers_given: {mean: 0.1952, std: 0.0, n: 1}
+    heldout_fast_path_today_right: {mean: 41, std: 0.0, n: 1}
+    heldout_fast_then_loop_ladder_answer_recall: {mean: 0.4758, std: 0.0053, n: 3}
+    heldout_fast_then_loop_ladder_confidently_wrong: {mean: 207.6667, std: 1.6997, n: 3}
+    heldout_fast_then_loop_ladder_confidently_wrong_rate: {mean: 0.514, std: 0.0042, n: 3}
+    heldout_fast_then_loop_ladder_correct_of_answers_given: {mean: 0.4529, std: 0.0013, n: 3}
+    heldout_fast_then_loop_ladder_exact_of_answerable: {mean: 0.429, std: 0.0, n: 3}
+    heldout_fast_then_loop_ladder_exit_exact_status_share: {mean: 0.0816, std: 0.0, n: 3}
+    heldout_fast_then_loop_ladder_model_less: {mean: 0.3333, std: 0.4714, n: 3}
+    heldout_fast_then_loop_ladder_right: {mean: 154, std: 0.8165, n: 3}
+    heldout_fast_then_loop_ladder_step_cap_exits: {mean: 17.3333, std: 0.4714, n: 3}
+    heldout_fast_then_loop_today_answer_recall: {mean: 0.4832, std: 0.0039, n: 3}
+    heldout_fast_then_loop_today_confidently_wrong: {mean: 203.6667, std: 2.357, n: 3}
+    heldout_fast_then_loop_today_confidently_wrong_rate: {mean: 0.5041, std: 0.0058, n: 3}
+    heldout_fast_then_loop_today_correct_of_answers_given: {mean: 0.4563, std: 0.0042, n: 3}
+    heldout_fast_then_loop_today_exact_of_answerable: {mean: 0.4318, std: 0.0, n: 3}
+    heldout_fast_then_loop_today_exit_exact_status_share: {mean: 0.0889, std: 0.0, n: 3}
+    heldout_fast_then_loop_today_model_less: {mean: 0.3333, std: 0.4714, n: 3}
+    heldout_fast_then_loop_today_right: {mean: 155, std: 1.4142, n: 3}
+    heldout_fast_then_loop_today_step_cap_exits: {mean: 14.6667, std: 3.0912, n: 3}
+    heldout_gap_to_tuning: {mean: 0.0102, std: 0.0, n: 5}
+    heldout_loop_ladder_answer_recall: {mean: 0.9056, std: 0.0033, n: 5}
+    heldout_loop_ladder_confidently_wrong: {mean: 24.4, std: 1.0198, n: 5}
+    heldout_loop_ladder_confidently_wrong_rate: {mean: 0.0604, std: 0.0025, n: 5}
+    heldout_loop_ladder_correct_of_answers_given: {mean: 0.9473, std: 0.002, n: 5}
+    heldout_loop_ladder_decision_answer_recall: {mean: 0.9084, std: 0.0133, n: 5}
+    heldout_loop_ladder_decision_confidently_wrong: {mean: 23.4, std: 1.0198, n: 5}
+    heldout_loop_ladder_decision_confidently_wrong_rate: {mean: 0.0579, std: 0.0025, n: 5}
+    heldout_loop_ladder_decision_correct_of_answers_given: {mean: 0.9474, std: 0.0075, n: 5}
+    heldout_loop_ladder_decision_exact_of_answerable: {mean: 0.8942, std: 0.0, n: 5}
+    heldout_loop_ladder_decision_exit_exact_status_share: {mean: 0.4933, std: 0.0, n: 5}
+    heldout_loop_ladder_decision_model_less: {mean: 0.8, std: 0.7483, n: 5}
+    heldout_loop_ladder_decision_right: {mean: 321, std: 6.0663, n: 5}
+    heldout_loop_ladder_decision_step_cap_exits: {mean: 22, std: 2.7568, n: 5}
+    heldout_loop_ladder_exact_of_answerable: {mean: 0.8914, std: 0.0, n: 5}
+    heldout_loop_ladder_exit_exact_status_share: {mean: 0.4978, std: 0.0, n: 5}
+    heldout_loop_ladder_model_less: {mean: 2.2, std: 1.1662, n: 5}
+    heldout_loop_ladder_right: {mean: 320, std: 1.2649, n: 5}
+    heldout_loop_ladder_step_cap_exits: {mean: 21.2, std: 1.6, n: 5}
+    heldout_loop_today_answer_recall: {mean: 0.7966, std: 0.0086, n: 5}
+    heldout_loop_today_confidently_wrong: {mean: 21.2, std: 1.4697, n: 5}
+    heldout_loop_today_confidently_wrong_rate: {mean: 0.0525, std: 0.0036, n: 5}
+    heldout_loop_today_correct_of_answers_given: {mean: 0.9336, std: 0.0072, n: 5}
+    heldout_loop_today_decision_answer_recall: {mean: 0.823, std: 0.007, n: 3}
+    heldout_loop_today_decision_confidently_wrong: {mean: 19.3333, std: 1.6997, n: 3}
+    heldout_loop_today_decision_confidently_wrong_rate: {mean: 0.0479, std: 0.0042, n: 3}
+    heldout_loop_today_decision_correct_of_answers_given: {mean: 0.9426, std: 0.0111, n: 3}
+    heldout_loop_today_decision_exact_of_answerable: {mean: 0.8087, std: 0.0, n: 3}
+    heldout_loop_today_decision_exit_exact_status_share: {mean: 0.4369, std: 0.0, n: 3}
+    heldout_loop_today_decision_model_less: {mean: 0.3333, std: 0.4714, n: 3}
+    heldout_loop_today_decision_right: {mean: 290.3333, std: 4.0277, n: 3}
+    heldout_loop_today_decision_step_cap_exits: {mean: 42, std: 0.8165, n: 3}
+    heldout_loop_today_exact_of_answerable: {mean: 0.7816, std: 0.0, n: 5}
+    heldout_loop_today_exit_exact_status_share: {mean: 0.4889, std: 0.0, n: 5}
+    heldout_loop_today_model_less: {mean: 1.4, std: 0.4899, n: 5}
+    heldout_loop_today_right: {mean: 280.6, std: 2.8705, n: 5}
+    heldout_loop_today_step_cap_exits: {mean: 51.8, std: 8.4711, n: 5}
+    heldout_planned_ladder_answer_recall: {mean: 0.3958, std: 0.014, n: 5}
+    heldout_planned_ladder_confidently_wrong: {mean: 167.8, std: 4.1665, n: 5}
+    heldout_planned_ladder_confidently_wrong_rate: {mean: 0.4153, std: 0.0103, n: 5}
+    heldout_planned_ladder_correct_of_answers_given: {mean: 0.2745, std: 0.0092, n: 5}
+    heldout_planned_ladder_exact_of_answerable: {mean: 0.2167, std: 0.0, n: 5}
+    heldout_planned_ladder_exit_exact_status_share: {mean: 0.1289, std: 0.0, n: 5}
+    heldout_planned_ladder_model_less: {mean: 0, std: 0.0, n: 5}
+    heldout_planned_ladder_right: {mean: 77.8, std: 2.9257, n: 5}
+    heldout_planned_ladder_step_cap_exits: {mean: 0, std: 0.0, n: 5}
+    heldout_planned_today_answer_recall: {mean: 0.3822, std: 0.0065, n: 5}
+    heldout_planned_today_confidently_wrong: {mean: 172.4, std: 6.2161, n: 5}
+    heldout_planned_today_confidently_wrong_rate: {mean: 0.4267, std: 0.0154, n: 5}
+    heldout_planned_today_correct_of_answers_given: {mean: 0.2827, std: 0.0098, n: 5}
+    heldout_planned_today_exact_of_answerable: {mean: 0.2217, std: 0.0, n: 5}
+    heldout_planned_today_exit_exact_status_share: {mean: 0.1111, std: 0.0, n: 5}
+    heldout_planned_today_model_less: {mean: 0, std: 0.0, n: 5}
+    heldout_planned_today_right: {mean: 79.6, std: 3.0067, n: 5}
+    heldout_planned_today_step_cap_exits: {mean: 0, std: 0.0, n: 5}
+    heldout_rules_only_answer_recall: {mean: 0.1801, std: 0.0, n: 1}
+    heldout_rules_only_confidently_wrong: {mean: 214, std: 0.0, n: 1}
+    heldout_rules_only_confidently_wrong_rate: {mean: 0.5297, std: 0.0, n: 1}
+    heldout_rules_only_correct_of_answers_given: {mean: 0.1405, std: 0.0, n: 1}
+    heldout_rules_only_right: {mean: 34, std: 0.0, n: 1}
   withdrawn: {}            # values later retracted by amendment: {metric: {mean, std, n, withdrawn_on, reason, replaced_by}}
-baselines_compared: []
-statistical_test: null
+baselines_compared: ["EXP-2026-12-008"]
+statistical_test: "none: means and per-run values over the repeats of each arm"
 
 # --- Linkage ---
 supports_claims: []        # every ID here must exist in ../../CLAIMS.md
 figures: []                # every name here must have a file in figures/ and vice versa
 supersedes: null           # set in BOTH manifests or in neither; the validator checks symmetry
 superseded_by: null
-related: []
+related: ["EXP-2026-12-004", "EXP-2026-12-006", "EXP-2026-12-007", "EXP-2026-12-008"]
