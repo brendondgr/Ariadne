@@ -27,12 +27,13 @@ call and the tool calls it makes. A *set* is an exact list of entity ids kept on
 *handle* (`set:3`) is its name. A *view* is the bounded summary of a set the model sees. An
 *exit* is a call that ends the run. The *envelope* is what the caller gets back.
 
-**Switches.** Off by default.
+**Switches.** The defaults are D-043's (2026-12-14): the loop alone, with the ladder look-up, the
+configuration measured on the held-out banks (EXP-2026-12-009).
 
-| Switch | Turns on |
-|---|---|
-| `ARIADNE_AGENT_LOOP` | § 6, the route from the fast path into the loop |
-| `ARIADNE_GROUND_LADDER` | the ladder look-up inside `resolve_entity` (Step 10); the loop follows it (R5) |
+| Switch | Default | What it does |
+|---|---|---|
+| `ARIADNE_AGENT_LOOP` | on | § 6, the route. An off value (`0`, `off`, `no`, `false`) means the pipeline alone. `fallback` means the fast path first and the loop when it gives no answer. |
+| `ARIADNE_GROUND_LADDER` | unset | Unset: the ladder inside the loop's `resolve_entity`, today's look-up in the pipeline and the typed planner (Step 10's default there is unchanged). On: the ladder in both. An off value: today's look-up in both (R5). |
 
 ---
 
@@ -191,19 +192,21 @@ buys; under them the envelope holds only what the model was shown.
 
 ## 6. The route (R)
 
-**R1. Off means today.** With `ARIADNE_AGENT_LOOP` off, nothing changes: the same queries, the
-same answers, byte for byte.
+**R1. Off means the pipeline alone.** With `ARIADNE_AGENT_LOOP` set to an off value, a request
+gets the pipeline's answer: the same queries, the same answers, byte for byte. Unset is on.
 
 **R2. The request's mode picks the path.** `fast`: the fast path only. `thorough`: the loop
-only. `auto`: the fast path, then the loop when the fast path gives no answer.
+only. `auto`: the loop. With the switch set to `fallback`, `auto` is the fast path, then the loop
+when the fast path gives no answer; on the held-out banks that order is confidently wrong on
+about half the questions (EXP-2026-12-009), which is why it is not the default.
 
-**R3. A fast answer stands.** When the fast path answers, its answer is returned unchanged and
-the loop is not called.
+**R3. A fast answer stands.** When the fast path is run and answers (mode `fast`, or `auto`
+under `fallback`), its answer is returned unchanged and the loop is not called.
 
 **R4. The envelope says which path answered.** `fast` or `loop`.
 
-**R5. One loop, either look-up.** The loop's `resolve_entity` uses today's look-up, or the
-ladder when `ARIADNE_GROUND_LADDER` is on. Nothing else in the loop depends on that switch.
+**R5. One loop, either look-up.** The loop's `resolve_entity` uses the ladder, or today's
+look-up when `ARIADNE_GROUND_LADDER` is set to an off value. Nothing else in the loop depends on that switch.
 
 **R6. A set belongs to one graph, and crosses by a declared key.** In a request that names
 several graphs, each call names its graph. `join` carries a set into another graph through a
@@ -286,10 +289,10 @@ The files arrive with their phases:
 | P5 | `test_stated_values_are_carried` |
 | P6 | `test_rows_forms_show_only_the_first_members` |
 | R1 | `test_switch_off_is_byte_identical` |
-| R2 | `test_mode_picks_the_path` |
+| R2 | `test_mode_picks_the_path`, `test_loop_is_the_default` |
 | R3 | `test_fast_answer_stands` |
 | R4 | `test_envelope_names_its_path` |
-| R5 | `test_lookup_follows_the_ladder_switch` |
+| R5 | `test_lookup_follows_the_ladder_switch`, `test_ladder_is_the_loops_default_and_not_the_pipelines` |
 | R6 | `test_join_carries_a_set_by_a_declared_key`, `test_join_without_a_key_is_refused` |
 
 ## 10. Amendments

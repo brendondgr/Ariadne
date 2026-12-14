@@ -69,7 +69,10 @@ class Tools:
     """One run's tools: a catalog, a backend (or None), a handle store."""
 
     def __init__(self, catalog: Catalog, backend: Any, handles: HandleStore, *,
-                 name_dataset: str | None = None) -> None:
+                 name_dataset: str | None = None, for_loop: bool = False) -> None:
+        #: The agent loop's tool set defaults to the ladder look-up (D-043); any other caller (the
+        #: typed planner) keeps the pipeline's default, today's look-up.
+        self.for_loop = for_loop
         self.catalog = catalog
         self.backend = backend
         self.handles = handles
@@ -486,7 +489,7 @@ class Tools:
         labels = [label] if label else None
         from utils.specialists.resolve import ladder as _ladder
 
-        if _ladder.ladder_on():
+        if (_ladder.loop_ladder_on() if self.for_loop else _ladder.ladder_on()):
             return self._resolve_by_ladder(text, label)
         exact = ns.exact_name_matches(self.name_dataset, text, labels=labels)
         if len(exact) > 1:
@@ -616,7 +619,7 @@ class Tools:
         name index's; where the store keys the entity differently it is translated. Ladder only."""
         from utils.specialists.resolve import ladder as L
 
-        if self.backend is None or not L.ladder_on():
+        if self.backend is None or not (L.loop_ladder_on() if self.for_loop else L.ladder_on()):
             return ids
         out: list[str] = []
         for i in ids:

@@ -52,8 +52,15 @@ _TRUTHY = {"1", "true", "yes", "on"}
 
 
 def ladder_on() -> bool:
-    """``ARIADNE_GROUND_LADDER``, read at call time. Default off."""
+    """``ARIADNE_GROUND_LADDER``, read at call time. Default off. This is the pipeline's reading."""
     return os.environ.get("ARIADNE_GROUND_LADDER", "").strip().lower() in _TRUTHY
+
+
+def loop_ladder_on() -> bool:
+    """The agent loop's reading of ``ARIADNE_GROUND_LADDER``: on unless the switch is set to an off
+    value (D-043). Unset means the ladder in the loop and today's look-up in the pipeline."""
+    value = os.environ.get("ARIADNE_GROUND_LADDER", "").strip().lower()
+    return value == "" or value in _TRUTHY
 
 
 def none_rule() -> tuple[float, float] | None:
@@ -558,5 +565,5 @@ def reorder(g: Grounding, order: Iterable[str]) -> Grounding:
 
 
 __all__ = ["AMBIGUOUS", "CANDIDATES", "FOUND", "Grounding", "Match", "NONE", "NOT_FOUND", "SCOPES",
-           "REST_MAX", "STATUSES", "TOP_K", "card_vocabulary", "default_id_exists", "exact_index", "ground", "held_ids", "kind_words", "ladder_on",
+           "REST_MAX", "STATUSES", "TOP_K", "card_vocabulary", "default_id_exists", "exact_index", "ground", "held_ids", "kind_words", "ladder_on", "loop_ladder_on",
            "live_vocabulary", "lookup_id", "none_rule", "reorder", "source_words", "stem", "unexplained"]

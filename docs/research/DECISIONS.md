@@ -1167,3 +1167,44 @@ stays recorded as failed; this decision does not change that record.
 
 **Reversible** for later work (one environment variable). Not reversible for the held-out run:
 the `card-sonnet` held-out banks are spent with V9 on.
+
+## D-043 — Step 11 is closed: the correctness gate is read on the held-out banks, and the loop alone with the ladder is the default (2026-12-14)
+
+**By the operator, 2026-12-14.**
+- **The correctness gate (≥ 0.90 of answers given exact) is met.** The operator reads it on the
+  held-out banks, "the unseen questions are more important": 0.9473 over five repeats
+  (EXP-2026-12-009). The development-set figure, 0.8428 (EXP-2026-12-005; 0.8452 with V9,
+  EXP-2026-12-007), stays in the record as measured and below 0.90. This replaces D-041's reading
+  that the gate is missed; it does not change any recorded number.
+- **The loop is on by default.** `ARIADNE_AGENT_LOOP` unset means on, and a request in mode
+  `auto` goes to the loop alone. An off value means the pipeline alone.
+- **The loop uses the ladder look-up by default.** `ARIADNE_GROUND_LADDER` unset means the ladder
+  inside the loop's `resolve_entity`. The pipeline's own default is unchanged (D-038 stands
+  there): unset still means today's look-up in the fast path and the planner.
+  The typed planner builds the same tool set and keeps today's look-up too: the first version of
+  this change moved it and six planner tests failed, so the default is scoped to the loop's own
+  tool set (`Tools(for_loop=True)`).
+- **The fast path first, then the loop, is not the default.** It stays reachable as
+  `ARIADNE_AGENT_LOOP=fallback`.
+- Rule V9 stays on (D-042).
+
+**Why:**
+- The default is the configuration that was measured on questions nobody had seen: 0.8914 exact
+  of answerable, 0.0604 confidently wrong, 0.9473 of answers given (EXP-2026-12-009).
+- The route as first built (fast path first) is confidently wrong on 207.7 of 404 held-out
+  questions against the loop alone's 24.4, so switching it on unchanged would have shipped the
+  worse arm. The operator chose the loop alone with the ladder when shown the three options.
+- V9's cost on the held-out set is within run-to-run variation, 2.8 of 359 (EXP-2026-12-010).
+
+**What this does not cover:**
+- Nothing in the shipped pipeline or API calls `answer_request` yet, so `run_pipeline` and the
+  HTTP API answer exactly as before. The default governs callers that go through the route.
+- The gate is met on held-out questions from the same generator as the tuning banks, with one
+  model (Qwen 4.0 35B). Step 15 may claim the gate as read here, and must say that the
+  development-set figure is below it.
+
+**Open, carried to later steps:** ambiguous questions are never flagged (0 of 11; Step 12); V9
+fired on seven question-runs with an answer in five held-out runs; a second model; whether the
+six unopened `card-2026-11-16-*-heldout` banks suffice for Step 15.
+
+**Reversible:** two environment variables.

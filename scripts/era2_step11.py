@@ -550,7 +550,7 @@ def cmd_replay(args: argparse.Namespace) -> int:
     if args.lookups == "ladder":
         os.environ["ARIADNE_GROUND_LADDER"] = "1"
     else:
-        os.environ.pop("ARIADNE_GROUND_LADDER", None)
+        os.environ["ARIADNE_GROUND_LADDER"] = "0"   # the loop defaults to the ladder (D-043): today's look-up is said
     views = load_source_cards(REPO / "data")
     catalogs = {k: catalog_for(v) for k, v in views.items()}
     cl = clients()
@@ -991,7 +991,7 @@ def cmd_run(args: argparse.Namespace) -> int:
     if args.lookups == "ladder":
         os.environ["ARIADNE_GROUND_LADDER"] = "1"
     else:
-        os.environ.pop("ARIADNE_GROUND_LADDER", None)
+        os.environ["ARIADNE_GROUND_LADDER"] = "0"   # the loop defaults to the ladder (D-043): today's look-up is said
     spec = registry.load()[args.model]
     kw: dict[str, Any] = {}
     if spec.reasoning_param:
@@ -1025,7 +1025,7 @@ def cmd_run(args: argparse.Namespace) -> int:
             "ARIADNE_PLANNER_REGISTRY_MODEL": spec.name, "PLANNER_LLM_MAX_TOKENS": str(spec.max_tokens),
             "PLANNER_LLM_THINKING_BUDGET": "0", "PIPELINE_TIMEOUT_S": PLANNER_PIPELINE_TIMEOUT_S,
         })
-        os.environ["ARIADNE_AGENT_LOOP"] = "1"
+        os.environ["ARIADNE_AGENT_LOOP"] = "fallback"
     elif args.arm != "loop":
         # The fast path is the rules-only pipeline of Step 10: its switches come from the harness's own
         # table, so no model is called on it (the checked-in .env turns the rewrite model on).
@@ -1035,7 +1035,7 @@ def cmd_run(args: argparse.Namespace) -> int:
         if args.arm != "fast" and posture not in ("fast0", "fast_ladder"):
             raise SystemExit("the route's fast leg is the shipped rules-only path: fast0 or fast_ladder")
         os.environ.update(REWRITE_ENV[posture])
-        os.environ["ARIADNE_AGENT_LOOP"] = "1"   # the route is the thing under test in these arms
+        os.environ["ARIADNE_AGENT_LOOP"] = "fallback"   # the route is the thing under test in these arms
     out = Path(args.out)
     logs = Path(args.logs or (out / "logs")) / name
     if logs.exists() and any(logs.iterdir()):

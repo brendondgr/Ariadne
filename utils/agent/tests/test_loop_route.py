@@ -57,7 +57,7 @@ def req(mode: str = "auto") -> AgentRequest:
 
 
 def test_switch_off_is_byte_identical(monkeypatch):
-    monkeypatch.delenv(route.SWITCH, raising=False)
+    monkeypatch.setenv(route.SWITCH, "0")
     assert route.loop_on() is False
     for mode in ("fast", "auto", "thorough"):
         for fast in ("answered", "insufficient"):
@@ -85,6 +85,19 @@ def test_switch_off_is_byte_identical(monkeypatch):
     monkeypatch.setenv(route.SWITCH, "1")
     with pytest.raises(ValueError):
         M.answer_request(req("auto"))
+    # on, a request in mode fast needs no loop
+    assert M.answer_request(req("fast"), use_llm=False).path == "fast"
+
+
+def test_loop_is_the_default(monkeypatch):
+    """D-043: unset means on, and mode auto goes to the loop without the fast path being run."""
+    monkeypatch.delenv(route.SWITCH, raising=False)
+    assert route.loop_on() is True and route.fast_first() is False
+    for fast in ("answered", "insufficient"):
+        p = Paths(fast=fast)
+        assert route.answer(req("auto"), p.fast, p.loop) is p._loop and p.called == ["loop"]
+    p = Paths(fast="answered")
+    assert route.answer(req("fast"), p.fast, p.loop) is p._fast and p.called == ["fast"]
 
 
 def test_mode_picks_the_path(monkeypatch):
@@ -94,17 +107,22 @@ def test_mode_picks_the_path(monkeypatch):
     p = Paths(fast="answered")
     assert route.answer(req("thorough"), p.fast, p.loop) is p._loop and p.called == ["loop"]
     p = Paths(fast="insufficient")
+    assert route.answer(req("auto"), p.fast, p.loop) is p._loop and p.called == ["loop"]
+    monkeypatch.setenv(route.SWITCH, "fallback")       # the route as first built: the fast path first
+    p = Paths(fast="insufficient")
     assert route.answer(req("auto"), p.fast, p.loop) is p._loop and p.called == ["fast", "loop"]
-    for off in ("", "0", "off", "no"):
+    p = Paths(fast="answered")
+    assert route.answer(req("thorough"), p.fast, p.loop) is p._loop and p.called == ["loop"]
+    for off in ("0", "off", "no", "false"):
         monkeypatch.setenv(route.SWITCH, off)
         assert route.loop_on() is False
-    for on in ("1", "true", "ON", "yes"):
+    for on in ("", "1", "true", "ON", "yes", "fallback"):
         monkeypatch.setenv(route.SWITCH, on)
         assert route.loop_on() is True
 
 
 def test_fast_answer_stands(monkeypatch):
-    monkeypatch.setenv(route.SWITCH, "1")
+    monkeypatch.setenv(route.SWITCH, "fallback")
     p = Paths(fast="answered")
     assert route.answer(req("auto"), p.fast, p.loop) is p._fast and p.called == ["fast"]
     partial = AnswerEnvelope(run_id="r", status="partial", path="fast", answer=Answer(text="some"))
@@ -137,7 +155,7 @@ def test_lookup_follows_the_ladder_switch(monkeypatch, tmp_path):
     monkeypatch.setattr(ns, "resolve_in", lambda *a, **kw: None)
     monkeypatch.setattr(ns, "search_in", lambda *a, **kw: [])
     seen: dict[str, Any] = {}
-    for name, value in (("today", ""), ("ladder", "1")):
+    for name, value in (("today", "0"), ("ladder", "1")):
         monkeypatch.setenv("ARIADNE_GROUND_LADDER", value)
         path = tmp_path / f"{name}.sqlite"
         with RunLog(path, commit="c") as log:
@@ -244,3 +262,23 @@ def test_join_without_a_key_is_refused(two):
     env2, results2, _ = two([cities, JOIN, "stop"])
     no_key = results2[1]["content"]
     assert no_key["code"] == "empty" and no_key["reason"] == "no_key_on_members" and "Person" in no_key["fix"]
+
+
+def test_ladder_is_the_loops_default_and_not_the_pipelines(monkeypatch):
+    """D-043: unset, the loop's tool set uses the ladder and every other caller's uses today's look-up."""
+    from utils.specialists.resolve import ladder
+
+    monkeypatch.delenv("ARIADNE_GROUND_LADDER", raising=False)
+    assert ladder.loop_ladder_on() is True and ladder.ladder_on() is False
+    for value, want in (("1", (True, True)), ("0", (False, False)), ("off", (False, False))):
+        monkeypatch.setenv("ARIADNE_GROUND_LADDER", value)
+        assert (ladder.loop_ladder_on(), ladder.ladder_on()) == want
+    monkeypatch.delenv("ARIADNE_GROUND_LADDER", raising=False)
+    import inspect
+
+    from utils.agent.agent import open_session as _open
+    from utils.agent.tools import Tools
+
+    assert Tools(catalog_for(TT.CARD), None, None).for_loop is False       # the typed planner's construction
+    assert inspect.signature(Tools.__init__).parameters["for_loop"].default is False
+    assert "for_loop=True" in inspect.getsource(_open)                     # the loop's

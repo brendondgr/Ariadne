@@ -39,7 +39,7 @@ def open_session(catalog: Catalog, backend: Any, handles: HandleStore, *, intera
     teaches the model nothing, and a question that needs it should end ``not_expressible``."""
     if result_form not in L.RESULT_FORMS:
         raise ValueError(f"result_form must be one of {L.RESULT_FORMS}")
-    tools = Tools(catalog, backend, handles, name_dataset=name_dataset)
+    tools = Tools(catalog, backend, handles, name_dataset=name_dataset, for_loop=True)
     rows = result_form != "views"
     box = ToolBox()
     for name, tool in tools.toolbox().tools.items():
@@ -79,7 +79,7 @@ def open_graphs_session(catalogs: dict[str, Catalog], backends: dict[str, Any], 
         from utils.planner.join_keys import value_keys_between as keys_between
     whole = HandleStore(log_path, run_id)
     stores = {g: HandleStore(log_path, run_id, graph=g) for g in catalogs}
-    tools = {g: Tools(catalogs[g], backends[g], stores[g], name_dataset=(name_datasets or {}).get(g))
+    tools = {g: Tools(catalogs[g], backends[g], stores[g], name_dataset=(name_datasets or {}).get(g), for_loop=True)
              for g in catalogs}
     graphs = Graphs(tools, whole, keys_between)
     box = graphs.toolbox(IMPLEMENTED)
