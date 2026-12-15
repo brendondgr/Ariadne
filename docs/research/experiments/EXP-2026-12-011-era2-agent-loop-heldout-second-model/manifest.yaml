@@ -4,72 +4,88 @@
 # a gap.
 id: EXP-2026-12-011
 slug: era2-agent-loop-heldout-second-model
-title: <one line, the question this answers>
-status: planned            # planned | running | complete | failed | superseded
+title: "Era 2 Step 11: the loop on the opened held-out set with a second model, Qwen 3.8 27B"
+status: complete           # planned | running | complete | failed | superseded
 date_started: 2026-12-14
-date_completed: null       # null until status is complete/failed
-authors: []
+date_completed: 2026-12-14      # null until status is complete/failed
+authors: ["brendondgr", "Claude Fable 5.2"]
 
 purpose: >
-  One paragraph. What question does this answer, and which paper claim
-  does it support or refute?
+  Do the loop's held-out figures depend on Qwen 4.0 35B? The same loop, questions and scorer with Qwen 3.8 27B. Exploratory: the held-out set was opened by EXP-2026-12-009. No paper claim.
 
 hypothesis: >
-  Stated before the run. If exploratory, write "exploratory — no prior hypothesis".
+  Predictions without bounds, written in PROTOCOL.md before any run: P1 exact of answerable >= 0.80 and within 0.05 of Qwen 4.0 35B's 0.8914; P2 confidently wrong <= 0.12; P3 exact of answers given >= 0.90; P4 the ladder above today's look-up.
 
 # --- Reproducibility block (all fields mandatory) ---
 code:
-  commit: 6c00a78c5c3da01ae077c2bae885109852ce4239          # 40-char sha, or "unknown" for a back-filled experiment
+  commit: 8e84b3f37b3800f57b5e35cbe9cdb971084c8e9a          # 40-char sha, or "unknown" for a back-filled experiment
   branch: main
-  entrypoint: "<exact command>"
-  dirty: true             # uncommitted changes at run time? if true, explain in ISSUES.md
+  entrypoint: "era2_step11_h.py queue --file docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/queue.txt; era2_step11_h.py score and agg; build_metrics.py"
+  dirty: false            # uncommitted changes at run time? if true, explain in ISSUES.md
 config:
   path: null               # repo-relative path, or null if the run takes no config file
   hash: null               # sha256:... of that file
 data:
-  name: <dataset>
-  version: <version>
-  split: <split>
-  n_examples: 0
+  name: "Card-sonnet held-out set (404; 359 with gold, 45 exits), opened 2026-12-13"
+  version: "docs/evaluation/experiments/agent-loop-2026-12-13-heldout/sets/heldout.json"
+  split: "held-out, already read (EXP-2026-12-009, -010)"
+  n_examples: 404
   dvc_path: null           # this repository does not use DVC; leave null
-  hash: null               # md5:... or sha256:... of the dataset artifact
+  hash: "sha256:f3509598843dfc015a144ab784148b6c526adc625ff1c6159e7966efb0e51406"   # md5:... or sha256:... of the dataset artifact
 seeds: []                  # [] means seeds were not recorded — say so in ISSUES.md
-n_runs: 1                  # SYSTEM runs over the question set — grading passes are not runs
+n_runs: 10                 # SYSTEM runs over the question set — grading passes are not runs
 environment:
   python: "3.13"
   lockfile: env/requirements.lock
   container: null
 compute:
-  hardware: "<cpu/gpu, ram>"
-  wall_clock_hours: 0.0
+  hardware: "32-core x86_64 host, 121 GB RAM; one model on a remote relay, 32 requests at a time"
+  wall_clock_hours: 2.06
   estimated_cost_usd: 0.0
 
 # --- LLM / agentic block (delete entirely if no model was in the loop) ---
 llm:
-  model: "<provider>/<model>@<version-or-date>"
-  temperature: 0.0
-  top_p: 1.0
-  max_tokens: 2048
-  prompt_files: []
+  model: "local relay :9090 default-model-2 = Qwen 3.8 27B @2026-12-14 (end-of-turn id 248046 and prompt fingerprint, checked in each run), thinking off"
+  temperature: null
+  top_p: null
+  max_tokens: 16384
+  prompt_files: ["utils/agent/prompt.py"]
   prompt_hash: null
   tool_schema_hash: null
   total_input_tokens: null
-  total_output_tokens: null
+  total_output_tokens: 1218638
   nondeterminism_note: >
-    Provider-side nondeterminism remains even at temperature 0; results
-    are reported as mean ± std over n_runs.
+    No temperature or seed is sent; the server samples at its defaults. Five runs an arm.
 
 # --- Results block ---
 metrics:
-  primary: <metric name>
-  values: {}               # {metric: {mean: 0.0, std: 0.0, n: 1}} — must be non-empty when status: complete
+  primary: heldout_qwen38_loop_ladder_exact_of_answerable
+  values:
+    harness_errors: {mean: 0, std: 0.0, n: 4040}
+    heldout_qwen38_gap_to_qwen40: {mean: 0.0229, std: 0.0, n: 5}
+    heldout_qwen38_loop_ladder_confidently_wrong: {mean: 40, std: 1.6733, n: 5}
+    heldout_qwen38_loop_ladder_confidently_wrong_rate: {mean: 0.099, std: 0.0041, n: 5}
+    heldout_qwen38_loop_ladder_correct_of_answers_given: {mean: 0.897, std: 0.0033, n: 5}
+    heldout_qwen38_loop_ladder_exact_of_answerable: {mean: 0.8685, std: 0.0, n: 5}
+    heldout_qwen38_loop_ladder_exit_exact_status_share: {mean: 0.5022, std: 0.0, n: 5}
+    heldout_qwen38_loop_ladder_model_less: {mean: 1, std: 0.0, n: 5}
+    heldout_qwen38_loop_ladder_right: {mean: 311.8, std: 1.1662, n: 5}
+    heldout_qwen38_loop_ladder_step_cap_exits: {mean: 1.6, std: 0.4899, n: 5}
+    heldout_qwen38_loop_today_confidently_wrong: {mean: 38.8, std: 2.4819, n: 5}
+    heldout_qwen38_loop_today_confidently_wrong_rate: {mean: 0.096, std: 0.0061, n: 5}
+    heldout_qwen38_loop_today_correct_of_answers_given: {mean: 0.8534, std: 0.0108, n: 5}
+    heldout_qwen38_loop_today_exact_of_answerable: {mean: 0.6513, std: 0.0, n: 5}
+    heldout_qwen38_loop_today_exit_exact_status_share: {mean: 0.3511, std: 0.0, n: 5}
+    heldout_qwen38_loop_today_model_less: {mean: 0, std: 0.0, n: 5}
+    heldout_qwen38_loop_today_right: {mean: 233.8, std: 1.1662, n: 5}
+    heldout_qwen38_loop_today_step_cap_exits: {mean: 9, std: 2.0, n: 5}
   withdrawn: {}            # values later retracted by amendment: {metric: {mean, std, n, withdrawn_on, reason, replaced_by}}
-baselines_compared: []
-statistical_test: null
+baselines_compared: ["EXP-2026-12-004", "EXP-2026-12-009"]
+statistical_test: "none: means and per-run values over five repeats an arm"
 
 # --- Linkage ---
 supports_claims: []        # every ID here must exist in ../../CLAIMS.md
 figures: []                # every name here must have a file in figures/ and vice versa
 supersedes: null           # set in BOTH manifests or in neither; the validator checks symmetry
 superseded_by: null
-related: []
+related: ["EXP-2026-12-004", "EXP-2026-12-009", "EXP-2026-12-010"]

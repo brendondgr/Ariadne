@@ -1,21 +1,31 @@
 # POINTERS — EXP-2026-12-011
 
-Large artifacts live outside `docs/research/`, which must stay cloneable in
-seconds. This file is the only link between this experiment and its raw run
-output. **Every entry needs a hash** — the validator rejects a pointer without
-one, because a path alone does not tell you whether the file still holds what
-it held when the number was computed.
+Large artifacts live outside `docs/research/`. **Every entry needs a hash.**
 
 | Artifact | Path (repo-relative) | Bytes | SHA-256 | What it is |
 |---|---|---|---|---|
-| | | | | |
-
-If this experiment reads no raw output outside `docs/research/`, delete the
-table and write one line: `No external artifacts: <why>` — the validator
-rejects an empty table on a completed experiment.
-
-Regenerate hashes with:
-
-```bash
-uv run python -m utils.research_record.hashing <path>
-```
+| build_metrics.py | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/build_metrics.py | 4442 | sha256:11580ebf382542316e8f2ce6ab6608a88fd2a42f4bd2b026e2a83ab0663062ef | builds this record's metrics |
+| loop/h_agg.json | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/loop/h_agg.json | 4647 | sha256:ea7987b2e42220579d0d01b0e0631979f485e7311fafa451dd6d6f0eff10bc39 | held-out run, Qwen 3.8 27B: summary of the directory |
+| loop/h_summary.json | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/loop/h_summary.json | 29690 | sha256:655f243f844ed8923a4908378acf4353eca2e99a114582a89bcf2784bb5f5be1 | held-out run, Qwen 3.8 27B: summary of the directory |
+| loop/qwen38-27b_ladder_think-off_steps16_r1.h.json | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/loop/qwen38-27b_ladder_think-off_steps16_r1.h.json | 132853 | sha256:5eab73b6dba0de36c347c90d231b6709a02b7618429f785cf5f95f8b589aaab6 | held-out run, Qwen 3.8 27B (scored) |
+| loop/qwen38-27b_ladder_think-off_steps16_r1.json | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/loop/qwen38-27b_ladder_think-off_steps16_r1.json | 1000675 | sha256:9d30c762ee92ebe166b577590710f9f31905c91645a9343e6ae3c14d00b84964 | held-out run, Qwen 3.8 27B |
+| loop/qwen38-27b_ladder_think-off_steps16_r2.h.json | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/loop/qwen38-27b_ladder_think-off_steps16_r2.h.json | 132852 | sha256:387c310daa5f38de28ee92b2451bd8d1b102250bca77c31e1fb7893b62d49325 | held-out run, Qwen 3.8 27B (scored) |
+| loop/qwen38-27b_ladder_think-off_steps16_r2.json | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/loop/qwen38-27b_ladder_think-off_steps16_r2.json | 1011514 | sha256:7a3702edf7d3b58d971b16271fd64862a13c181d8709084371e77f1889917c14 | held-out run, Qwen 3.8 27B |
+| loop/qwen38-27b_ladder_think-off_steps16_r3.h.json | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/loop/qwen38-27b_ladder_think-off_steps16_r3.h.json | 132920 | sha256:d05690263a6bc4fa67e42d80dfbf98e3d6d9e74d77e8bb36b01600c04206c44c | held-out run, Qwen 3.8 27B (scored) |
+| loop/qwen38-27b_ladder_think-off_steps16_r3.json | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/loop/qwen38-27b_ladder_think-off_steps16_r3.json | 1024049 | sha256:7afa1b1bc4c860b6d08bdc23c99abedc4fdd5267509f17cbcd9d8475e7d9a3a8 | held-out run, Qwen 3.8 27B |
+| loop/qwen38-27b_ladder_think-off_steps16_r4.h.json | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/loop/qwen38-27b_ladder_think-off_steps16_r4.h.json | 132896 | sha256:273d3ce23792678d33aea3d0d02985ec85f6343780c7b043adf9aa8f98b297b0 | held-out run, Qwen 3.8 27B (scored) |
+| loop/qwen38-27b_ladder_think-off_steps16_r4.json | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/loop/qwen38-27b_ladder_think-off_steps16_r4.json | 1008045 | sha256:fedae5ee61f7138f68243b3dc62f790b31da800b1b76b2c310a0588a64d40931 | held-out run, Qwen 3.8 27B |
+| loop/qwen38-27b_ladder_think-off_steps16_r5.h.json | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/loop/qwen38-27b_ladder_think-off_steps16_r5.h.json | 132909 | sha256:8bbad76df4b9a1955ca8892ffd674811e591b864794834a847893ad9392f5f90 | held-out run, Qwen 3.8 27B (scored) |
+| loop/qwen38-27b_ladder_think-off_steps16_r5.json | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/loop/qwen38-27b_ladder_think-off_steps16_r5.json | 1008066 | sha256:385906fc6c246947614dcf5f3fc5375fe1b21c6c5b56115979f5263aecf60767 | held-out run, Qwen 3.8 27B |
+| loop/qwen38-27b_today_think-off_steps16_r1.h.json | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/loop/qwen38-27b_today_think-off_steps16_r1.h.json | 133968 | sha256:4e34e1fcf3634ff4acc6df3b435a78d31b5700ae9346514a065cf3f657563dc9 | held-out run, Qwen 3.8 27B (scored) |
+| loop/qwen38-27b_today_think-off_steps16_r1.json | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/loop/qwen38-27b_today_think-off_steps16_r1.json | 1038397 | sha256:b6eac75556bf721130887d38c18289b91f7d5501624f96da530010de04e8e483 | held-out run, Qwen 3.8 27B |
+| loop/qwen38-27b_today_think-off_steps16_r2.h.json | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/loop/qwen38-27b_today_think-off_steps16_r2.h.json | 134031 | sha256:cf705b46f7a466068b2d37b579725ead0a96e90937ae6182bb1eec2d2807656d | held-out run, Qwen 3.8 27B (scored) |
+| loop/qwen38-27b_today_think-off_steps16_r2.json | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/loop/qwen38-27b_today_think-off_steps16_r2.json | 1049638 | sha256:37e311d5d38201dd3a306365abf75659644fe7a7149b8b03716902fadb53795c | held-out run, Qwen 3.8 27B |
+| loop/qwen38-27b_today_think-off_steps16_r3.h.json | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/loop/qwen38-27b_today_think-off_steps16_r3.h.json | 133963 | sha256:2357c49f72c727e95f664dae544ad07994767354bb324da974c7c726cb43c485 | held-out run, Qwen 3.8 27B (scored) |
+| loop/qwen38-27b_today_think-off_steps16_r3.json | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/loop/qwen38-27b_today_think-off_steps16_r3.json | 1042510 | sha256:69df4dfd1b9e24295d39cf024cc5b5e83608933197ae53944af790d7e859727d | held-out run, Qwen 3.8 27B |
+| loop/qwen38-27b_today_think-off_steps16_r4.h.json | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/loop/qwen38-27b_today_think-off_steps16_r4.h.json | 133999 | sha256:02d799df3b85af91949fb9228af8aac807cc99f82f6f776d7d6a1eddf6290ba4 | held-out run, Qwen 3.8 27B (scored) |
+| loop/qwen38-27b_today_think-off_steps16_r4.json | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/loop/qwen38-27b_today_think-off_steps16_r4.json | 1052664 | sha256:691f470b8f500a9097620810113145b59fefe7f6b671b32dab5e01bb47e71359 | held-out run, Qwen 3.8 27B |
+| loop/qwen38-27b_today_think-off_steps16_r5.h.json | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/loop/qwen38-27b_today_think-off_steps16_r5.h.json | 134030 | sha256:ab589be7891dfcf709929cbdf0ee4ae83a57f7c1adf97e3ca119bbbfe1e82f19 | held-out run, Qwen 3.8 27B (scored) |
+| loop/qwen38-27b_today_think-off_steps16_r5.json | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/loop/qwen38-27b_today_think-off_steps16_r5.json | 1045821 | sha256:107702417a732a18150e864fd2843df61fc2120cb3ea6842f071960dcaf0b0b2 | held-out run, Qwen 3.8 27B |
+| queue.status | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/queue.status | 2885 | sha256:c8878d6879882d189a02577d775b71f403392d198a83e575c9d7ba1245887b13 | the run list or its log |
+| queue.txt | docs/evaluation/experiments/agent-loop-2026-12-14-heldout-qwen38/queue.txt | 5675 | sha256:64d0e1f329a3588743d70111345247be564d89b127ee7218f31e078937d139a9 | the run list or its log |
