@@ -1,21 +1,21 @@
 # POINTERS — EXP-2026-12-012
 
-Large artifacts live outside `docs/research/`, which must stay cloneable in
-seconds. This file is the only link between this experiment and its raw run
-output. **Every entry needs a hash** — the validator rejects a pointer without
-one, because a path alone does not tell you whether the file still holds what
-it held when the number was computed.
+Large artifacts live outside `docs/research/`. **Every entry needs a hash.**
 
 | Artifact | Path (repo-relative) | Bytes | SHA-256 | What it is |
 |---|---|---|---|---|
-| | | | | |
-
-If this experiment reads no raw output outside `docs/research/`, delete the
-table and write one line: `No external artifacts: <why>` — the validator
-rejects an empty table on a completed experiment.
-
-Regenerate hashes with:
-
-```bash
-uv run python -m utils.research_record.hashing <path>
-```
+| build_metrics.py | docs/evaluation/experiments/agent-loop-2026-12-22-heldout-qwen38-thinking/build_metrics.py | 5238 | sha256:10bb1157ca4bf7d3dca3f98afa5489a064b65cdc5256fe1635c934e3f1f1a34c | builds this record's metrics |
+| loop/h_agg.json | docs/evaluation/experiments/agent-loop-2026-12-22-heldout-qwen38-thinking/loop/h_agg.json | 2348 | sha256:fb74b3d39fd9d89a1b46f8f1771dcc8e9d7e6f7c8383c91fece79a78fa535912 | held-out run, Qwen 3.8 27B, thinking on: summary of the directory |
+| loop/h_summary.json | docs/evaluation/experiments/agent-loop-2026-12-22-heldout-qwen38-thinking/loop/h_summary.json | 14807 | sha256:4707888a64bd7f15c70233132fb9a4d37a32607bf8f744b77fde198c4505ee69 | held-out run, Qwen 3.8 27B, thinking on: summary of the directory |
+| loop/qwen38-27b_ladder_think-on_steps16_r1.h.json | docs/evaluation/experiments/agent-loop-2026-12-22-heldout-qwen38-thinking/loop/qwen38-27b_ladder_think-on_steps16_r1.h.json | 132882 | sha256:2de0cac8f28c49ed0d32a48740dcec15399b7b17e6358342a3be59c99dd1ad41 | held-out run, Qwen 3.8 27B, thinking on (scored) |
+| loop/qwen38-27b_ladder_think-on_steps16_r1.json | docs/evaluation/experiments/agent-loop-2026-12-22-heldout-qwen38-thinking/loop/qwen38-27b_ladder_think-on_steps16_r1.json | 1093293 | sha256:17d12565aa3c87c648948dc7795fab65738017c271d9411ce83ba3aa012b88a8 | held-out run, Qwen 3.8 27B, thinking on |
+| loop/qwen38-27b_ladder_think-on_steps16_r2.h.json | docs/evaluation/experiments/agent-loop-2026-12-22-heldout-qwen38-thinking/loop/qwen38-27b_ladder_think-on_steps16_r2.h.json | 132815 | sha256:8f9b617ec71a00b9db3c97c40d2d8b84af9dde9ba0e3a49505525a62c20c43ec | held-out run, Qwen 3.8 27B, thinking on (scored) |
+| loop/qwen38-27b_ladder_think-on_steps16_r2.json | docs/evaluation/experiments/agent-loop-2026-12-22-heldout-qwen38-thinking/loop/qwen38-27b_ladder_think-on_steps16_r2.json | 1080670 | sha256:817f866f72e8f0484a52b5e6cf3399250a4b5f5f6ed076cdee2d8d1eaf641787 | held-out run, Qwen 3.8 27B, thinking on |
+| loop/qwen38-27b_ladder_think-on_steps16_r3.h.json | docs/evaluation/experiments/agent-loop-2026-12-22-heldout-qwen38-thinking/loop/qwen38-27b_ladder_think-on_steps16_r3.h.json | 132937 | sha256:3b18669d4089c9d134a689fe64a46a2cc1da3191321a35312b4c3a5c6a189ff8 | held-out run, Qwen 3.8 27B, thinking on (scored) |
+| loop/qwen38-27b_ladder_think-on_steps16_r3.json | docs/evaluation/experiments/agent-loop-2026-12-22-heldout-qwen38-thinking/loop/qwen38-27b_ladder_think-on_steps16_r3.json | 1092839 | sha256:5fbf379543b8e2a0e0917e82938f671ec70a60e03cfd8937f8ec560680986875 | held-out run, Qwen 3.8 27B, thinking on |
+| loop/qwen38-27b_ladder_think-on_steps16_r4.h.json | docs/evaluation/experiments/agent-loop-2026-12-22-heldout-qwen38-thinking/loop/qwen38-27b_ladder_think-on_steps16_r4.h.json | 132838 | sha256:60ce716d0b2aae7934ac6ade743ea19f7db034e63ce33417cee0bd9fcdcc06a3 | held-out run, Qwen 3.8 27B, thinking on (scored) |
+| loop/qwen38-27b_ladder_think-on_steps16_r4.json | docs/evaluation/experiments/agent-loop-2026-12-22-heldout-qwen38-thinking/loop/qwen38-27b_ladder_think-on_steps16_r4.json | 1062381 | sha256:7c2dcef675a637e45fb0ac6644d9aa3bdc9891767b3b3a7bc106245c30c56ed9 | held-out run, Qwen 3.8 27B, thinking on |
+| loop/qwen38-27b_ladder_think-on_steps16_r5.h.json | docs/evaluation/experiments/agent-loop-2026-12-22-heldout-qwen38-thinking/loop/qwen38-27b_ladder_think-on_steps16_r5.h.json | 132792 | sha256:92fcfce25d9aaca046b2bde52800fb4e8cf3c792af743f338b24bfd3287edbfd | held-out run, Qwen 3.8 27B, thinking on (scored) |
+| loop/qwen38-27b_ladder_think-on_steps16_r5.json | docs/evaluation/experiments/agent-loop-2026-12-22-heldout-qwen38-thinking/loop/qwen38-27b_ladder_think-on_steps16_r5.json | 1057735 | sha256:fe0b65559841c0e486769c2e4f5f3ed1eb47b6c2f37571ce93ee333d4c3af253 | held-out run, Qwen 3.8 27B, thinking on |
+| queue.status | docs/evaluation/experiments/agent-loop-2026-12-22-heldout-qwen38-thinking/queue.status | 1577 | sha256:81f9602f88696dbe3c530ea51f8528d765ccecdb86872bdf4700bd7e84e13ae4 | the run list or its log |
+| queue.txt | docs/evaluation/experiments/agent-loop-2026-12-22-heldout-qwen38-thinking/queue.txt | 2965 | sha256:e72e76b383e92efb4811fec65653e557f8345ad15f3fa56caaf59304b74f6d2d | the run list or its log |
