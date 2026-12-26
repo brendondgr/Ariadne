@@ -1,21 +1,33 @@
 # POINTERS — EXP-2026-12-013
 
-Large artifacts live outside `docs/research/`, which must stay cloneable in
-seconds. This file is the only link between this experiment and its raw run
-output. **Every entry needs a hash** — the validator rejects a pointer without
-one, because a path alone does not tell you whether the file still holds what
-it held when the number was computed.
+Large artifacts live outside `docs/research/`. **Every entry needs a hash.**
 
 | Artifact | Path (repo-relative) | Bytes | SHA-256 | What it is |
 |---|---|---|---|---|
-| | | | | |
-
-If this experiment reads no raw output outside `docs/research/`, delete the
-table and write one line: `No external artifacts: <why>` — the validator
-rejects an empty table on a completed experiment.
-
-Regenerate hashes with:
-
-```bash
-uv run python -m utils.research_record.hashing <path>
-```
+| build_metrics.py | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/build_metrics.py | 5051 | sha256:62befeefc9f6c04cf39df428fa7e13348b769b2c0ac3e994d1f294aa17c12a2f | builds this record's metrics |
+| loop/h_agg.json | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/loop/h_agg.json | 4722 | sha256:e1760ecfdc9380ccdd510343695bacff76c78273487f0f3898c737e3d0de6231 | held-out run, NemoChonk Nano: summary of the directory |
+| loop/h_summary.json | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/loop/h_summary.json | 29829 | sha256:2d3f46eaf34ee6cce1440dc5ccc9acf7fa17097ba6769362fb39cbef9abcdbdc | held-out run, NemoChonk Nano: summary of the directory |
+| loop/nemochonk-nano_ladder_think-off_steps16_r1.h.json | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/loop/nemochonk-nano_ladder_think-off_steps16_r1.h.json | 132838 | sha256:e1755bf806c985eba0e2ebdf908ac04fa64eabe9f1b099ebefe2bc165ec2a583 | held-out run, NemoChonk Nano, thinking off (scored) |
+| loop/nemochonk-nano_ladder_think-off_steps16_r1.json | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/loop/nemochonk-nano_ladder_think-off_steps16_r1.json | 1174270 | sha256:58e97a0b0af426ed192fd86b6983bc557dbd599ed9438a447586368b97d58167 | held-out run, NemoChonk Nano, thinking off |
+| loop/nemochonk-nano_ladder_think-off_steps16_r2.h.json | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/loop/nemochonk-nano_ladder_think-off_steps16_r2.h.json | 132851 | sha256:f04903e8a7a6825d0fc04834bc2e847edfc76d157954a989424bb49a421d2883 | held-out run, NemoChonk Nano, thinking off (scored) |
+| loop/nemochonk-nano_ladder_think-off_steps16_r2.json | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/loop/nemochonk-nano_ladder_think-off_steps16_r2.json | 1120098 | sha256:b88acd6bb77d4675649949aef412d896f815323cfcc083ed5b8ce2b9d8372907 | held-out run, NemoChonk Nano, thinking off |
+| loop/nemochonk-nano_ladder_think-off_steps16_r3.h.json | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/loop/nemochonk-nano_ladder_think-off_steps16_r3.h.json | 132809 | sha256:957e84c95a87568cd37b539f3dfb41971cec3033e077f07ed72d4942bdeb896d | held-out run, NemoChonk Nano, thinking off (scored) |
+| loop/nemochonk-nano_ladder_think-off_steps16_r3.json | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/loop/nemochonk-nano_ladder_think-off_steps16_r3.json | 1085540 | sha256:e9bd7e4c726bf30dcf2cd5680707081106cdc02c8594d224943930583b1e4fa0 | held-out run, NemoChonk Nano, thinking off |
+| loop/nemochonk-nano_ladder_think-off_steps16_r4.h.json | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/loop/nemochonk-nano_ladder_think-off_steps16_r4.h.json | 132794 | sha256:a14ae97ae89a68e1ac3c854286a1efa7d99066e29a7f23fd909f1b3b756bba25 | held-out run, NemoChonk Nano, thinking off (scored) |
+| loop/nemochonk-nano_ladder_think-off_steps16_r4.json | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/loop/nemochonk-nano_ladder_think-off_steps16_r4.json | 1113097 | sha256:1e4e283a862666d5d71b8cf684055e461381742d55eb7435c2ef0561ea70d432 | held-out run, NemoChonk Nano, thinking off |
+| loop/nemochonk-nano_ladder_think-off_steps16_r5.h.json | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/loop/nemochonk-nano_ladder_think-off_steps16_r5.h.json | 132812 | sha256:ed21fecee9de6eacaf24203c8e7be443eeff2bc8cae320a814b797457578422d | held-out run, NemoChonk Nano, thinking off (scored) |
+| loop/nemochonk-nano_ladder_think-off_steps16_r5.json | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/loop/nemochonk-nano_ladder_think-off_steps16_r5.json | 1086239 | sha256:a5a4f36f0bd8f1229581bdf54ad9bf65c28991c0dde6a5015d093d610350c916 | held-out run, NemoChonk Nano, thinking off |
+| loop/nemochonk-nano_ladder_think-on_steps16_r1.h.json | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/loop/nemochonk-nano_ladder_think-on_steps16_r1.h.json | 132630 | sha256:62b6164f02adf9cb1f80976fe2ce6f20861f21af155a4f0d109279e87c677611 | held-out run, NemoChonk Nano, thinking on (scored) |
+| loop/nemochonk-nano_ladder_think-on_steps16_r1.json | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/loop/nemochonk-nano_ladder_think-on_steps16_r1.json | 1290728 | sha256:5dcace0780e28d3125c7bee4c9ce65c7361f5247d17c2f4a5060415a4e533ba6 | held-out run, NemoChonk Nano, thinking on |
+| loop/nemochonk-nano_ladder_think-on_steps16_r2.h.json | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/loop/nemochonk-nano_ladder_think-on_steps16_r2.h.json | 132648 | sha256:c1c709f314496bb4de9c58b7efb3dbfab94b6bc71d70369070da5090a80783f1 | held-out run, NemoChonk Nano, thinking on (scored) |
+| loop/nemochonk-nano_ladder_think-on_steps16_r2.json | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/loop/nemochonk-nano_ladder_think-on_steps16_r2.json | 1381595 | sha256:f029e7dff6f75656239855292818bfd984d09baa24fb82fd5c049938f4e22e6f | held-out run, NemoChonk Nano, thinking on |
+| loop/nemochonk-nano_ladder_think-on_steps16_r3.h.json | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/loop/nemochonk-nano_ladder_think-on_steps16_r3.h.json | 132583 | sha256:08751186a7619ec51564dded47c748956136b3ceb42ef1017d01895a1713a916 | held-out run, NemoChonk Nano, thinking on (scored) |
+| loop/nemochonk-nano_ladder_think-on_steps16_r3.json | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/loop/nemochonk-nano_ladder_think-on_steps16_r3.json | 1251631 | sha256:0d3b8e9c33df75d3c56cf706c8b48e03244814490a60da865364f19765d9566c | held-out run, NemoChonk Nano, thinking on |
+| loop/nemochonk-nano_ladder_think-on_steps16_r4.h.json | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/loop/nemochonk-nano_ladder_think-on_steps16_r4.h.json | 132719 | sha256:a6e04cf4db99fab1b839ff4f30a43e289b9c5885e27c2172aaa99cad0f5ec79f | held-out run, NemoChonk Nano, thinking on (scored) |
+| loop/nemochonk-nano_ladder_think-on_steps16_r4.json | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/loop/nemochonk-nano_ladder_think-on_steps16_r4.json | 1272988 | sha256:f04a6ece566024d1440df7b9dc419ad7083238db058ba8f9aa545b22b02a2175 | held-out run, NemoChonk Nano, thinking on |
+| loop/nemochonk-nano_ladder_think-on_steps16_r5.h.json | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/loop/nemochonk-nano_ladder_think-on_steps16_r5.h.json | 132669 | sha256:0658d8b56c7ab138ecf13144d9c06a6c8ad61894fa833ceeeb49e25733b1ef5a | held-out run, NemoChonk Nano, thinking on (scored) |
+| loop/nemochonk-nano_ladder_think-on_steps16_r5.json | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/loop/nemochonk-nano_ladder_think-on_steps16_r5.json | 1356521 | sha256:3e3b431a111641d64fe35308f11cbf5c7a611e285330209d60388509e1839c40 | held-out run, NemoChonk Nano, thinking on |
+| paired.json | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/paired.json | 6704 | sha256:8ffce4831e0feb646888a31d6a17501e9449898b3ecbd42f1e4d926764119fc2 | its output |
+| paired.py | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/paired.py | 4420 | sha256:c640ad6d579a3b768db23a0ca1e5b108f674da9ec804adefb211a3b7308d85a4 | question-by-question comparison |
+| queue.status | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/queue.status | 2988 | sha256:e38541062de7a26ff560189d3dfec36c9faac6c58eed74317d5636def5eabb79 | the run list or its log |
+| queue.txt | docs/evaluation/experiments/agent-loop-2026-12-26-heldout-nemochonk/queue.txt | 5885 | sha256:b49833cc92614d88b3135a4a33fe713e1ef1a323b9b8cd797dc9c4150eeababf | the run list or its log |

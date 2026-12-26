@@ -151,5 +151,6 @@ this file says which number is *current*.
 | [`EXP-2026-12-010`](experiments/EXP-2026-12-010-era2-agent-loop-heldout-v9-control/) | 2026-12-14 | `heldout_right_off_minus_on` | 2.8000 ± 0.0000 (n=5) | — | — |
 | [`EXP-2026-12-011`](experiments/EXP-2026-12-011-era2-agent-loop-heldout-second-model/) | 2026-12-14 | `heldout_qwen38_loop_ladder_exact_of_answerable` | 0.8685 ± 0.0000 (n=5) | — | — |
 | [`EXP-2026-12-012`](experiments/EXP-2026-12-012-era2-agent-loop-heldout-qwen38-thinking/) | 2026-12-22 | `heldout_qwen38_loop_ladder_thinking_on_right` | 316.0000 ± 1.0954 (n=5) | — | — |
+| [`EXP-2026-12-013`](experiments/EXP-2026-12-013-era2-agent-loop-heldout-nemochonk/) | 2026-12-26 | `heldout_nemochonk_loop_ladder_thinking_on_right` | 325.6000 ± 3.0067 (n=5) | — | — |
 
-**25 withdrawn figure(s), 6 superseded experiment(s), 92 current headline(s).**
+**25 withdrawn figure(s), 6 superseded experiment(s), 93 current headline(s).**
