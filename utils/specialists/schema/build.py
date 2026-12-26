@@ -267,3 +267,92 @@ def get_registry(data_dir: str | Path | None = None) -> SchemaRegistry:
 # Expose the underlying cache controls on the public entry point.
 get_registry.cache_clear = _cached_registry.cache_clear  # type: ignore[attr-defined]
 get_registry.cache_info = _cached_registry.cache_info  # type: ignore[attr-defined]
+
+
+# --------------------------------------------------------------------------- #
+# Checking a card against its graph (Era 2, Step 14)
+# --------------------------------------------------------------------------- #
+
+#: Above this share of nodes that share their name with another node, a look-up by name is often ambiguous.
+SHARED_NAME_SHARE = 0.20
+
+
+def lint_card(card: dict[str, Any], nodes: Any, relationships: Any) -> dict[str, list[str]]:
+    """What is wrong with ``card`` for the graph in ``nodes`` and ``relationships``.
+
+    ``errors`` make the card unusable: it names something the graph does not have, or the reverse; a
+    link type has no direction; a name cannot be written in a query; two link types are one in Gremlin;
+    an id is missing or repeated. ``warnings`` are true of the graph and worth knowing.
+    """
+    from utils.graph_loader.stores.gremlin import gremlin_edge_label
+    from utils.kg_builder.property_encoding import SAFE_PROPERTY_KEY, stored_properties
+
+    errors: list[str] = []
+    warnings: list[str] = []
+
+    def differ(what: str, on_card: set[str], in_graph: set[str]) -> None:
+        errors.extend(f"{what} on the card but not in the graph: {x}" for x in sorted(on_card - in_graph))
+        errors.extend(f"{what} in the graph but not on the card: {x}" for x in sorted(in_graph - on_card))
+
+    label_of: dict[str, str] = {}
+    held: dict[str, set[str]] = defaultdict(set)
+    names: dict[str, int] = defaultdict(int)
+    unnamed: dict[str, int] = defaultdict(int)
+    count: dict[str, int] = defaultdict(int)
+    described = 0
+    for n in nodes:
+        i, lab = n.get("id"), str(n.get("label"))
+        if not i:
+            errors.append(f"a {lab} node has no id")
+            continue
+        if i in label_of:
+            errors.append(f"id used twice: {i}")
+        label_of[i] = lab
+        count[lab] += 1
+        held[lab] |= {"id", *stored_properties(n.get("properties"))}
+        described += bool((n.get("properties") or {}).get("description"))
+        if n.get("name"):
+            held[lab].add("name")
+        if n.get("name") and n["name"] != i:
+            names[str(n["name"]).strip().lower()] += 1
+        else:
+            unnamed[lab] += 1
+    seen: dict[str, set[tuple[str, str]]] = defaultdict(set)
+    for r in relationships:
+        if r["source_id"] not in label_of or r["target_id"] not in label_of:
+            errors.append(f"link {r.get('id')} points at a node that is not there")
+            continue
+        seen[r["type"]].add((label_of[r["source_id"]], label_of[r["target_id"]]))
+
+    labels, types = set(card.get("node_labels") or []), set(card.get("relationship_types") or [])
+    differ("label", labels, set(count))
+    differ("link type", types, set(seen))
+    for lab in sorted(labels & set(count)):
+        differ(f"{lab} property", set((card.get("node_properties") or {}).get(lab) or {}), held[lab])
+    patterns = (card.get("safety") or {}).get("allowed_edge_patterns") or {}
+    for t in sorted(types):
+        if not patterns.get(t):
+            errors.append(f"link type {t} has no direction on the card")
+        else:
+            differ(f"{t} direction", {f"{a} -> {b}" for a, b in patterns[t]}, {f"{a} -> {b}" for a, b in seen[t]})
+    for what, xs in (("label", labels), ("link type", types),
+                     ("property", {p for ps in (card.get("node_properties") or {}).values() for p in ps})):
+        errors.extend(f"{what} cannot be written in a query: {x!r}" for x in sorted(xs) if not SAFE_PROPERTY_KEY.match(x))
+    stored: dict[str, str] = {}
+    for t in sorted(x for x in types if SAFE_PROPERTY_KEY.match(x)):
+        up = gremlin_edge_label(t)
+        if up in stored:
+            errors.append(f"link types {stored[up]} and {t} are one in Gremlin: {up}")
+        stored.setdefault(up, t)
+
+    for lab in sorted(count):
+        if unnamed[lab]:
+            warnings.append(f"{unnamed[lab]} of {count[lab]} {lab} nodes have no readable name")
+    shared = sum(c for c in names.values() if c > 1)
+    if names and shared / sum(names.values()) > SHARED_NAME_SHARE:
+        warnings.append(f"{shared} of {sum(names.values())} named nodes share their name with another node")
+    if not described:
+        warnings.append("no node has a description")
+    joined = {x for ps in seen.values() for p in ps for x in p}
+    warnings.extend(f"{lab} has no links" for lab in sorted(set(count) - joined))
+    return {"errors": errors, "warnings": warnings}

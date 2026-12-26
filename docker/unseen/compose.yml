@@ -1,0 +1,31 @@
+# Era 2 Step 14: one pair of stores for one new graph. Started and stopped by
+#   uv run python scripts/new_graph.py up <graph>     (and: down <graph>)
+# which fills in the names, the ports of the graph's registration and the memory limits.
+#
+# Reachable from this machine only. Neo4j keeps its data on a named volume; Gremlin holds its graph in
+# memory, so a restart empties it and `run <graph> --from load` fills it again.
+services:
+  neo4j:
+    image: neo4j:5.26
+    container_name: unseen-${GRAPH:?}-neo4j
+    mem_limit: ${NEO4J_LIMIT:?}
+    ports:
+      - "127.0.0.1:${NEO4J_PORT:?}:7687"
+    environment:
+      NEO4J_AUTH: ${NEO4J_AUTH:-neo4j/password}
+      NEO4J_server_memory_heap_max__size: ${NEO4J_HEAP:?}
+      NEO4J_server_memory_pagecache_size: ${NEO4J_CACHE:?}
+    volumes:
+      - neo4j-data:/data
+
+  gremlin:
+    image: tinkerpop/gremlin-server:3.8.0
+    container_name: unseen-${GRAPH:?}-gremlin
+    mem_limit: ${GREMLIN_LIMIT:?}
+    ports:
+      - "127.0.0.1:${GREMLIN_PORT:?}:8182"
+    environment:
+      JAVA_OPTIONS: -Xms256m -Xmx${GREMLIN_HEAP:?}
+
+volumes:
+  neo4j-data:

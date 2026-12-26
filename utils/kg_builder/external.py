@@ -1,0 +1,278 @@
+#!/usr/bin/env python3
+"""Any property graph -> Ariadne's canonical files (Era 2, Step 14).
+
+A source reader yields a :class:`SourceGraph`: nodes and links as the source has them.
+:func:`normalise` applies one set of rules to every graph, and :func:`write_canonical` writes the
+files the loader, the schema registry and the name look-up read. Nothing here names a graph.
+
+The rules:
+
+* **One id per node**: the public id the reader found, if every node that has one has its own; else
+  ``NODE-<n>``, numbered in the order of the source's own keys. The same source gives the same ids. The
+  source key is kept in ``canonical/source-ids.json``, not on the node.
+* **Names the stores cannot hold** (a space, a hyphen, a leading digit) get ``_`` for each such
+  character. Two names that become equal are an error, never a merge.
+* **Reserved property names** (``id``, ``eid``, ``attack_id``, ``stix_type``, ``properties_json``) are
+  kept as ``source_<name>``: the stores and the tools give those names a meaning of their own.
+* **Labels that start with ``_``** belong to a tool, not to the data (Neo4j Bloom writes some). Their
+  nodes and links are left out, and counted.
+* **Values:** dates and times as ISO text; map points dropped, and counted; the rest by
+  :mod:`utils.kg_builder.property_encoding`.
+* **A node's name** is the value of its label's key property: ``name``, ``title`` or ``<label>Name``; else
+  a text property ending in ``name`` if most nodes have their own value (an order's ``shipName`` is its
+  customer's name, not its own); else a property that is different on every node of the label. A node left without one is named by its
+  id, because the name look-up holds only entities that have a name. The card check counts those.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections import Counter, defaultdict
+from collections.abc import Iterable
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from .exporters.gremlin import export_gremlin_artifacts
+from .exporters.neo4j_csv import export_neo4j_csv_artifacts
+from .io import file_sha256, write_json, write_jsonl, write_text
+from .property_encoding import stored_properties
+
+RESERVED = ("id", "eid", "attack_id", "stix_type", "properties_json")
+_SAFE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
+#: An id a person can type: what the question generator and the name look-up accept.
+_PUBLIC = re.compile(r"^(?!NODE-)[A-Za-z0-9][A-Za-z0-9_.-]{0,23}$")
+_POINTS = ("CartesianPoint", "WGS84Point", "Point")
+#: A longer text is a description, not a name.
+NAME_CHARS = 80
+OWN_NAME_SHARE = 0.8
+DATASET = re.compile(r"^[a-z][a-z0-9-]*$")
+
+
+class SourceError(ValueError):
+    """The source cannot be turned into canonical files under the rules."""
+
+
+@dataclass(frozen=True)
+class SourceNode:
+    key: str
+    labels: tuple[str, ...]
+    properties: dict[str, Any]
+    public_id: str | None = None
+
+
+@dataclass(frozen=True)
+class SourceLink:
+    type: str
+    source: str
+    target: str
+    properties: dict[str, Any]
+    key: str = ""
+
+
+@dataclass
+class SourceGraph:
+    nodes: list[SourceNode]
+    links: list[SourceLink]
+
+
+@dataclass
+class Canonical:
+    nodes: list[dict[str, Any]]
+    links: list[dict[str, Any]]
+    source_ids: dict[str, str]
+    keys: dict[str, str | None]
+    notes: dict[str, Any] = field(default_factory=dict)
+
+
+def safe_name(name: str) -> str:
+    """``name`` as the stores can hold it."""
+    s = re.sub(r"[^A-Za-z0-9_]", "_", str(name))
+    return s if _SAFE.match(s) else f"x{s}" if s else "x"
+
+
+def _rename(names: Iterable[str], what: str, reserved: tuple[str, ...] = ()) -> dict[str, str]:
+    out: dict[str, str] = {}
+    back: dict[str, str] = {}
+    for n in sorted(set(names)):
+        new = f"source_{n}" if n in reserved else safe_name(n)
+        if new in back:
+            raise SourceError(f"{what} names {back[new]!r} and {n!r} both become {new!r}")
+        out[n], back[new] = new, n
+    return out
+
+
+def _value(v: Any) -> Any:
+    """A source value as canonical JSON can hold it; ``None`` when it is not kept."""
+    if type(v).__name__ in _POINTS:
+        return None
+    if hasattr(v, "iso_format"):                       # the Neo4j driver's own date and time types
+        return v.iso_format()
+    if hasattr(v, "isoformat"):
+        return v.isoformat()
+    if isinstance(v, (list, tuple)):
+        return [x for x in (_value(i) for i in v) if x is not None]
+    return v
+
+
+def key_property(label: str, rows: list[dict[str, Any]]) -> str | None:
+    """The property that names a node of ``label`` (the rule in the module docstring), or ``None``."""
+    props = {k for r in rows for k in r}
+    low = label[:1].lower() + label[1:]
+    for k in ("name", "title", f"{low}Name", f"{low}_name"):
+        if k in props:
+            return k
+    for k in sorted(p for p in props if p.lower().endswith("name")):
+        vals = [r[k] for r in rows if k in r]
+        if all(isinstance(v, str) for v in vals) and len(set(vals)) >= OWN_NAME_SHARE * len(rows):
+            return k
+    return natural_key(rows)
+
+
+def natural_key(rows: list[dict[str, Any]]) -> str | None:
+    """A property every row has, with a different short value on each: text before whole numbers."""
+    if len(rows) < 2:
+        return None
+    for kind in (str, int):
+        for k in sorted(set.intersection(*(set(r) for r in rows))):
+            vals = [r[k] for r in rows]
+            if all(type(v) is kind and len(str(v)) <= NAME_CHARS for v in vals) and len(set(vals)) == len(vals):
+                return k
+    return None
+
+
+def normalise(src: SourceGraph) -> Canonical:
+    """The canonical records of ``src``, by the rules in the module docstring."""
+    if not src.nodes:
+        raise SourceError("the source has no nodes")
+    if len({n.key for n in src.nodes}) != len(src.nodes):
+        raise SourceError("two nodes share a source key")
+    skipped = Counter(n.labels[0] for n in src.nodes if n.labels and n.labels[0].startswith("_"))
+    nodes = [n for n in src.nodes if not (n.labels and n.labels[0].startswith("_"))]
+    if any(not n.labels for n in nodes):
+        raise SourceError("a node has no label")
+    held = {n.key for n in nodes}
+    known = {n.key for n in src.nodes}
+    lost = [k for k in src.links if k.source not in known or k.target not in known]
+    if lost:
+        raise SourceError(f"{len(lost)} links point at a node the source does not have")
+    links = [k for k in src.links if k.source in held and k.target in held]
+
+    labels = _rename((x for n in nodes for x in n.labels), "label")
+    types = _rename((k.type for k in links), "link type")
+    by_upper: dict[str, str] = {}
+    for t in types.values():
+        from utils.graph_loader.stores.gremlin import gremlin_edge_label
+
+        up = gremlin_edge_label(t)
+        if up in by_upper:
+            raise SourceError(f"link types {by_upper[up]!r} and {t!r} are both stored as {up!r} in Gremlin")
+        by_upper[up] = t
+    props = {lab: _rename((p for n in nodes if n.labels[0] == lab for p in n.properties), f"{lab} property", RESERVED)
+             for lab in sorted({n.labels[0] for n in nodes})}
+    eprops = {t: _rename((p for k in links if k.type == t for p in k.properties), f"{t} property", RESERVED)
+              for t in types}
+
+    dropped: Counter[str] = Counter()
+    clean: dict[str, dict[str, Any]] = {}
+    for n in nodes:
+        out = {}
+        for p, v in n.properties.items():
+            val = _value(v)
+            if val is None:
+                if v is not None:
+                    dropped[f"{n.labels[0]}.{p}"] += 1
+                continue
+            out[props[n.labels[0]][p]] = val
+        clean[n.key] = out
+    rows: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for n in nodes:
+        rows[n.labels[0]].append(clean[n.key])
+    keys = {lab: key_property(labels[lab], rows[lab]) for lab in props}
+
+    order = sorted(nodes, key=lambda n: (n.labels[0], n.key))
+    public = [n.public_id for n in order if n.public_id is not None]
+    if len(set(public)) != len(public) or any(not _PUBLIC.match(p) for p in public):
+        raise SourceError("the public ids are not all different, or not all short words")
+    ids = {n.key: n.public_id or f"NODE-{i}" for i, n in enumerate(order, 1)}
+    recs = []
+    for n in order:
+        p = dict(clean[n.key])
+        k = keys[n.labels[0]]
+        name = p.get(k) if k else None
+        if k == "name":
+            p.pop("name", None)
+        own = [labels[x] for x in n.labels]
+        recs.append({"id": ids[n.key], "label": own[0], "labels": own,
+                     "name": ids[n.key] if name in (None, "", []) else str(name), "properties": p})
+    edges = []
+    for lk in links:
+        p = {eprops[lk.type][k]: val for k, v in lk.properties.items() if (val := _value(v)) is not None}
+        edges.append({"type": types[lk.type], "source_id": ids[lk.source], "target_id": ids[lk.target], "properties": p,
+                      "_order": (types[lk.type], ids[lk.source], ids[lk.target], json.dumps(p, sort_keys=True), lk.key)})
+    edges.sort(key=lambda e: e["_order"])
+    for i, e in enumerate(edges, 1):
+        del e["_order"]
+        e["id"] = f"LINK-{i}"
+    renamed = {f"{w}": {a: b for a, b in m.items() if a != b} for w, m in
+               (("labels", labels), ("link_types", types), *((f"{lab} properties", m) for lab, m in props.items()),
+                *((f"{t} properties", m) for t, m in eprops.items()))}
+    notes = {"renamed": {k: v for k, v in renamed.items() if v}, "tool_labels_left_out": dict(skipped),
+             "links_left_out_with_them": len(src.links) - len(links), "values_dropped": dict(sorted(dropped.items()))}
+    return Canonical(recs, edges, {ids[k]: k for k in ids}, {labels[lab]: k for lab, k in keys.items()}, notes)
+
+
+def counts_of(nodes: list[dict[str, Any]], links: list[dict[str, Any]]) -> dict[str, Any]:
+    return {"nodes": len(nodes), "relationships": len(links),
+            "nodes_by_label": dict(sorted(Counter(n["label"] for n in nodes).items())),
+            "relationships_by_type": dict(sorted(Counter(e["type"] for e in links).items()))}
+
+
+def write_canonical(graph: Canonical, data_dir: str | Path, dataset: str) -> Path:
+    """Write ``<data_dir>/graphs/<dataset>/{canonical,exports}``; returns the canonical folder.
+
+    The same graph gives the same bytes: nothing written here holds a time or a host.
+    """
+    if not DATASET.match(dataset):
+        raise SourceError(f"a graph's name is lower-case letters, digits and hyphens: {dataset!r}")
+    root = Path(data_dir) / "graphs" / dataset
+    canon = root / "canonical"
+    nodes = sorted(graph.nodes, key=lambda n: n["id"])
+    links = sorted(graph.links, key=lambda e: (e["type"], e["source_id"], e["target_id"], e["id"]))
+    label_of = {n["id"]: n["label"] for n in nodes}
+    patterns = sorted({(label_of[e["source_id"]], e["type"], label_of[e["target_id"]]) for e in links})
+    labels = sorted({n["label"] for n in nodes})
+    write_jsonl(canon / "nodes.jsonl", nodes)
+    write_jsonl(canon / "relationships.jsonl", links)
+    write_json(canon / "schema.json", {
+        "schema_version": "1.0", "dataset": dataset, "node_labels": labels,
+        "relationship_types": sorted({e["type"] for e in links}),
+        "relationship_endpoints": [{"source": s, "type": t, "target": o} for s, t, o in patterns]})
+    write_json(canon / "source-ids.json", graph.source_ids)
+    neo = export_neo4j_csv_artifacts(nodes, links, root / "exports" / "neo4j", dataset=dataset)
+    cons = root / "exports" / "neo4j" / "constraints.cypher"
+    write_text(cons, "".join(f"CREATE CONSTRAINT {lab}_id_unique IF NOT EXISTS FOR (n:{lab}) REQUIRE n.id IS UNIQUE;\n"
+                             for lab in labels))
+    gre = export_gremlin_artifacts(nodes, links, root / "exports" / "gremlin")
+    files = {"canonical": {"nodes_jsonl": canon / "nodes.jsonl", "relationships_jsonl": canon / "relationships.jsonl",
+                           "schema_json": canon / "schema.json"},
+             "neo4j": {"nodes_csv": neo["nodes"], "relationships_csv": neo["relationships"], "constraints_cypher": cons},
+             "gremlin": {"nodes_jsonl": gre["nodes"], "relationships_jsonl": gre["relationships"]}}
+    text = {k: {n: Path(p).as_posix() for n, p in v.items()} for k, v in files.items()}
+    hashes = {**{n: file_sha256(Path(p)) for n, p in files["canonical"].items()},
+              **{f"{b}_{n}": file_sha256(Path(p)) for b in ("neo4j", "gremlin") for n, p in files[b].items()}}
+    write_json(canon / "manifest.json", {
+        "schema_version": "1.0", "dataset": dataset, "counts": counts_of(nodes, links), "canonical": text["canonical"],
+        "exports": {b: text[b] for b in ("neo4j", "gremlin")}, "hashes": hashes, "keys": graph.keys,
+        "notes": graph.notes})
+    return canon
+
+
+def stored_view(properties: dict[str, Any]) -> dict[str, Any]:
+    """The properties of one record as both stores should hold them."""
+    return stored_properties(properties)
+
+
+__all__ = ["Canonical", "RESERVED", "SourceError", "SourceGraph", "SourceLink", "SourceNode", "counts_of",
+           "key_property", "normalise", "safe_name", "stored_view", "write_canonical"]
