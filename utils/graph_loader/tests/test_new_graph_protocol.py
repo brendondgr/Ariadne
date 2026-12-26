@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+import yaml
 
 from utils.graph_loader import compare as C
 from utils.graph_loader.protocol import probes as P
@@ -518,3 +519,51 @@ def test_link_kinds_are_drawn_evenly():
             return [F("MANY", "out", f"L{i}") for i in range(30)] + [F("ONE", "out", "L0"), F("TWO", "in", "L1")]
     got = P.draw_slots({"dataset": "x", "node_labels": ["A"]}, Reg(), n=4)
     assert {s.rel for s in got} == {"MANY", "ONE", "TWO"} and len(got) == 4
+
+
+def test_the_graphs_held_out_for_step_15_are_refused_until_its_switch_is_set(monkeypatch):
+    from scripts import new_graph
+    from utils.graph_loader.protocol import registration as reg
+
+    files = sorted(new_graph.REGISTRATIONS.glob("*.yaml"))
+    held = [r for r in (reg.load(p, listing=True) for p in files) if r.held_out]
+    assert [r.name for r in held] == ["openstreetmap", "twitter-trolls"]
+    dumps = [reg.load(p, listing=True).source_location for p in files]
+    monkeypatch.delenv(reg.HELD_OUT_SWITCH, raising=False)
+    monkeypatch.setattr(new_graph, "provenance", lambda: {"commit": "c", "code": "c", "dirty": False})
+    monkeypatch.setattr(new_graph.subprocess, "run", lambda *a, **k: pytest.fail("a command ran for a closed graph"))
+    for r in held:
+        assert dumps.count(r.source_location) == 1          # nor is its dump open under another name
+        for command in (["run", r.name], ["run", r.name, "--draft", "--to", "register"], ["up", r.name]):
+            with pytest.raises(reg.RegistrationError, match="held out for Step 15"):
+                new_graph.main(command)
+        monkeypatch.setenv(reg.HELD_OUT_SWITCH, "open")
+        assert reg.load(new_graph.registration_file(r.name)).name == r.name
+        monkeypatch.delenv(reg.HELD_OUT_SWITCH)
+
+
+def test_a_private_graph_is_registered_outside_git_and_reported_by_totals_only(tmp_path, monkeypatch, capsys):
+    import subprocess
+
+    from scripts import new_graph
+
+    assert not list(new_graph.REGISTRATIONS.glob("private-*"))
+    where = new_graph.registration_file("private-7")
+    assert subprocess.run(["git", "check-ignore", "-q", str(where)], cwd=new_graph.REPO, check=False).returncode == 0
+    monkeypatch.setattr(new_graph, "DATA", tmp_path)
+    monkeypatch.setattr(new_graph, "REGISTRATIONS", tmp_path / "none")
+    where = new_graph.registration_file("private-7")
+    where.parent.mkdir(parents=True)
+    where.write_text(yaml.safe_dump({"name": "private-7", "group": "format-seen", "licence": "x", "publish": True,
+                                     "source": {"format": "canonical", "location": "real-place"},
+                                     "stores": {"neo4j": "bolt://localhost:5999", "gremlin": "ws://localhost:6999/g"}}))
+    work = tmp_path / "reports" / "private-7"
+    work.mkdir(parents=True)
+    (work / "report.json").write_text(json.dumps({"steps": {
+        "register": {"counts": {"nodes": 12, "relationships": 34}}, "card": {"link_kinds": 56}}}))
+    (work / "attempts.jsonl").write_text(json.dumps({"code": {"dirty": False}, "failed": {"load": "SecretKind differs"},
+                                                     "passed": False, "promoted": False, "ariadne_failed": []}) + "\n")
+    new_graph.main(["report"])
+    out = capsys.readouterr().out
+    assert "| private-7 | format-seen | 12 | 34 | — |" in out
+    assert "SecretKind" not in out and "real-place" not in out and "56" not in out

@@ -11,7 +11,8 @@
 ``questions`` and ``loop`` call the model, so they run under the slot helper, which sets the worker count:
     python3 ~/.cache/ariadne-locks/model_slots.py --chat step14 -- uv run python scripts/new_graph.py run ...
 
-The input is ``docs/evaluation/new-graphs/<graph>.yaml``. Everything made goes to ``data-new-graphs/``,
+The input is ``docs/evaluation/new-graphs/<graph>.yaml``. A private graph is called ``private-<n>`` and its
+file is in ``data-new-graphs/registrations/``, not in git. Everything made goes to ``data-new-graphs/``,
 which is not in git: the canonical files, the card, the probes, the run logs and the report.
 
 Uncommitted code is refused, because a result has to name the code that made it. ``--draft`` allows it
@@ -34,6 +35,7 @@ REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 REGISTRATIONS = REPO / "docs" / "evaluation" / "new-graphs"
 DATA = Path("data-new-graphs")
+PRIVATE = "private-"
 CODE = ("utils", "scripts", "main.py", "pyproject.toml", "uv.lock")
 MODEL = "qwen40-35b"
 MODEL_STEPS = {"questions", "loop"}
@@ -57,6 +59,10 @@ def provenance() -> dict[str, Any]:
             "dirty": bool(_git("status", "--porcelain", "--", *CODE))}
 
 
+def registration_file(graph: str) -> Path:
+    return (DATA / "registrations" if graph.startswith(PRIVATE) else REGISTRATIONS) / f"{graph}.yaml"
+
+
 def cmd_run(a: argparse.Namespace) -> int:
     from utils.config import load_env
     from utils.graph_loader.protocol.registration import load
@@ -66,7 +72,7 @@ def cmd_run(a: argparse.Namespace) -> int:
     code = provenance()
     if code["dirty"] and not a.draft:
         raise SystemExit("there is uncommitted code: commit it, or pass --draft for a run that cannot pass")
-    reg = load(REGISTRATIONS / f"{a.graph}.yaml")
+    reg = load(registration_file(a.graph))
     span = STEPS[STEPS.index(a.first): STEPS.index(a.last) + 1]
     writer = model = None
     slots = os.environ.get("ARIADNE_MODEL_SLOTS")
@@ -129,11 +135,11 @@ def cmd_up(a: argparse.Namespace) -> int:
     from utils.graph_loader.protocol.steps import LiveStores
 
     load_env()
-    reg = load(REGISTRATIONS / f"{a.graph}.yaml")
+    reg = load(registration_file(a.graph))
     running = {n.rsplit("-", 1)[0].removeprefix("unseen-") for n in
                _docker("ps", "--filter", "name=^unseen-", "--format", "{{.Names}}").split()
                if not n.startswith("unseen-tmp-")} - {reg.name}
-    large = {g for g in running if load(REGISTRATIONS / f"{g}.yaml").memory == "large"}
+    large = {g for g in running if load(registration_file(g)).memory == "large"}
     if len(running) >= MOST_PAIRS or large or (running and reg.memory == "large"):
         raise SystemExit(f"these pairs are running: {sorted(running)}. At most {MOST_PAIRS} run, and a large graph alone")
     if (free := _free_gb()) < NEEDS_GB[reg.memory] + SPARE_GB:
@@ -162,7 +168,7 @@ def cmd_down(a: argparse.Namespace) -> int:
     """Stop the pair. Neo4j's data stays on its volume."""
     from utils.graph_loader.protocol.registration import load
 
-    _compose(load(REGISTRATIONS / f"{a.graph}.yaml"), "stop")
+    _compose(load(registration_file(a.graph)), "stop")
     return 0
 
 
@@ -174,8 +180,9 @@ def cmd_report(_: argparse.Namespace) -> int:
     print("| Graph | Group | Nodes | Links | Link kinds | Card errors | Probes | Exact, Neo4j | Exact, Gremlin | "
           "First try | Now |")
     print("|---|---|---|---|---|---|---|---|---|---|---|")
-    for path in sorted(REGISTRATIONS.glob("*.yaml")):
-        reg = load(path)
+    for path in [*sorted(REGISTRATIONS.glob("*.yaml")), *sorted((DATA / "registrations").glob(f"{PRIVATE}*.yaml"))]:
+        reg = load(path, listing=True)
+        private = reg.name.startswith(PRIVATE)      # only its totals and its scores are shown
         work = DATA / "reports" / reg.name
         tries = [json.loads(x) for x in (work / "attempts.jsonl").read_text().splitlines()] \
             if (work / "attempts.jsonl").exists() else []
@@ -188,11 +195,11 @@ def cmd_report(_: argparse.Namespace) -> int:
             o = run.get(b)
             return "—" if not o else f"{o['outcomes'].get('right', 0)} of {o['n'] - _exits(o)}"
 
-        def said(ts: list[dict[str, Any]], public: bool = reg.publish) -> str:
+        def said(ts: list[dict[str, Any]], public: bool = reg.publish and not private) -> str:
             # one try may be made in parts, on one version of the code: every failure in it counts
             bad = {k: v for t in ts for k, v in t["failed"].items() if k != "verdict"}
             why = "; ".join(k + (f" ({v[:120]})" if public else "") for k, v in bad.items())
-            state = ("not tried" if not ts else "passed" if any(t["passed"] for t in ts) else
+            state = ("held out for Step 15" if reg.held_out and not ts else "not tried" if not ts else "passed" if any(t["passed"] for t in ts) else
                      "stays in, with faults of Ariadne's" if any(t["promoted"] for t in ts) else
                      "left out" if bad and not set(bad) <= set(ARIADNE_STEPS) else "not finished")
             faults = sorted({x[:2] for t in ts for x in t["ariadne_failed"] or []})
@@ -201,7 +208,7 @@ def cmd_report(_: argparse.Namespace) -> int:
         first = [t for t in clean if t["code"] == clean[0]["code"]] if clean else []
         now = [t for t in tries if t["code"] == tries[-1]["code"]][-1:] if tries else []
         print(f"| {reg.name} | {reg.group} | {c.get('nodes', '—')} | {c.get('relationships', '—')} | "
-              f"{(s.get('card') or {}).get('link_kinds', '—')} | {len(s['lint'].get('errors') or []) if 'lint' in s else '—'} | "
+              f"{'—' if private else (s.get('card') or {}).get('link_kinds', '—')} | {len(s['lint'].get('errors') or []) if 'lint' in s else '—'} | "
               f"{(s.get('questions') or {}).get('answerable', '—')} | {exact('neo4j')} | {exact('gremlin')} | "
               f"{said(first)} | {said(now)} |")
     return 0
