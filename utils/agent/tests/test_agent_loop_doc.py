@@ -1,7 +1,7 @@
 """The agent-loop rules document is the oracle; this keeps its table honest.
 
 Era 2 Step 11, Phase B. ``docs/era-2-expansion/agent-loop.md`` numbers its rules
-(T, X, C, G, V, P, R) and § 9 names the tests that check each one. The test files arrive with
+(T, X, C, A, G, V, P, R) and § 9 names the tests that check each one. The test files arrive with
 their phases (C, D, E, F). Until a file exists its tests cannot be looked for; once it exists,
 every test § 9 names for its rules must be in it.
 """
@@ -13,19 +13,20 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[3]
 DOC = REPO / "docs" / "era-2-expansion" / "agent-loop.md"
-FAMILIES = "TXCGVPR"
+FAMILIES = "TXCAGVPR"
 
 #: Rule family -> the test file that holds its tests (§ 9's first table).
 FILES = {
     "T": "utils/agent/tests/test_loop.py",
     "X": "utils/agent/tests/test_loop.py",
     "C": "utils/agent/tests/test_clarify.py",
+    "A": "utils/agent/tests/test_readings.py",
     "G": "utils/agent/tests/test_loop.py",
     "V": "utils/agent/tests/test_validator.py",
     "P": "utils/agent/tests/test_prompt.py",
     "R": "utils/agent/tests/test_loop_route.py",
 }
-SWITCHES = ("ARIADNE_AGENT_LOOP", "ARIADNE_GROUND_LADDER")
+SWITCHES = ("ARIADNE_AGENT_LOOP", "ARIADNE_GROUND_LADDER", "ARIADNE_AGENT_CLARIFY")
 
 
 def defined_rules(text: str) -> list[str]:

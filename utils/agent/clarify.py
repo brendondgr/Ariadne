@@ -62,8 +62,8 @@ def answered_at(events: list[Event]) -> Event | None:
     return next((e for e in events if e.type == "clarification" and e.payload.get("phase") == "answered"), None)
 
 
-def _open_question(events: list[Event]) -> tuple[str, Clarification] | None:
-    """C1: the call that paused the run and what it asked, when the run is waiting."""
+def _open_question(events: list[Event]) -> tuple[dict[str, Any], Clarification] | None:
+    """C1: the event that asked and what it asked, when the run is waiting."""
     last = next((e for e in reversed(events) if e.type != "state"), None)
     if last is None or last.type != "envelope":
         return None
@@ -71,7 +71,7 @@ def _open_question(events: list[Event]) -> tuple[str, Clarification] | None:
     if env.clarification is None:
         return None
     asked = [e for e in events if e.type == "clarification" and e.payload.get("phase") == "asked"]
-    return (asked[-1].payload["call_id"], env.clarification) if asked else None
+    return (asked[-1].payload, env.clarification) if asked else None
 
 
 def _known(log: RunLog, run_id: str) -> None:
@@ -88,7 +88,8 @@ def waiting(log: RunLog, run_id: str) -> Clarification | None:
     return found[1] if found else None
 
 
-def _settle(clar: Clarification, answers: Iterable[ClarifyAnswer | dict[str, Any]]) -> tuple[list[dict], list[dict]]:
+def _settle(clar: Clarification, answers: Iterable[ClarifyAnswer | dict[str, Any]],
+            readings: list[list[dict[str, str]]] | None = None) -> tuple[list[dict], list[dict]]:
     """C3: the answers as given and as the model is told them, or ``ResumeError("bad_answer")``."""
     if isinstance(answers, (str, bytes, dict, ClarifyAnswer)):
         raise ResumeError("bad_answer", "give a list with one answer for each question")
@@ -112,7 +113,12 @@ def _settle(clar: Clarification, answers: Iterable[ClarifyAnswer | dict[str, Any
             hits = [o for o in q.options if words == _key(o.label)]
             if not hits and a.text is not None:
                 hits = [o for o in q.options if o.id and words == _key(o.id)]
-            if len(hits) == 1:
+            unseen = ([r for r in (readings or [[]] * len(clar.questions))[a.question]
+                       if words in (_key(r["id"]), _key(f"{r['name']} ({r['id']})"))]
+                      if not hits and a.text is not None else [])
+            if len(unseen) == 1:                            # a reading the question had no room to show
+                row.update(chosen=f"{unseen[0]['name']} ({unseen[0]['id']})", id=unseen[0]["id"])
+            elif len(hits) == 1:
                 row["chosen"] = hits[0].label
                 if hits[0].id:
                     row["id"] = hits[0].id
@@ -133,7 +139,7 @@ def accept(log: RunLog, run_id: str, answers: list[ClarifyAnswer] | list[dict[st
     """
     _known(log, run_id)
 
-    def check(events: list[Event]) -> tuple[str, Clarification]:
+    def check(events: list[Event]) -> tuple[dict[str, Any], Clarification]:
         found = _open_question(events)
         if found is None:
             if answered_at(events) is not None:
@@ -141,11 +147,16 @@ def accept(log: RunLog, run_id: str, answers: list[ClarifyAnswer] | list[dict[st
             raise ResumeError("not_waiting", f"run {run_id} is not waiting for an answer")
         return found
 
-    call_id, clar = check(log.events(run_id))
-    given, told = _settle(clar, answers)
+    asked, clar = check(log.events(run_id))
+    given, told = _settle(clar, answers, asked.get("readings"))
+    call_id = asked["call_id"]
+    # the model's own question gets the answer as its result; a question the rules asked paused an
+    # accepted finish, which the loop closes with the answer (A8)
+    result = ({"name": "finish", "content": {"ok": True, "answers": told}} if asked.get("by") == "rule" else
+              {"name": "ask_caller", "content": {"answers": told}})
     log.append_together(run_id, [
-        ("clarification", {"phase": "answered", "call_id": call_id, "answers": given}),
-        ("tool_result", {"id": call_id, "name": "ask_caller", "content": {"answers": told}, "seconds": 0.0}),
+        ("clarification", {"phase": "answered", "call_id": call_id, "answers": given, "told": told}),
+        ("tool_result", {"id": call_id, **result, "seconds": 0.0}),
         ("state", {"state": "running", "why": "the caller answered"}),
     ], check=check, state="running")
 

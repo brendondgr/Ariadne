@@ -26,6 +26,12 @@
           "title": "Label",
           "type": "string"
         },
+        "likelier": {
+          "default": false,
+          "description": "favoured by weak evidence; not the answer",
+          "title": "Likelier",
+          "type": "boolean"
+        },
         "set": {
           "$ref": "#/$defs/AnswerSet"
         }
@@ -314,6 +320,109 @@
       "title": "Confidence",
       "type": "object"
     },
+    "Interpretation": {
+      "additionalProperties": false,
+      "description": "How a shared name the answer rests on was read (Step 12, A9).",
+      "properties": {
+        "by": {
+          "enum": [
+            "identifier",
+            "kind",
+            "only_result",
+            "link",
+            "model",
+            "caller"
+          ],
+          "title": "By",
+          "type": "string"
+        },
+        "chosen": {
+          "anyOf": [
+            {
+              "$ref": "#/$defs/ReadingRef"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "null: every reading was given"
+        },
+        "name": {
+          "description": "the shared name, as looked up",
+          "minLength": 1,
+          "title": "Name",
+          "type": "string"
+        },
+        "others": {
+          "items": {
+            "$ref": "#/$defs/ReadingRef"
+          },
+          "title": "Others",
+          "type": "array"
+        },
+        "reason": {
+          "description": "one plain sentence",
+          "minLength": 1,
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "name",
+        "by",
+        "reason"
+      ],
+      "title": "Interpretation",
+      "type": "object"
+    },
+    "ReadingRef": {
+      "additionalProperties": false,
+      "description": "One entity a shared name may mean.",
+      "properties": {
+        "detail": {
+          "default": "",
+          "description": "a line that tells it apart",
+          "title": "Detail",
+          "type": "string"
+        },
+        "id": {
+          "title": "Id",
+          "type": "string"
+        },
+        "kind": {
+          "default": "",
+          "title": "Kind",
+          "type": "string"
+        },
+        "label": {
+          "description": "its name and identifier, as shown",
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "total": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "how many results this reading gives",
+          "title": "Total"
+        }
+      },
+      "required": [
+        "id",
+        "label"
+      ],
+      "title": "ReadingRef",
+      "type": "object"
+    },
     "StatedValue": {
       "additionalProperties": false,
       "description": "A property value the answer states, as read from the store (Step 11, P5).",
@@ -437,6 +546,14 @@
         }
       ],
       "default": null
+    },
+    "interpretations": {
+      "description": "one per shared name the answer rests on: the reading taken, who decided, why, and the others",
+      "items": {
+        "$ref": "#/$defs/Interpretation"
+      },
+      "title": "Interpretations",
+      "type": "array"
     },
     "path": {
       "enum": [

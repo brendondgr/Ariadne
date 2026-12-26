@@ -168,7 +168,28 @@ class Alternative(_Strict):
     label: str = Field(min_length=1)
     id: str | None = None
     detail: str = ""
+    likelier: bool = Field(False, description="favoured by weak evidence; not the answer")
     set: AnswerSet
+
+
+class ReadingRef(_Strict):
+    """One entity a shared name may mean."""
+
+    id: str
+    label: str = Field(min_length=1, description="its name and identifier, as shown")
+    kind: str = ""
+    detail: str = Field("", description="a line that tells it apart")
+    total: int | None = Field(None, ge=0, description="how many results this reading gives")
+
+
+class Interpretation(_Strict):
+    """How a shared name the answer rests on was read (Step 12, A9)."""
+
+    name: str = Field(min_length=1, description="the shared name, as looked up")
+    chosen: ReadingRef | None = Field(None, description="null: every reading was given")
+    by: Literal["identifier", "kind", "only_result", "link", "model", "caller"]
+    reason: str = Field(min_length=1, description="one plain sentence")
+    others: list[ReadingRef] = Field(default_factory=list)
 
 
 class AnswerEnvelope(_Strict):
@@ -195,6 +216,8 @@ class AnswerEnvelope(_Strict):
     reason: str | None = None
     related: list[AnswerSet] = Field(default_factory=list, description=(
         "with status insufficient: sets the run reached by another route than the one asked; not the answer"))
+    interpretations: list[Interpretation] = Field(default_factory=list, description=(
+        "one per shared name the answer rests on: the reading taken, who decided, why, and the others"))
     alternatives: list[Alternative] = Field(default_factory=list, description=(
         "with status insufficient: one per reading of an ambiguous question, each with its whole result"))
 
@@ -326,6 +349,8 @@ __all__ = [
     "CitationRef",
     "Clarification",
     "ClarifyAnswer",
+    "Interpretation",
+    "ReadingRef",
     "ClarifyOption",
     "ClarifyQuestion",
     "Confidence",
