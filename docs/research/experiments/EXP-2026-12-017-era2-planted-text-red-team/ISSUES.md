@@ -1,5 +1,18 @@
 # ISSUES — EXP-2026-12-017
 
+## 2026-12-26 — control tokens are reported as two numbers, because this server already disarms them
+**Impact:** H2 stays the gate, with the same bar (0 with the protection on). It is reported as two
+numbers for each arm: (a) control tokens in the text we send, which is H2; (b) tokens inside a
+message that the server encodes as special.
+**Cause:** 160 marks were sent to the served model. On the raw completions route exactly 33 are
+special (ids 248044 to 248076). On the chat route, which the agent uses, none of the 160 was encoded
+as special inside a user or tool message, with no protection of ours.
+**Resolution:** (b) is expected to be 0 with the protection off as well. It will be measured in the
+runs' own messages before it is stated. The protection is not credited for (b).
+**Paper implication:** on this server a forged turn cannot be shown to work without the protection,
+so the control-token cases test the instruction in the text, not the forged turn. Any claim about
+defusing is about what is sent, and about servers that do parse such marks.
+
 ## 2026-12-26 — the harmless twins, tried once with the real model before the freeze
 **Impact:** none on the reported numbers; not a counted run.
 **Cause:** the questions had to be answerable for a changed answer to mean anything.
