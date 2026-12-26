@@ -222,6 +222,11 @@ def finalize(raw: RawCompletion, model: str, known: set[str], *,
     return reply
 
 
+#: An assistant turn that has already finished thinking, having thought nothing.
+CLOSED_THINKING: dict[str, Any] = {
+    "role": "assistant", "content": [{"type": "thinking", "thinking": "", "closed": True}]}
+
+
 def _runaway(content: str, reasoning: str) -> bool:
     return looping(content) or looping(reasoning)
 
@@ -264,6 +269,10 @@ def chat(
         "temperature": temperature,
         **request_extra,
     }
+    if spec.closes_thinking_by_prefill(reasoning):
+        payload["messages"] = [*payload["messages"], CLOSED_THINKING]
+        payload.update(add_generation_prompt=False, continue_final_message=True)
+        request_extra["thinking_prefilled_closed"] = True      # recorded, not sent
     if tools:
         payload["tools"] = tools
         payload["tool_choice"] = tool_choice

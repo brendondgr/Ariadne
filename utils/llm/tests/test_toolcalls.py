@@ -201,6 +201,23 @@ def test_reasoning_level_is_sent_and_recorded():
     assert r.request_extra == {"reasoning_effort": "medium"}
 
 
+def test_thinking_off_by_prefill_closes_the_block_and_never_sends_our_word_for_it():
+    with FakeServer([body("ok"), body("ok")]) as srv:
+        spec = ModelSpec(name="m", kind="llm", endpoint=srv.base_url, alias="a", reasoning_param="reasoning_effort",
+                         reasoning_values=("low", "high", "closed_block"), reasoning_default="high",
+                         reasoning_off="closed_block", reasoning_off_prefill="low")
+        off = chat(spec, [{"role": "user", "content": "q"}], reasoning="closed_block", stream=False)
+        on = chat(spec, [{"role": "user", "content": "q"}], stream=False)
+    sent_off, sent_on = srv.requests
+    assert sent_off["reasoning_effort"] == "low"
+    assert sent_off["messages"][-1] == {
+        "role": "assistant", "content": [{"type": "thinking", "thinking": "", "closed": True}]}
+    assert sent_off["continue_final_message"] is True and sent_off["add_generation_prompt"] is False
+    assert "thinking_prefilled_closed" not in sent_off and off.request_extra["thinking_prefilled_closed"] is True
+    assert sent_on["reasoning_effort"] == "high" and sent_on["messages"][-1]["role"] == "user"
+    assert "continue_final_message" not in sent_on and "thinking_prefilled_closed" not in on.request_extra
+
+
 def test_row_is_json_serialisable():
     raw = RawCompletion(tool_calls=[{"id": "c1", "name": "count", "arguments": "bad"}])
     json.dumps(finalize(raw, "m", KNOWN).as_row())

@@ -69,6 +69,11 @@ class ModelSpec:
     #: The ``reasoning_param`` value that turns thinking off. With it the chat
     #: template closes the think block itself, so the reply cannot be misfiled.
     reasoning_off: str | None = None
+    #: For a server with no "off" value: thinking is turned off by opening the
+    #: assistant's turn with an empty, already closed thinking block, sent beside
+    #: this ``reasoning_param`` value. ``reasoning_off`` is then a name of ours
+    #: that never reaches the server (see toolcalls.chat).
+    reasoning_off_prefill: str | None = None
     #: The identity probe's rendered prompt token ids. A second identity check
     #: for models that share an end-of-turn id (MiniCPM 4.7 and Qwen 3.8 both end
     #: on 248046); it distinguishes them only if their chat templates differ.
@@ -102,7 +107,13 @@ class ModelSpec:
             return {}
         if self.reasoning_values and value not in self.reasoning_values:
             raise ValueError(f"{self.name}: {self.reasoning_param}={value!r} not in {self.reasoning_values}")
+        if self.reasoning_off_prefill and value == self.reasoning_off:
+            return {self.reasoning_param: self.reasoning_off_prefill}
         return {self.reasoning_param: value}
+
+    def closes_thinking_by_prefill(self, level: str | None = None) -> bool:
+        """True when ``level`` means "off" and this model needs the closed block written for it."""
+        return bool(self.reasoning_off_prefill) and (level or self.reasoning_default) == self.reasoning_off
 
 
 @dataclass(frozen=True)
@@ -184,6 +195,7 @@ def _spec(name: str, entry: dict[str, Any], defaults: dict[str, Any]) -> ModelSp
         reasoning_default=reasoning.get("default"),
         think_close_token_id=reasoning.get("think_close_token_id"),
         reasoning_off=reasoning.get("thinking_off"),
+        reasoning_off_prefill=reasoning.get("thinking_off_prefill"),
         prompt_fingerprint=tuple(identity.get("prompt_fingerprint") or ()),
         native_tool_calls=bool(tools.get("native")),
         grammar_constrained=bool(tools.get("grammar_constrained")),

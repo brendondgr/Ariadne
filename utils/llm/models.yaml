@@ -143,6 +143,33 @@ models:
     max_concurrency: 64
     notes: "Served from 2026-12-07. While it holds default-model, gemma4-31b (same alias) and qwen38-27b (default-model-2, down) are not reachable; their identity checks fail."
 
+  # Operator, 2026-12-26: :9090 default-model serves NemoChonk Nano, 95B, in place
+  # of Qwen 4.0 35B. A comparison model; the default stays qwen40-35b. Probed that day:
+  # - the reply ends on 2 (a Mistral-family tokenizer; the model says Mistral AI
+  #   made it). The name and size are the operator's word.
+  # - reasoning_effort takes low, high, max; the server's default renders as high.
+  #   "none" and "medium" are refused with a 400, and so are chat_template_kwargs.
+  # - thinking is off when the assistant's turn is opened with an empty closed
+  #   thinking block (2 tokens written against 48). Blocking the opening token (34)
+  #   with logit_bias instead makes it think in the reply text.
+  # - native tool calls work both ways; 32 requests at once all answered.
+  nemochonk-nano:
+    kind: llm
+    endpoint: http://localhost:9090/v1
+    alias: default-model
+    identity:
+      stop_token_id: 2
+      family: mistral-family tokenizer
+      prompt_fingerprint: [1, 36, 3745, 69242, 1322, 7435, 1719, 1449, 1557, 1418, 34037, 23665, 37, 3, 39643, 1724, 1327, 2828, 9875, 1046, 4]
+    size: "95B"
+    licence: null
+    context_window: null
+    reasoning: {param: reasoning_effort, values: [low, high, max, closed_block], default: high, thinking_off: closed_block, thinking_off_prefill: low}
+    tool_calls: {native: true, grammar_constrained: false}
+    status: open
+    max_concurrency: 32
+    notes: "While it holds default-model, qwen40-35b is not reachable and its identity check fails."
+
   # Decision models answer multiple-choice, yes/no or score questions with a
   # probability per option and no generated text. Two servers (user, 2026-11-16).
   # The registry's token-id identity check does not apply to them.
