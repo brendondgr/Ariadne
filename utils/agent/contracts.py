@@ -126,18 +126,49 @@ class Trace(_Strict):
 class ClarifyOption(_Strict):
     label: str = Field(min_length=1)
     detail: str = ""
+    id: str | None = Field(None, description="the entity's identifier, when the option is an entity")
+    kind: str = Field("", description="the entity's node label")
+    total: int | None = Field(None, ge=0, description="how many results this reading gives")
 
 
 class ClarifyQuestion(_Strict):
     header: str = Field(min_length=1, max_length=40)
     question: str = Field(min_length=1)
     options: list[ClarifyOption] = Field(min_length=2, max_length=4)
+    allow_all: bool = Field(False, description="may the caller choose every reading?")
+    more: int = Field(0, ge=0, description="readings that are not shown as options")
 
 
 class Clarification(_Strict):
     resume: str = Field(description="the run id to pass to resume()")
     questions: list[ClarifyQuestion] = Field(min_length=1, max_length=4)
     why: str = ""
+
+
+class ClarifyAnswer(_Strict):
+    """The caller's answer to one question: exactly one of ``choice``, ``all`` and ``text``."""
+
+    question: int = Field(0, ge=0, description="position in clarification.questions, from 0")
+    choice: str | None = Field(None, min_length=1, description="the chosen option's label, as shown")
+    all: bool = Field(False, description="every reading, each listed separately")
+    text: str | None = Field(None, description="an identifier, or the caller's own words")
+
+    @model_validator(mode="after")
+    def _one(self) -> "ClarifyAnswer":
+        if (self.choice is not None) + self.all + (self.text is not None) != 1:
+            raise ValueError("give exactly one of choice, all and text")
+        if self.text is not None and not self.text.strip():
+            raise ValueError("text is empty")
+        return self
+
+
+class Alternative(_Strict):
+    """One reading of a question nobody could be asked about, with its complete result."""
+
+    label: str = Field(min_length=1)
+    id: str | None = None
+    detail: str = ""
+    set: AnswerSet
 
 
 class AnswerEnvelope(_Strict):
@@ -148,7 +179,8 @@ class AnswerEnvelope(_Strict):
         json_schema_extra={"description": (
             "Rules beyond the field types: status answered|partial requires answer; "
             "status needs_clarification requires clarification (and no other status may carry one); "
-            "status insufficient|not_expressible|error requires reason."
+            "status insufficient|not_expressible|error requires reason; "
+            "alternatives only with status insufficient."
         )},
     )
 
@@ -163,6 +195,8 @@ class AnswerEnvelope(_Strict):
     reason: str | None = None
     related: list[AnswerSet] = Field(default_factory=list, description=(
         "with status insufficient: sets the run reached by another route than the one asked; not the answer"))
+    alternatives: list[Alternative] = Field(default_factory=list, description=(
+        "with status insufficient: one per reading of an ambiguous question, each with its whole result"))
 
     @model_validator(mode="after")
     def _exits(self) -> "AnswerEnvelope":
@@ -172,6 +206,8 @@ class AnswerEnvelope(_Strict):
             raise ValueError("clarification is set exactly when status is needs_clarification")
         if self.status in ("insufficient", "not_expressible", "error") and not self.reason:
             raise ValueError(f"status {self.status} requires a reason")
+        if self.alternatives and self.status != "insufficient":
+            raise ValueError("alternatives are given only with status insufficient")
         if self.clarification is not None and self.clarification.resume != self.run_id:
             raise ValueError("clarification.resume must be this run's id")
         return self
@@ -281,6 +317,7 @@ __all__ = [
     "REQUEST_SCHEMA",
     "STATUSES",
     "AgentRequest",
+    "Alternative",
     "Answer",
     "AnswerEnvelope",
     "AnswerSet",
@@ -288,6 +325,7 @@ __all__ = [
     "Caller",
     "CitationRef",
     "Clarification",
+    "ClarifyAnswer",
     "ClarifyOption",
     "ClarifyQuestion",
     "Confidence",

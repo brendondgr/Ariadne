@@ -97,6 +97,35 @@ without an exit; or `error` when the reply itself was broken.
 **X10. An exit runs last in its turn.** When a turn holds an exit and other calls, the other
 calls run first, then the first exit. Later exits of that turn are not run.
 
+### Pausing and resuming (C)
+
+**C1. A pause lives in the log.** A paused run holds nothing in memory. It is waiting when the last
+thing in its log, state changes aside, is a `needs_clarification` envelope. Any process that can
+open the log can answer it and drive it on. A waiting run does not expire.
+
+**C2. One pause a run.** A run asks once, with one to four questions. After an answer `ask_caller`
+is no longer offered, and calling it is refused with a fix.
+
+**C3. An answer is checked before anything is written.** There is one answer for each question,
+named by the question's position, and it is a shown label, "all of them" where that was offered, or
+the caller's own words. Anything else is refused, the log is unchanged and the run is still waiting.
+Words that equal one option's identifier or label choose that option.
+
+**C4. One answer, one write.** The check that the run is waiting, the caller's answer, its result
+for the model and the state change are one database transaction. Of several answers sent at once,
+one is recorded and the others are told so. A crash leaves the run waiting or answered, never
+between.
+
+**C5. Labels differ.** No two options of a question carry the same label, compared without case,
+and none carries the "all of them" label. A label that would repeat gets a number.
+
+**C6. An answer leaves room to finish.** The budgets continue after an answer; they do not start
+again. When less is left, the run gets the calls and the active seconds of § 8. Waiting is never
+charged.
+
+**C7. Answering does not drive.** Recording an answer opens no store and no model. The run is then
+driven as any run is.
+
 ## 3. The guards (G)
 
 **G1. What "the same call" means.** The same tool with the same arguments, compared as JSON with
@@ -236,6 +265,8 @@ None is fitted. Each is a plain choice, and changing one is an amendment.
 | identical calls before the unconditional refusal | G2 | the third (the second, unless the first broke) |
 | repeat refusals before the wrap-up | G3 | 2 |
 | members shown under `rows` and `rows_labelled` | P6 | 10, the view's sample size |
+| model calls left after an answer, at least | C6 | 4 |
+| active seconds left after an answer, at least | C6 | 60, the request's default time budget |
 | step cap | X7 | from the request's budget; 6 and 12 are compared in Step 11 Phase G |
 
 ## 9. Rules to tests
@@ -247,6 +278,7 @@ The files arrive with their phases:
 | Rules | Test file | Phase |
 |---|---|---|
 | T, X, G | `utils/agent/tests/test_loop.py` | C |
+| C | `utils/agent/tests/test_clarify.py` | Step 12, A |
 | V | `utils/agent/tests/test_validator.py` | D |
 | P | `utils/agent/tests/test_prompt.py` | E |
 | R | `utils/agent/tests/test_loop_route.py` | F |
@@ -269,6 +301,13 @@ The files arrive with their phases:
 | X8 | `test_reply_without_calls_ends_the_run`, `test_broken_reply_is_error` |
 | X9 | `test_model_exception_is_an_error_envelope` |
 | X10 | `test_exit_runs_after_the_turns_other_calls` |
+| C1 | `test_a_waiting_run_is_answered_and_finished_by_other_processes`, `test_waiting_reads_the_log_not_the_state` |
+| C2 | `test_a_run_pauses_once` |
+| C3 | `test_a_bad_answer_changes_nothing`, `test_words_that_name_an_option_choose_it`, `test_all_only_where_offered` |
+| C4 | `test_a_crash_at_every_append_of_a_paused_run`, `test_of_two_answers_at_once_one_is_recorded`, `test_a_failed_write_leaves_the_run_waiting` |
+| C5 | `test_labels_are_made_distinct` |
+| C6 | `test_an_answer_at_the_step_cap_leaves_four_calls`, `test_an_answer_at_the_time_budget_leaves_time`, `test_waiting_time_is_not_charged` |
+| C7 | `test_accept_opens_no_store_and_no_model` |
 | G1 | `test_call_identity_ignores_key_order` |
 | G2 | `test_second_identical_call_points_to_its_handle`, `test_call_that_broke_may_run_again`, `test_third_identical_call_refused`, `test_repeat_count_survives_resume` |
 | G3 | `test_two_repeat_refusals_force_wrap_up`, `test_wrap_up_offers_only_exits` |
@@ -320,3 +359,7 @@ The files arrive with their phases:
    `related`. Replayed with no model over the saved logs of 32 loop runs on dev and the tuning
    banks (two models), it changes 8 to 10 of those answers per ladder run for Qwen 4.0 35B and
    one exact answer in all 32 runs.
+5. **2026-12-26, C1 to C7 added (Step 12, Phase A), before their code.** X6 let a run pause, but
+   resuming wrote the answer, its result and the state change one after another, so a crash after
+   the first made the run ask again. When to ask is not covered here; it follows with Step 12's
+   Phase B.

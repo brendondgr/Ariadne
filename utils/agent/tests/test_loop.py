@@ -332,7 +332,7 @@ def test_ask_caller_pauses_and_resumes(run):
     env, log, rid, _, model = run(steps, req)
     assert env.status == "needs_clarification" and env.clarification.resume == rid
     assert "ask_caller" in model.seen[0][1]
-    L.resume(log, rid, {"Which a?": "one"})
+    L.resume(log, rid, [{"choice": "one"}])
     env2, log2, _, _, model2 = run(steps, req, run_id=rid)
     assert env2.status == "answered"
     assert '"one"' in json.dumps(model2.seen[0][0]).replace("\\", "")
@@ -451,7 +451,7 @@ def test_repeat_count_survives_resume(run):
     steps = [MAKE_A, ASK, MAKE_A, FINISH_1]
     env, log, rid, toy, _ = run(steps, req, path="g.sqlite")
     assert env.status == "needs_clarification" and toy.ran == ["a"]
-    L.resume(log, rid, {"Which a?": "one"})
+    L.resume(log, rid, [{"choice": "one"}])
     env2, log2, _, fresh, _ = run(steps, req, path="g.sqlite", run_id=rid, toy=Toy(None))  # type: ignore[arg-type]
     last = [r["content"] for r in _results(log2, rid) if r["name"] == "make"][-1]
     assert env2.status == "answered" and fresh.ran == []

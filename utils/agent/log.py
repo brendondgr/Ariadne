@@ -33,6 +33,7 @@ import sqlite3
 import subprocess
 import threading
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -218,6 +219,37 @@ class RunLog:
                 self._c.execute("ROLLBACK")
                 raise
         return seq
+
+    def append_together(self, run_id: str, items: list[tuple[str, dict[str, Any]]], *,
+                        check: Callable[[list[Event]], Any], state: str) -> None:
+        """Append several events and change the run's state, all or nothing.
+
+        ``check`` is given the run's events under the write lock and raises to refuse, so what it
+        saw is still true when the events are written: of two callers, the second sees the first's.
+        """
+        for type_, _ in items:
+            if type_ not in EVENT_TYPES:
+                raise ValueError(f"unknown event type {type_!r}; add it to EVENT_TYPES")
+        if state not in STATES:
+            raise ValueError(f"unknown state {state!r}")
+        with self._lock:
+            self._c.execute("BEGIN IMMEDIATE")
+            try:
+                events = self.events(run_id)
+                check(events)
+                seq, now = (events[-1].seq if events else 0), time.time()
+                for type_, payload in items:
+                    seq += 1
+                    self._c.execute(
+                        "INSERT INTO events (run_id, seq, ts, type, payload, served_model, tree_commit) "
+                        "VALUES (?,?,?,?,?,?,?)",
+                        (run_id, seq, now, type_, json.dumps(payload, ensure_ascii=False, default=str, sort_keys=True),
+                         None, self.commit))
+                self._c.execute("UPDATE runs SET state = ?, updated = ? WHERE id = ?", (state, now, run_id))
+                self._c.execute("COMMIT")
+            except BaseException:
+                self._c.execute("ROLLBACK")
+                raise
 
     def events(self, run_id: str, *, upto: int | None = None) -> list[Event]:
         sql = "SELECT * FROM events WHERE run_id = ?"

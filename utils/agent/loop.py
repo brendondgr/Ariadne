@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from utils.agent import errors as E
+from utils.agent.clarify import CALLS_AFTER_ANSWER, SECONDS_AFTER_ANSWER, answered_at, distinct_labels
 from utils.agent.contracts import (AgentRequest, Answer, AnswerEnvelope, AnswerSet, CitationRef, Clarification,
                                    ClarifyQuestion)
 from utils.agent.handles import HandleStore, SetRecord, Turnstile, in_call
@@ -347,9 +348,15 @@ def _exit(log: RunLog, run_id: str, req: AgentRequest, call: dict[str, Any], ses
                                "choose the most likely reading and say so, or finish with what you have",
                                [E.problem("call", name)]))
         return None
+    if answered_at(events) is not None:                     # C2
+        result(call, E.refusal("invalid_request", "the caller has already answered once in this run",
+                               "use the caller's answer; choose the most likely reading of anything else and say so",
+                               [E.problem("call", name)]))
+        return None
     try:
         clar = Clarification(resume=run_id, why=str(args.get("why") or ""),
-                             questions=[ClarifyQuestion.model_validate(q) for q in args.get("questions") or []])
+                             questions=distinct_labels([ClarifyQuestion.model_validate(q)
+                                                        for q in args.get("questions") or []]))
     except Exception as exc:  # noqa: BLE001 - the model's question was malformed
         result(call, E.refusal("invalid_request", f"malformed questions: {exc}"[:400],
                                "1-4 questions, each with a header, the question and 2-4 options",
@@ -419,6 +426,16 @@ def _answer(log: RunLog, run_id: str, req: AgentRequest, args: dict[str, Any], s
 # --------------------------------------------------------------------------- #
 
 
+def _budget(req: AgentRequest, events: list[Event]) -> tuple[int, float]:
+    """X7, C6: the step cap and the time budget, with room to finish after the caller's answer."""
+    answer = answered_at(events)
+    if answer is None:
+        return req.budget.steps, req.budget.seconds
+    before = [e for e in events if e.seq < answer.seq]
+    return (max(req.budget.steps, sum(e.type == "model_call" for e in before) + CALLS_AFTER_ANSWER),
+            max(req.budget.seconds, _active_seconds(before) + SECONDS_AFTER_ANSWER))
+
+
 def drive(log: RunLog, run_id: str, model: Model, session: Session) -> AnswerEnvelope:
     """Drive a run from its log until it ends, pauses or spends its budget. Never raises for the run's own faults."""
     req = log.request(run_id)
@@ -440,8 +457,9 @@ def drive(log: RunLog, run_id: str, model: Model, session: Session) -> AnswerEnv
             continue
 
         steps = sum(1 for e in events if e.type == "model_call")
-        spent = (f"step budget of {req.budget.steps} model calls" if steps >= req.budget.steps else
-                 f"time budget of {req.budget.seconds:g} s" if _active_seconds(events) >= req.budget.seconds else "")
+        max_steps, max_seconds = _budget(req, events)
+        spent = (f"step budget of {max_steps} model calls" if steps >= max_steps else
+                 f"time budget of {max_seconds:g} s" if _active_seconds(events) >= max_seconds else "")
         if spent:
             refused = _last_refused_finish(events)
             reason = f"{spent} spent without an accepted exit" + (f"; the last finish was refused ({refused})"
@@ -455,8 +473,9 @@ def drive(log: RunLog, run_id: str, model: Model, session: Session) -> AnswerEnv
         if wrap_up:
             messages.append({"role": "user", "content": WRAP_UP_NOTE})
         started = time.monotonic()
+        may_ask = req.interactive and answered_at(events) is None      # C2
         try:
-            reply = model(messages, specs_for(session.box, req.interactive, exits_only=wrap_up,
+            reply = model(messages, specs_for(session.box, may_ask, exits_only=wrap_up,
                                               finish_spec=session.finish_spec))
         except Exception as exc:  # noqa: BLE001 - X9: a failure of the loop is an envelope
             why = f"the model call failed: {type(exc).__name__}: {exc}"[:400]

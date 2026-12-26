@@ -31,6 +31,7 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+from utils.agent.clarify import accept, distinct_labels
 from utils.agent.contracts import (
     AgentRequest,
     Answer,
@@ -234,7 +235,8 @@ def _execute(log: RunLog, run_id: str, req: AgentRequest, call: dict[str, Any], 
             return None
         try:
             clar = Clarification(resume=run_id, why=str(args.get("why") or ""),
-                                 questions=[ClarifyQuestion.model_validate(q) for q in args.get("questions") or []])
+                                 questions=distinct_labels([ClarifyQuestion.model_validate(q)
+                                                            for q in args.get("questions") or []]))
         except Exception as exc:  # noqa: BLE001 - the model's question was malformed
             result({"error": f"malformed questions: {exc}"[:400],
                     "fix": "1-4 questions, each with a header, the question and 2-4 options"})
@@ -319,21 +321,13 @@ def drive(log: RunLog, run_id: str, model: Model, box: ToolBox, *, system: str |
             return _close(log, run_id, env, "done")
 
 
-def resume(log: RunLog, run_id: str, answers: dict[str, Any] | list[Any] | str) -> None:
-    """Give a paused run the caller's answers. Drive it again afterwards.
+def resume(log: RunLog, run_id: str, answers: list[Any]) -> None:
+    """Give a paused run the caller's answers (:func:`utils.agent.clarify.accept`). Drive it again afterwards.
 
     The answers become the result of the ``ask_caller`` call that paused the
     run, so the model sees them exactly where it asked.
     """
-    run = log.run(run_id)
-    if run["state"] != "needs_clarification":
-        raise ValueError(f"run {run_id} is {run['state']}, not waiting for a clarification")
-    asked = [e for e in log.events(run_id) if e.type == "clarification" and e.payload.get("phase") == "asked"]
-    call_id = asked[-1].payload["call_id"]
-    log.append(run_id, "clarification", {"phase": "answered", "call_id": call_id, "answers": answers})
-    log.append(run_id, "tool_result", {"id": call_id, "name": "ask_caller",
-                                       "content": {"answers": answers}, "seconds": 0.0})
-    log.set_state(run_id, "running", why="the caller answered")
+    accept(log, run_id, answers)
 
 
 # --------------------------------------------------------------------------- #

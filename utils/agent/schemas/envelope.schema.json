@@ -1,5 +1,42 @@
 {
   "$defs": {
+    "Alternative": {
+      "additionalProperties": false,
+      "description": "One reading of a question nobody could be asked about, with its complete result.",
+      "properties": {
+        "detail": {
+          "default": "",
+          "title": "Detail",
+          "type": "string"
+        },
+        "id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Id"
+        },
+        "label": {
+          "minLength": 1,
+          "title": "Label",
+          "type": "string"
+        },
+        "set": {
+          "$ref": "#/$defs/AnswerSet"
+        }
+      },
+      "required": [
+        "label",
+        "set"
+      ],
+      "title": "Alternative",
+      "type": "object"
+    },
     "Answer": {
       "additionalProperties": false,
       "properties": {
@@ -140,10 +177,43 @@
           "title": "Detail",
           "type": "string"
         },
+        "id": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "the entity's identifier, when the option is an entity",
+          "title": "Id"
+        },
+        "kind": {
+          "default": "",
+          "description": "the entity's node label",
+          "title": "Kind",
+          "type": "string"
+        },
         "label": {
           "minLength": 1,
           "title": "Label",
           "type": "string"
+        },
+        "total": {
+          "anyOf": [
+            {
+              "minimum": 0,
+              "type": "integer"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "how many results this reading gives",
+          "title": "Total"
         }
       },
       "required": [
@@ -155,11 +225,24 @@
     "ClarifyQuestion": {
       "additionalProperties": false,
       "properties": {
+        "allow_all": {
+          "default": false,
+          "description": "may the caller choose every reading?",
+          "title": "Allow All",
+          "type": "boolean"
+        },
         "header": {
           "maxLength": 40,
           "minLength": 1,
           "title": "Header",
           "type": "string"
+        },
+        "more": {
+          "default": 0,
+          "description": "readings that are not shown as options",
+          "minimum": 0,
+          "title": "More",
+          "type": "integer"
         },
         "options": {
           "items": {
@@ -305,8 +388,16 @@
     }
   },
   "additionalProperties": false,
-  "description": "Rules beyond the field types: status answered|partial requires answer; status needs_clarification requires clarification (and no other status may carry one); status insufficient|not_expressible|error requires reason.",
+  "description": "Rules beyond the field types: status answered|partial requires answer; status needs_clarification requires clarification (and no other status may carry one); status insufficient|not_expressible|error requires reason; alternatives only with status insufficient.",
   "properties": {
+    "alternatives": {
+      "description": "with status insufficient: one per reading of an ambiguous question, each with its whole result",
+      "items": {
+        "$ref": "#/$defs/Alternative"
+      },
+      "title": "Alternatives",
+      "type": "array"
+    },
     "answer": {
       "anyOf": [
         {
