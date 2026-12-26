@@ -31,6 +31,9 @@ REPO = Path(__file__).resolve().parents[3]
 STEPS = ("register", "card", "lint", "load", "catalog", "questions", "scripted", "loop", "verdict")
 #: Steps that test Ariadne and not the data: a failure here is a result, and the graph goes on.
 ARIADNE_STEPS = ("scripted", "loop")
+#: Model calls and seconds for one probe: what Step 11 measured the default loop with (EXP-2026-12-009).
+#: A request that names no budget gets far less, 6 calls and 60 s, which no Step 11 figure was taken with.
+PROBE_STEPS, PROBE_SECONDS = 16, 600.0
 BACKENDS = ("neo4j", "gremlin")
 MIN_ANSWERABLE = 30
 MAX_LOST = 0.05
@@ -380,7 +383,8 @@ class Run:
         if self.model is None:
             raise StepFailed("no model was given")
         items = P.items_of(self._probes(), self.reg.name)
-        out: dict[str, Any] = {"served_model": getattr(self.model, "served_model", None), "limit": self.limit}
+        out: dict[str, Any] = {"served_model": getattr(self.model, "served_model", None), "limit": self.limit,
+                               "budget": {"steps": PROBE_STEPS, "seconds": PROBE_SECONDS}}
         rows_by: dict[str, dict[str, Any]] = {}
         with name_lookup(self.data_dir, self.reg.name, root=self.lookup_root):
             for b in BACKENDS:
@@ -396,7 +400,8 @@ class Run:
                 write_json(self.work / f"loop-{b}.scored.json", scored)
                 rows_by[b] = {r["case_id"]: r for r in rows}
                 s = scored["summary"]
-                out[b] = {k: s[k] for k in ("n", "outcomes", "by_part", "status", "model_less", "mean_wall_s")}
+                out[b] = {k: s[k] for k in ("n", "outcomes", "by_part", "status", "model_less", "budget_exits",
+                                            "mean_wall_s")}
                 out[b]["harness_errors"] = s["status"].get("harness_error", 0)
         out["same_status_and_ids"] = sum(
             rows_by["neo4j"][i["id"]].get("ids") == rows_by["gremlin"][i["id"]].get("ids")
@@ -414,7 +419,7 @@ class Run:
         from scripts.era2_step11 import _fill_row
         from utils.agent import loop as L
         from utils.agent.agent import open_session
-        from utils.agent.contracts import AgentRequest
+        from utils.agent.contracts import AgentRequest, Budget
         from utils.agent.handles import HandleStore
         from utils.agent.log import RunLog
 
@@ -423,7 +428,8 @@ class Run:
         try:
             path = _fresh(logs / f"{item['id']}.sqlite")
             with RunLog(path) as log:
-                rid = L.start(log, AgentRequest(question=item["question"], graph=self.reg.name))
+                rid = L.start(log, AgentRequest(question=item["question"], graph=self.reg.name,
+                                                budget=Budget(steps=PROBE_STEPS, seconds=PROBE_SECONDS)))
                 handles = HandleStore(path, rid)
                 try:
                     session, _ = open_session(catalog, exact, handles)

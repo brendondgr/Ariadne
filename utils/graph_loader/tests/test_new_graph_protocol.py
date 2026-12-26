@@ -218,6 +218,20 @@ def test_a_new_graph_passes_every_step_with_no_code_change(run, tmp_path):
     assert not (tmp_path / "data" / "graphs" / "toy-boats").exists()      # the look-up link is taken away
 
 
+def test_every_probe_runs_on_the_budget_step_11_measured(run):
+    from utils.agent.log import RunLog
+
+    loop = run.run()["steps"]["loop"]
+    assert loop["budget"] == {"steps": 16, "seconds": 600.0} and loop["neo4j"]["budget_exits"] == 0
+    logs = sorted((run.work / "loop-gremlin").glob("*.sqlite"))
+    assert logs
+    for path in logs:
+        with RunLog(path) as log:
+            (one,) = log.runs()
+            budget = log.request(one["id"]).budget
+        assert (budget.steps, budget.seconds) == (16, 600.0)
+
+
 def test_a_second_run_gives_the_same_files(run):
     first = run.run(last="questions")["steps"]
     again = run.run(last="questions")["steps"]
