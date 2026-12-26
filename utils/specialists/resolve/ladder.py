@@ -183,7 +183,8 @@ class ExactIndex:
         self.ids: dict[str, tuple[str, str, str]] = {}
         self.loose: dict[str, tuple[str, str, str] | None] = {}
         for i, e in enumerate(self.entries):
-            self.first.setdefault(e.words[0], []).append(i)
+            if e.words:      # a name in another alphabet has none: the entity is found by its id only
+                self.first.setdefault(e.words[0], []).append(i)
             self.labels.add(e.label)
             if e.how == "name":
                 rec = (e.entity_id, e.label, e.name)
@@ -221,7 +222,13 @@ def exact_index(dataset: str) -> ExactIndex:
             m = re.match(r"^capec:[a-z-]+:(\d+)$", raw_id, re.IGNORECASE)
             eid = f"CAPEC-{m.group(1)}" if m else raw_id
             if eid not in names:
-                continue
+                name = str(node.get("name") or "").strip()
+                if not name or ":" in eid:
+                    continue
+                # The ranked index leaves out an entity with no word it can rank ("DC-9"); it still
+                # has an id and a name (L4, amendment 10).
+                names[eid], labels[eid] = name, str(node.get("label") or "")
+                entries.append(_Entry(eid, labels[eid], name, name, "name", tuple(_WORD_RE.findall(name.lower()))))
             seen = {names[eid].strip().lower()}
             for key in _alias_keys({**node, **props}):
                 for alias in _alias_values(props.get(key) or node.get(key)):
@@ -234,8 +241,12 @@ def exact_index(dataset: str) -> ExactIndex:
 
 
 def _exact(dataset: str, text: str, *, schema_words: set[str] | None = None,
-           proper_nouns: Iterable[str] | None = None) -> list[Match]:
-    """Every name and alias of ``dataset`` that ``text`` writes as whole words (L4)."""
+           proper_nouns: Iterable[str] | None = None, whole: bool = False) -> list[Match]:
+    """Every name and alias of ``dataset`` that ``text`` writes as whole words (L4).
+
+    ``whole``: ``text`` is a phrase given as the name of something, so a one-word name of any length
+    matches when it is all of it ("At"). In a sentence such a word is never taken for a name.
+    """
     index = exact_index(dataset)
     words = _WORD_RE.findall((text or "").lower())
     low = " " + " ".join(words) + " "
@@ -249,7 +260,7 @@ def _exact(dataset: str, text: str, *, schema_words: set[str] | None = None,
                 continue
             if e.text.strip().lower() in skip:
                 continue  # a schema word of this graph is not a name
-            if len(e.words) == 1:
+            if len(e.words) == 1 and not (whole and len(e.words[0]) < 3 and tuple(words) == e.words):
                 written = (e.text.strip() in nouns) if nouns is not None else \
                     ns._standalone_proper_noun(e.text.strip(), text)  # noqa: SLF001
                 if not written:
@@ -285,17 +296,20 @@ def _one_per_entity(matches: list[Match]) -> list[Match]:
 
 def _covers(match: Match, text: str, kind_words: set[str]) -> bool:
     """L5: does the name equal the phrase, less articles and one kind word at either end?"""
-    words = _WORD_RE.findall((text or "").lower())
+    as_written = _WORD_RE.findall((text or "").lower())
     name = _WORD_RE.findall(match.text.lower())
+    words = as_written
     while words and words[0] in _ARTICLES:
         words = words[1:]
-    if words == name:
-        return True
-    for n in range(1, 4):  # a kind word may be several words ("attack pattern")
-        if len(words) > n and " ".join(words[-n:]) in kind_words and words[:-n] == name:
+    # The phrase as written comes first: the article may be the name's own ("The Matrix").
+    for words in (as_written, words):
+        if words == name:
             return True
-        if len(words) > n and " ".join(words[:n]) in kind_words and words[n:] == name:
-            return True
+        for n in range(1, 4):  # a kind word may be several words ("attack pattern")
+            if len(words) > n and " ".join(words[-n:]) in kind_words and words[:-n] == name:
+                return True
+            if len(words) > n and " ".join(words[:n]) in kind_words and words[n:] == name:
+                return True
     return False
 
 
@@ -458,7 +472,8 @@ def ground(
     # -- L4: complete names and aliases, over every dataset, nested ones dropped.
     exact: list[Match] = []
     for ds in datasets:
-        exact.extend(_exact(ds, text, schema_words=(schema_words or {}).get(ds), proper_nouns=proper_nouns))
+        exact.extend(_exact(ds, text, schema_words=(schema_words or {}).get(ds), proper_nouns=proper_nouns,
+                            whole=scope == "phrase"))
     exact = _one_per_entity(_drop_nested(exact))
     contained: list[Match] = []
     if scope == "phrase":

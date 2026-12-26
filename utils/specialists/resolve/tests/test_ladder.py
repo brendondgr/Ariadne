@@ -26,12 +26,23 @@ G1 = [
     ("S3", "Software", "Software", "A tool literally named Software.", []),
     ("S4", "Software", "Malware", "A tool literally named Malware.", []),
 ]
+#: Names the ranked index has no word for, very short names, and names that open with an article.
+G3 = [
+    ("N1", "Model", "DC-9", "", []),
+    ("N2", "Drug", "NS", "", []),
+    ("N3", "City", "北京", "", []),
+    ("N4", "Tool", "At", "Schedules a job at a time.", []),
+    ("N5", "Film", "The Matrix", "A film.", []),
+    ("N6", "Film", "Matrix Rising", "Another film.", []),
+    ("N7", "Step", "", "", []),
+    ("kind:step:8", "Step", "No", "", []),
+]
 G2 = [("PAT-1", "Pattern", "Flooding", "Many requests exhaust a resource.", [])]
 
 
 @pytest.fixture(autouse=True)
 def tiny_graphs(tmp_path, monkeypatch):
-    for ds, rows in (("g1", G1), ("g2", G2)):
+    for ds, rows in (("g1", G1), ("g2", G2), ("g3", G3)):
         d = tmp_path / "data" / "graphs" / ds / "canonical"
         d.mkdir(parents=True)
         (d / "nodes.jsonl").write_text("\n".join(
@@ -128,6 +139,26 @@ def test_alias_found():
     assert r.status == L.FOUND and r.how == "alias" and r.entity.entity_id == "G2"
 
 
+def test_entity_with_no_rankable_word_is_found():
+    for eid, name in (("N1", "DC-9"), ("N2", "NS"), ("N3", None)):
+        by_id = g(eid, "phrase", datasets=("g3",), ids={"g3": L.held_ids(eid, "g3")})
+        assert (by_id.status, by_id.entity.entity_id, by_id.how) == (L.FOUND, eid, "id")
+        if name:
+            by_name = g(name, "phrase", datasets=("g3",))
+            assert (by_name.status, by_name.entity.entity_id, by_name.how) == (L.FOUND, eid, "name")
+    assert not held("g3", "N7") and not held("g3", "kind:step:8")      # no name, and a composite id: as before
+    assert [c.entity_id for c in ns.search_in("g3", "matrix film", top_k=8)] == ["N5", "N6"]    # ranking untouched
+
+
+def test_short_name_only_as_the_whole_phrase():
+    for phrase in ("At", "at"):
+        got = g(phrase, "phrase", datasets=("g3",))
+        assert (got.status, got.entity.entity_id) == (L.FOUND, "N4")
+    for text, scope in (("the job At noon", "phrase"), ("Which jobs run At noon?", "question"), ("At", "question"),
+                        ("Is NS sold in the city?", "question")):
+        assert not any(m.how == "name" for m in g(text, scope, datasets=("g3",)).matches), text
+
+
 def test_nested_name_dropped():
     r = g("What is Spear Phishing?")
     assert r.status == L.FOUND and r.entity.entity_id == "T3"
@@ -151,6 +182,14 @@ def test_schema_word_not_a_name():
 def test_phrase_covered_by_name():
     for phrase in ("Phishing", "the Phishing technique", "technique Remote Services", "Cozy Bear"):
         assert g(phrase, "phrase").status == L.FOUND, phrase
+
+
+def test_article_that_belongs_to_the_name():
+    for phrase in ("The Matrix", "the matrix", "The Matrix film", "the film The Matrix"):
+        got = g(phrase, "phrase", datasets=("g3",))
+        assert (got.status, got.entity.entity_id) == (L.FOUND, "N5"), phrase
+    assert g("the DC-9", "phrase", datasets=("g3",)).entity.entity_id == "N1"
+    assert g("Matrix", "phrase", datasets=("g3",)).status == L.CANDIDATES     # the article is part of the name
 
 
 def test_name_inside_longer_phrase_is_contained_candidate():

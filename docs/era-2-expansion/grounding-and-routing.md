@@ -323,8 +323,8 @@ exists. The files arrive with their phases:
 | L1 | `test_fast_path_and_lookup_share_one_ladder`, `test_same_input_same_status` |
 | L2 | `test_exactly_one_status`, `test_status_carries_its_evidence` |
 | L3 | `test_written_id_found`, `test_absent_id_not_found_never_name_searched`, `test_id_of_another_graph`, `test_id_written_skips_name_rung` |
-| L4 | `test_complete_name_found`, `test_alias_found`, `test_nested_name_dropped`, `test_one_word_needs_proper_noun`, `test_schema_word_not_a_name` |
-| L5 | `test_phrase_covered_by_name`, `test_name_inside_longer_phrase_is_contained_candidate` |
+| L4 | `test_complete_name_found`, `test_alias_found`, `test_nested_name_dropped`, `test_entity_with_no_rankable_word_is_found`, `test_short_name_only_as_the_whole_phrase`, `test_one_word_needs_proper_noun`, `test_schema_word_not_a_name` |
+| L5 | `test_phrase_covered_by_name`, `test_article_that_belongs_to_the_name`, `test_name_inside_longer_phrase_is_contained_candidate` |
 | L6 | `test_two_exact_matches_ambiguous`, `test_kind_filter_settles_collision`, `test_name_over_alias`, `test_shared_alias_ambiguous` |
 | L7 | `test_ranked_match_is_candidates_never_found`, `test_at_most_eight_candidates` |
 | L8 | `test_no_hits_is_none`, `test_fitted_none_rule_needs_section_7` |
@@ -428,3 +428,16 @@ exists. The files arrive with their phases:
    against 191 of 223 (0.86); confidently wrong there 4 against 0. Neither reaches R2's intent
    of 0.98, because the wrong fast answers that remain come from today's rules (a parent
    returned for "child of", wider sets) and no rule here can see them.
+10. **2026-12-26, Step 14: three names the look-up could not find (L4, L5).** Found on known graphs
+    before any new graph was opened; agreed with the operator.
+    - An entity whose name has no word the ranked index can use ("DC-9", "NS") and no description was
+      in no index, so not even its id was found. It now has its id and its complete name. The ranked
+      index is unchanged.
+    - A one-word name of one or two letters ("At") matches in phrase scope when it is the whole phrase.
+      In a sentence, and in question scope, L4's three-character rule stands.
+    - A leading article may belong to the name ("The Matrix"): the phrase is compared as written before
+      its articles are removed.
+
+    Before and after, over every id and name of ATT&CK and CAPEC and 2,350 open bank questions: "At" is
+    now the name of two entities (`ambiguous`; it was `none`) and "The White Company" is `found` (it was
+    a candidate). Nothing else changed.
