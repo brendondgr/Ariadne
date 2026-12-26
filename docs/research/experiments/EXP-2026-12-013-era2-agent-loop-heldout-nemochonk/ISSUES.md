@@ -41,3 +41,9 @@
 **Cause:** the registry sets no seed.
 **Resolution:** recorded as `seeds: []`.
 **Paper implication:** quote per-run values.
+
+## 2026-12-26 — "no model flags an ambiguous question" is a property of the test
+**Impact:** RESULTS.md section 4 calls the 0 of 11 ambiguous questions flagged "the loop's gap". Every run was sent as non-interactive, so the loop did not offer the model its `ask_caller` tool. The exact status could not be reached.
+**Cause:** `scripts/era2_step11.py` leaves `interactive` at its default, false. The same holds for EXP-2026-12-009 to -012.
+**Resolution:** none for these runs; no figure changes. Step 12 measures the loop with asking available.
+**Paper implication:** do not quote 0 of 11 as evidence that a model fails to notice ambiguity.
