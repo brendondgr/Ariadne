@@ -70,7 +70,7 @@ def test_the_files_hold_the_same_nodes_for_both_databases(tmp_path: Path) -> Non
 
 def people() -> X.SourceGraph:
     """``Being`` is on every node. Person 4 beats King 2 and Alive 1; Red and Blue tie at 1; Dog is alone."""
-    nodes = [node("p1", "Being", "King", "Person", name="Ann"), node("p2", "Being", "King", "Person", name="Bob"),
+    nodes = [node("p1", "Being", "King", "Person", name="Ann", seen="2020-04-11T20:00:40.000000000+00:00"), node("p2", "Being", "King", "Person", name="Bob", seen="2020-04-11T20:00:41.000000000+00:00"),
              node("p3", "Alive", "Being", "Person", name="Cid"), node("p4", "Being", "Person", name="Dee"),
              node("d1", "Being", "Dog", name="Rex"), node("t1", "Being", "Blue", "Red", name="Tie"),
              node("b1", "Being", name="Only")]
@@ -161,7 +161,7 @@ def test_the_card_offers_the_other_labels_as_a_property_to_filter(tmp_path: Path
 
 @pytest.mark.integration
 @pytest.mark.skipif("ARIADNE_EMPTY_STORES" not in os.environ, reason="needs two empty throwaway stores: <bolt uri>,<ws uri>")
-def test_both_databases_hold_the_same_and_find_the_kings_among_the_persons(tmp_path: Path) -> None:
+def test_both_databases_hold_the_same_and_filter_the_same(tmp_path: Path) -> None:
     from utils.agent.catalog import catalog_for
     from utils.agent.handles import HandleStore
     from utils.agent.tools import Tools
@@ -197,5 +197,7 @@ def test_both_databases_hold_the_same_and_find_the_kings_among_the_persons(tmp_p
             got = tools.call("filter", {"set": persons.handle, "property": "other_labels", "op": "contains", "value": "King"})
             assert got["ok"], got
             assert set(tools.handles.get(got["handle"]).ids) == kings
+            got = tools.call("filter", {"set": persons.handle, "property": "seen", "op": "<=", "value": "2020-04-11T20:00:40"})
+            assert [n["name"] for n in nodes if n["id"] in tools.handles.get(got["handle"]).ids] == ["Ann"]
     finally:
         stores.close()

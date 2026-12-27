@@ -341,3 +341,19 @@ The files arrive with their phases:
    passes (7 questions), none is lost, 2 end wrong; 1 of 130 distinct cases changed its decision once.
    The judge is the model that wrote most of those answers, and the idea came from these logs, so
    this is not a measured improvement. A wrong kind that V5 never objected to is still not seen.
+
+**2026-12-27 — a filter compares times as times (Step 14, approved by the operator).** For a property the card types
+as `date` or `datetime`, both sides are read as times. Before, their text was compared, so `2020-04-11T20:00:40` and
+`2020-04-11T20:00:40.000000000+00:00` were different moments. Both databases use this one comparison (`coerce.py`, `tools.py`).
+
+| Case | What happens |
+|---|---|
+| Forms | a year, a month, a date; a date and time with `T` or a space; seconds and up to nine digits of fraction optional; zone as `Z`, `+00:00`, `+0000` or none |
+| Both sides have a zone | compared as moments |
+| Neither has a zone | compared as written |
+| Only the stored values have one | the bound is read in it, and `read_as` says so; refused when the values have several |
+| Only the bound has one | refused: the graph stores no zone |
+| A year, month or date against times | its whole span: `=` is inside it, `<` before it, `>` after it, `<=` and `>=` include it |
+| A time of day against dates | refused, unless it is midnight |
+| The bound is no time | refused, with the accepted forms |
+| A stored value cannot be compared | not in the set, counted in `not_comparable` with the first 20; the set is not complete |
