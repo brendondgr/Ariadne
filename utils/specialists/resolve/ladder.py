@@ -190,6 +190,8 @@ class ExactIndex:
                 self.ids[e.entity_id] = rec
                 key = _id_key(e.entity_id)
                 self.loose[key] = None if key in self.loose and self.loose[key] != rec else rec
+        #: an id in capitals -> the id as stored
+        self.upper = {k.upper(): k for k in self.ids}
 
     def alias_count(self) -> int:
         return sum(1 for e in self.entries if e.how == "alias")
@@ -433,6 +435,18 @@ def ground(
 
     # -- L3: a written identifier is an identifier, never a name.
     written = {ds: tuple(v) for ds, v in (ids or {}).items() if v}
+    if scope == "phrase" and (whole := [m for ds in datasets if (m := _whole_id(ds, text))]):
+        # The phrase is an id from end to end. Another entity that has it as its name or alias is not
+        # hidden: both are exact evidence, and L6 decides (a kind settles it, else ambiguous).
+        said = {(m.dataset, m.entity_id) for m in whole}
+        named = [m for ds in datasets
+                 for m in _exact(ds, text, schema_words=(schema_words or {}).get(ds), proper_nouns=proper_nouns, whole=True)
+                 if (m.dataset, m.entity_id) not in said and _covers(m, text, kind_words(m.label))]
+        both = _one_per_entity(whole + named)
+        if len(both) > 1 and (named or not written):
+            return _decide(both, scope, keep)
+        if not written:
+            return Grounding(FOUND, scope, (both[0],), rule="L3", kind_mismatch=bool(keep) and both[0].label not in keep)
     if written:
         exists = id_exists or default_id_exists
         found: list[Match] = []
@@ -516,6 +530,14 @@ def ground(
     return Grounding(CANDIDATES, scope, tuple(cands), rule=rule, scores=scores)
 
 
+def _whole_id(dataset: str, text: str) -> Match | None:
+    """The entity whose id is all of ``text``, whatever the id looks like: letters only, or digits only.
+    Case is ignored as for any written id, and the exact spelling wins; separators are not ignored."""
+    index, said = exact_index(dataset), (text or "").strip()
+    key = said if said in index.ids else index.upper.get(said.upper())
+    return Match(dataset, *index.ids[key], "id", key) if key is not None else None
+
+
 def lookup_id(dataset: str, value: str) -> tuple[str, str, str] | None:
     """``(id as stored, label, name)`` when the name index holds ``value`` (case and separators ignored)."""
     index = exact_index(dataset)
@@ -533,8 +555,7 @@ def held_ids(text: str, dataset: str) -> tuple[str, ...]:
     The resolver's identifier ladder reads the families it was written for. An id of
     any other scheme (a learned one) is still an id when the graph holds it.
     """
-    index = exact_index(dataset)
-    upper = {k.upper(): k for k in index.ids}
+    upper = exact_index(dataset).upper
     out: list[str] = []
     for tok in _ID_TOKEN_RE.findall(text or ""):
         tok = tok.rstrip(".-_")

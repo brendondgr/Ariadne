@@ -37,12 +37,24 @@ G3 = [
     ("N7", "Step", "", "", []),
     ("kind:step:8", "Step", "No", "", []),
 ]
+#: Ids that are words, or numbers, and one that is another entity's name.
+G4 = [
+    ("enterprise-attack", "Matrix", "Enterprise Matrix", "", []),
+    ("4711", "Order", "First order", "", []),
+    ("nova", "Group", "Star Crew", "", []),
+    ("S9", "Software", "Nova", "", []),
+    ("S10", "Software", "Orbit", "", ["Tide"]),
+    ("tide", "Group", "Sea Crew", "", []),
+    ("K7", "Tool", "S9", "", []),
+    ("solo", "Tool", "solo", "", []),
+    ("ab-c", "Tool", "One", "", []),
+]
 G2 = [("PAT-1", "Pattern", "Flooding", "Many requests exhaust a resource.", [])]
 
 
 @pytest.fixture(autouse=True)
 def tiny_graphs(tmp_path, monkeypatch):
-    for ds, rows in (("g1", G1), ("g2", G2), ("g3", G3)):
+    for ds, rows in (("g1", G1), ("g2", G2), ("g3", G3), ("g4", G4)):
         d = tmp_path / "data" / "graphs" / ds / "canonical"
         d.mkdir(parents=True)
         (d / "nodes.jsonl").write_text("\n".join(
@@ -124,6 +136,47 @@ def test_id_written_skips_name_rung():
     assert r.status == L.FOUND and [m.entity_id for m in r.matches] == ["T1"]
     two = g("T1 and T4", ids={"g1": ("T1", "T4")}, id_exists=held)
     assert [m.entity_id for m in two.matches] == ["T1", "T4"]
+
+
+def w(text, **kw):
+    return g(text, "phrase", datasets=("g4",), ids={"g4": L.held_ids(text, "g4")}, **kw)
+
+
+@pytest.mark.parametrize(("text", "eid"), [("enterprise-attack", "enterprise-attack"), (" Enterprise-Attack ", "enterprise-attack"),
+                                           ("4711", "4711"), ("S10", "S10"), ("solo", "solo")])
+def test_a_phrase_that_is_an_id_from_end_to_end_is_that_id(text, eid):
+    r = w(text)
+    assert (r.status, r.how, r.rule, r.entity.entity_id) == (L.FOUND, "id", "L3", eid)
+
+
+@pytest.mark.parametrize("text", ["the enterprise-attack", "enterprise attack", "enterprise-attack matrix", "enterprise", "abc", ""])
+def test_a_part_of_a_phrase_or_another_spelling_is_not_an_id_without_a_digit(text):
+    assert all(m.how != "id" for m in w(text).matches)
+
+
+def test_a_question_is_never_read_as_one_id():
+    assert g("nova", datasets=("g4",)).how != "id"
+
+
+@pytest.mark.parametrize(("text", "both"), [("Nova", {("nova", "id"), ("S9", "name")}), ("Tide", {("tide", "id"), ("S10", "alias")}),
+                                            ("S9", {("S9", "id"), ("K7", "name")})])
+def test_an_id_that_is_also_another_entitys_name_shows_both(text, both):
+    r = w(text)
+    assert r.status == L.AMBIGUOUS
+    assert {(m.entity_id, m.how) for m in r.matches} == both
+
+
+def test_a_kind_settles_it_and_the_other_entity_is_still_told():
+    r = w("Nova", kinds=["Software"])
+    assert (r.status, r.entity.entity_id, [m.entity_id for m in r.settled]) == (L.FOUND, "S9", ["nova"])
+    r = w("Nova", kinds=["Group"])
+    assert (r.status, r.entity.entity_id, [m.entity_id for m in r.settled]) == (L.FOUND, "nova", ["S9"])
+
+
+def test_a_whole_id_of_another_kind_than_asked_is_found_and_marked():
+    r = w("enterprise-attack", kinds=["Tool"])
+    assert r.status == L.FOUND
+    assert r.kind_mismatch
 
 
 # -- L4 ---------------------------------------------------------------------
