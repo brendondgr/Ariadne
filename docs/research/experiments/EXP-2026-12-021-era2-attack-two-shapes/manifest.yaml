@@ -1,9 +1,9 @@
 id: EXP-2026-12-021
 slug: era2-attack-two-shapes
 title: "Era 2 Step 14: the same ATT&CK facts in two shapes"
-status: planned
+status: complete
 date_started: 2026-12-27
-date_completed: null
+date_completed: 2026-12-27
 authors: ["brendondgr", "Claude Opus 5.6"]
 
 purpose: >
@@ -15,7 +15,7 @@ hypothesis: >
 code:
   commit: df2a395e74007b93b36f1db4379a9d2948f89cc3
   branch: claude/era2-step-14-new-graphs-ee6877
-  entrypoint: "scripts/new_graph.py run <graph>, under model_slots.py"
+  entrypoint: "scripts/new_graph.py run GRAPH, under model_slots.py"
   dirty: false
 config:
   path: null
@@ -35,7 +35,7 @@ environment:
   container: "docker/unseen/compose.yml"
 compute:
   hardware: "32-core x86_64 host, 121 GB RAM; one model on a local relay, at most 32 requests at a time"
-  wall_clock_hours: null
+  wall_clock_hours: 0.3
   estimated_cost_usd: 0.0
 
 llm:
@@ -53,7 +53,16 @@ llm:
 
 metrics:
   primary: links_minus_objects_exact
-  values: {}
+  values:
+    links_minus_objects_exact_neo4j: {mean: 0.125, std: 0.0, n: 1}
+    links_right_neo4j: {mean: 39, std: 0.0, n: 1}
+    objects_right_neo4j: {mean: 34, std: 0.0, n: 1}
+    links_minus_objects_exact_gremlin: {mean: 0.025, std: 0.0, n: 1}
+    links_right_gremlin: {mean: 39, std: 0.0, n: 1}
+    objects_right_gremlin: {mean: 38, std: 0.0, n: 1}
+    links_minus_objects_exact: {mean: 0.075, std: 0.0, n: 1}
+    links_right_pooled: {mean: 78, std: 0.0, n: 1}
+    objects_right_pooled: {mean: 72, std: 0.0, n: 1}
   withdrawn: {}
 baselines_compared: []
 statistical_test: "95% bootstrap interval of the paired difference over questions"

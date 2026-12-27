@@ -44,4 +44,4 @@ An interval for links minus objects that lies wholly below zero.
 
 ## Deviations
 
-None yet.
+None.

@@ -1,9 +1,9 @@
 id: EXP-2026-12-020
 slug: era2-new-graphs-first-round
 title: "Era 2 Step 14: does Ariadne load and run on graphs it has never seen, without a code change?"
-status: planned
+status: complete
 date_started: 2026-12-27
-date_completed: null
+date_completed: 2026-12-27
 authors: ["brendondgr", "Claude Opus 5.6"]
 
 purpose: >
@@ -15,7 +15,7 @@ hypothesis: >
 code:
   commit: df2a395e74007b93b36f1db4379a9d2948f89cc3
   branch: claude/era2-step-14-new-graphs-ee6877
-  entrypoint: "scripts/new_graph.py run <graph>, under model_slots.py"
+  entrypoint: "scripts/new_graph.py run GRAPH, under model_slots.py"
   dirty: false
 config:
   path: null
@@ -35,7 +35,7 @@ environment:
   container: "docker/unseen/compose.yml"
 compute:
   hardware: "32-core x86_64 host, 121 GB RAM; one model on a local relay, at most 32 requests at a time"
-  wall_clock_hours: null
+  wall_clock_hours: 1.7
   estimated_cost_usd: 0.0
 
 llm:
@@ -53,7 +53,26 @@ llm:
 
 metrics:
   primary: main_graphs_promoted
-  values: {}
+  values:
+    main_graphs_promoted: {mean: 5, std: 0.0, n: 1}
+    main_graphs_tried: {mean: 6, std: 0.0, n: 1}
+    private_graphs_promoted: {mean: 0, std: 0.0, n: 1}
+    pooled_main_right_neo4j: {mean: 163, std: 0.0, n: 1}
+    pooled_main_share_neo4j: {mean: 0.815, std: 0.0, n: 1}
+    pooled_harder_share_neo4j: {mean: 0.8833, std: 0.0, n: 1}
+    contact_tracing_main_right_neo4j: {mean: 40, std: 0.0, n: 1}
+    pole_main_right_neo4j: {mean: 35, std: 0.0, n: 1}
+    legis_graph_main_right_neo4j: {mean: 40, std: 0.0, n: 1}
+    fictional_character_main_right_neo4j: {mean: 40, std: 0.0, n: 1}
+    company_main_right_neo4j: {mean: 8, std: 0.0, n: 1}
+    pooled_main_right_gremlin: {mean: 194, std: 0.0, n: 1}
+    pooled_main_share_gremlin: {mean: 0.97, std: 0.0, n: 1}
+    pooled_harder_share_gremlin: {mean: 0.8833, std: 0.0, n: 1}
+    contact_tracing_main_right_gremlin: {mean: 40, std: 0.0, n: 1}
+    pole_main_right_gremlin: {mean: 34, std: 0.0, n: 1}
+    legis_graph_main_right_gremlin: {mean: 40, std: 0.0, n: 1}
+    fictional_character_main_right_gremlin: {mean: 40, std: 0.0, n: 1}
+    company_main_right_gremlin: {mean: 40, std: 0.0, n: 1}
   withdrawn: {}
 baselines_compared: ["EXP-2026-12-009"]
 statistical_test: "none; counts with 95% Wilson intervals"

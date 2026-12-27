@@ -13,3 +13,13 @@
 - The branch does not hold Step 12's code.
 **Resolution:** not resolved. Found again on a new graph, a case is reported beside the score, which stays.
 **Paper implication:** these scores are a health check of the loading command, not a measure of answer quality.
+
+## 2026-12-27 — F6: an identifier without a digit is not looked up as one
+**Impact:** P6 is missed on both shapes and both databases (2 of 40 scripted calls); no answer of the model was lost.
+**Cause:** the look-up takes a text for an identifier only when it holds letters and a digit.
+**Resolution:** open; the operator decides.
+
+## 2026-12-27 — the first look-ups waited for the name index in the object shape
+**Impact:** up to 71 s on Neo4j; no question ended on its time limit. In the link shape the slowest took 1 s.
+**Cause:** F4 of EXP-2026-12-020.
+**Resolution:** a fix is approved for the second round.

@@ -113,3 +113,8 @@ Fewer than 5 of the 6 main graphs promoted, or fewer than 4 of them without a co
 
 - The plan ran steps 1 to 5 on every graph first and then one scored pass over all. Here each graph is finished before the
   next is opened (the coordinator's order of 2026-12-27). The commit is the same for all.
+- "40 answerable (8 each ...)" holds only for a graph with descriptions. Without them there are no reworded questions, and the
+  other four kinds have about 10 each.
+- The ATT&CK pair ran after graph 6 and before both private graphs.
+- Company's repeat was tried once, at a load of 87, and not run. The first pass stays the headline (RESULTS.md, section 4).
+- No answers of private-2 were drawn for the operator, because the graph was not promoted.
