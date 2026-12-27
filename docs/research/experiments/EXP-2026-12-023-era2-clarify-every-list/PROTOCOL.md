@@ -127,6 +127,28 @@ Bars, written before it:
 Known before it: the first proof's saved runs, finished again without the model's choice, give every list on the 8 P2
 questions the model had decided, and leave P1, S, N and H as they were.
 
+## Live check of the capitals fix (written 2026-12-27, after the measurement and before the check)
+
+The measurement found one gap: "Evilnum" (group) and "EVILNUM" (software) were not seen as one shared name. The fix (`43875c34`) was approved by
+the operator with this check: if a bar is missed, the rules stay off and no bar moves. **It checks the fix; the gates above still
+describe `28bceef0`.** Done before it, with no model: all 3,470 saved runs of E finished again. 43 changed, all on Evilnum; the 15 wrong runs on S and
+N now give both lists; H stays exact.
+
+30 questions (`data/live-check/items.json`), three runs of E, 16 at a time. 5 of the 20 questions on Evilnum and all 10 controls
+were part of the measurement; the other 15 are new.
+
+| Questions | A run | Bar over three runs |
+|---|---|---|
+| Evilnum with no hint, in three spellings (3 measured before, 5 new) | 8 | both lists, apart and whole, in at least 22 of 24; one entry given silently: 0 |
+| The kind beside the name ("the group Evilnum", "the software EVILNUM") | 6 | the right entry alone in 18 of 18 |
+| An identifier written | 2 | that entry alone in 6 of 6 |
+| A link decides (2 measured before, 2 new) | 4 | the right entry alone in at least 9 of 12; an answer with one entry that is not exactly right: 0 |
+| Controls: 5 other shared names, 5 questions with one answer, drawn (seed `step12-live-check`) from those right in all five runs | 10 | the expected kind of answer in at least 29 of 30 |
+| All | 30 | nothing asked |
+
+"Alone" is exact and not several lists. A run that ends without an answer counts against the first kind of bar, not as silent.
+`data/live-check/check.py` works out every bar.
+
 ## Baselines
 
 Arm A is the shipped loop. Both arms see the same questions.
