@@ -486,23 +486,25 @@ class Validator:
             names = self._names(shown)
         except Exception:  # noqa: BLE001 - without names the identifiers stand
             names = {}
-        def text(ids: tuple[str, ...]) -> str:
-            more = f" and {len(ids) - WAY_MEMBERS} more" if len(ids) > WAY_MEMBERS else ""
-            return ", ".join(f"{names[i]} ({i})" if names.get(i) else i for i in ids[:WAY_MEMBERS]) + more
 
-        s, far = text(t.start), text(t.members)
-        if t.empty == "in":
-            return (f'The graph holds nothing for "? {t.relation} {s}". It does hold the link the other way round: '
-                    f'"{s} {t.relation} {far}".')
-        return (f'The graph holds nothing for "{s} {t.relation} ?". It does hold the link the other way round: '
-                f'"{far} {t.relation} {s}".')
+        def text(ids: tuple[str, ...], least: str = "") -> str:
+            shown = ", ".join(names.get(i) or i for i in ids[:WAY_MEMBERS])
+            more = " and others" if len(ids) > WAY_MEMBERS else ""
+            return f"{shown}{more} ({least}{len(ids)} in total)" if len(ids) > 1 else shown
+
+        s, far = text(t.start), text(t.members, "" if t.complete else "at least ")
+        one = "one" if len(t.members) == 1 else "some"
+        way, held = ("pointing to", f"{s} {t.relation} {far}") if t.empty == "in" else ("going out from", f"{far} {t.relation} {s}")
+        return f"I found no {t.relation} link {way} {s}. The graph does have {one} the other way round: {held}."
 
 
 class _Turned:
     """A cited set that rests on a link the store found empty the other way round, from the same start."""
 
-    def __init__(self, handle: str, relation: str, empty: str, start: tuple[str, ...], members: tuple[str, ...]) -> None:
+    def __init__(self, handle: str, relation: str, empty: str, start: tuple[str, ...], members: tuple[str, ...],
+                 complete: bool = True) -> None:
         self.handle, self.relation, self.empty, self.start, self.members = handle, relation, empty, start, members
+        self.complete = complete
         self.shown = "|".join(sorted(_way_key(i) for i in start)[:2])
 
 
@@ -554,7 +556,7 @@ def _turned(events: list[Event], handles: HandleStore, catalog: Any, cited_handl
                 rel, way, ids = o["relation"], _BACK[o["direction"]], start(o.get("from"))
                 same_kind = any(x.relation == rel and x.target == k for k in str(r.kind).split("|") for x in options(k))
                 if same_kind and ids and (rel, way, frozenset(_way_key(i) for i in ids)) in empty:
-                    return _Turned(h, rel, way, ids, tuple(r.ids))
+                    return _Turned(h, rel, way, ids, tuple(r.ids), r.complete)
             todo += [x for x in [o.get("set"), *(o.get("inputs") or [])] if isinstance(x, str)]
     return None
 

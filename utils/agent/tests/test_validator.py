@@ -622,15 +622,14 @@ def test_a_link_cited_the_other_way_round_is_refused_once_then_insufficient(run,
     assert len(judge.asked) == 2                                          # the second finish asks nothing new
     assert results[2]["content"]["rule"] == "V11"
     assert env.status == "insufficient"
-    assert env.reason == ('The graph holds nothing for "? knows Ann (p1)". It does hold the link the other way round: '
-                          '"Ann (p1) knows Bo (p2)".')
+    assert env.reason == "I found no knows link pointing to Ann. The graph does have one the other way round: Ann knows Bo."
     assert [s.handle for s in env.related] == ["set:1"]
 
 
 def test_after_v11_a_finish_that_cites_nothing_mentions_the_other_way_separately(run, v11):
     env, verdicts, _ = run(WHO_Q, [*WRONG_WAY, fin(["set:1"], "Bo."), fin([], "Nobody, it seems.")], check=way(Ways("in")))
     assert (verdicts[-1]["rule"], env.status) == ("V11", "insufficient")
-    assert env.reason.startswith('The graph holds nothing for "? knows Ann (p1)".')
+    assert env.reason.startswith("I found no knows link pointing to Ann. ")
     assert [s.ids for s in env.related] == [["p2"]]
 
 
@@ -675,3 +674,17 @@ def test_a_filter_of_the_turned_set_rests_on_it_too(run, v11):
     steps = [*WRONG_WAY, [("filter", {"set": "set:1", "property": "age", "op": "<", "value": 90})], fin(["set:2"], "Bo."), "stop"]
     _, verdicts, _ = run(WHO_Q, steps, check=way(Ways("in")))
     assert (verdicts[0]["ok"], verdicts[0]["rule"]) == (False, "V11")
+
+
+@pytest.mark.parametrize(("empty", "start", "members", "complete", "want"), [
+    ("out", ("p1",), ("p2",), True, "I found no knows link going out from Ann. The graph does have one the other way round: Bo knows Ann."),
+    ("in", ("p1",), ("p2", "p3"), True,
+     "I found no knows link pointing to Ann. The graph does have some the other way round: Ann knows Bo, Cy (2 in total)."),
+    ("in", ("p1",), tuple(f"x{n}" for n in range(7)), True,
+     "I found no knows link pointing to Ann. The graph does have some the other way round: Ann knows x0, x1, x2, x3, x4 and others (7 in total)."),
+    ("in", ("p1", "p4"), ("p2", "p3"), False,
+     "I found no knows link pointing to Ann, Di (2 in total). The graph does have some the other way round: "
+     "Ann, Di (2 in total) knows Bo, Cy (at least 2 in total)."),
+])
+def test_v11s_sentence_names_up_to_five_and_gives_the_total(empty, start, members, complete, want):
+    assert way(None)._other_way(V._Turned("set:1", "knows", empty, start, members, complete)) == want

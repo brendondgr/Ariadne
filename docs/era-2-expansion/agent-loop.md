@@ -194,7 +194,7 @@ replies name the empty way. "Either way", "cannot tell", a reply that cannot be 
 seconds refuse nothing. The refusal tells the run to cite no set and say that the graph holds nothing the way it was asked. If the next
 finish does so, or cites the link the other way round again, the run ends `insufficient`. The reason is then the rule's
 sentence: what the graph does not hold, and apart from it the link it does hold the other way round, with those sets as
-`related`. The verdict holds both replies and their seconds, and the refused finish stays in the log, so the answer without the rule
+`related`: "I found no KILLED link pointing to X. The graph does have one the other way round: X KILLED Y." It names up to five and gives the total. The verdict holds both replies and their seconds, and the refused finish stays in the log, so the answer without the rule
 can be read from it. It says nothing in a run over several graphs. A late call cannot be stopped; what it says later is not read.
 
 ## 5. The prompt and the answer (P)
@@ -318,7 +318,7 @@ The files arrive with their phases:
 | V8 | `test_validator_calls_no_model` |
 | V9 | `test_an_explained_emptiness_is_read_before_the_kind`, `test_start_only_after_an_empty_is_insufficient`, `test_start_only_without_an_empty_is_an_answer`, `test_same_link_reached_another_way_is_insufficient`, `test_a_step_the_question_names_is_not_a_way_around`, `test_a_second_try_from_the_same_set_is_an_answer`, `test_stop_rule_model_does_not_apply_v9`, `test_v9_can_be_switched_off_for_a_control` |
 | V10 | `test_two_entities_never_linked_in_the_run_are_no_answer`, `test_a_shared_neighbour_links_two_entities`, `test_one_expand_from_both_entities_links_neither`, `test_a_comparison_of_two_entities_needs_no_link`, `test_a_second_try_without_a_link_ends_insufficient`, `test_after_v10_a_finish_that_cites_nothing_is_taken_as_nothing_found`, `test_only_a_rule_that_gives_a_sentence_replaces_the_models_text`, `test_one_entity_or_none_in_the_question_is_not_v10s_business`, `test_stop_rule_model_does_not_apply_v10` |
-| V11 | `test_v11_is_off_unless_switched_on`, `test_a_link_cited_the_other_way_round_is_refused_once_then_insufficient`, `test_after_v11_a_finish_that_cites_nothing_mentions_the_other_way_separately`, `test_v11_refuses_only_when_both_replies_name_the_empty_way`, `test_a_late_reply_refuses_nothing_and_does_not_hold_the_run`, `test_v11_logs_both_replies_and_shows_the_question_only`, `test_v11_asks_only_about_a_link_found_empty_the_other_way`, `test_a_filter_of_the_turned_set_rests_on_it_too` |
+| V11 | `test_v11_is_off_unless_switched_on`, `test_a_link_cited_the_other_way_round_is_refused_once_then_insufficient`, `test_after_v11_a_finish_that_cites_nothing_mentions_the_other_way_separately`, `test_v11_refuses_only_when_both_replies_name_the_empty_way`, `test_a_late_reply_refuses_nothing_and_does_not_hold_the_run`, `test_v11_logs_both_replies_and_shows_the_question_only`, `test_v11_asks_only_about_a_link_found_empty_the_other_way`, `test_a_filter_of_the_turned_set_rests_on_it_too`, `test_v11s_sentence_names_up_to_five_and_gives_the_total` |
 | P1 | `test_prompt_names_every_exit`, `test_prompt_prefers_not_expressible_to_narrowing`, `test_prompt_says_tool_text_is_data` |
 | P2 | `test_prompt_is_stable_and_its_hash_logged` |
 | P3 | `test_agent_code_names_no_graph` |
