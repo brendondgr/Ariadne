@@ -49,7 +49,8 @@ def stable_key(element_id: str) -> str:
 
 
 def read_neo4j(location: str, *, auth: tuple[str, str] | None = None) -> SourceGraph:
-    """Everything a running Neo4j holds, read only. Labels are sorted: Neo4j gives them no order."""
+    """Everything a running Neo4j holds, read only. Labels are sorted: Neo4j gives them no order, and
+    ``external.normalise`` picks each node's kind."""
     from neo4j import READ_ACCESS, GraphDatabase
 
     with GraphDatabase.driver(location, auth=auth, notifications_min_severity="OFF") as drv, \
@@ -126,7 +127,7 @@ def read_canonical(location: str, **_: Any) -> SourceGraph:
     links = [SourceLink(e["type"], e["source_id"], e["target_id"],
                         {k: v for k, v in (e.get("properties") or {}).items() if v is not None}, e["id"])
              for e in read_jsonl(root / "relationships.jsonl")]
-    return SourceGraph(nodes, links)
+    return SourceGraph(nodes, links, kinds_stated=True)
 
 
 #: What a link becomes in ``canonical-objects``.
@@ -149,7 +150,7 @@ def read_canonical_objects(location: str, **_: Any) -> SourceGraph:
         nodes.append(SourceNode(e.key, (OBJECT_LABEL,), {**p, OBJECT_TYPE: e.type}))
         links += [SourceLink(FROM_LINK, e.key, e.source, {}, f"{e.key}|from"),
                   SourceLink(TO_LINK, e.key, e.target, {}, f"{e.key}|to")]
-    return SourceGraph(nodes, links)
+    return SourceGraph(nodes, links, kinds_stated=True)
 
 
 READERS: dict[str, Callable[..., SourceGraph]] = {

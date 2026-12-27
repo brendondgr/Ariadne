@@ -39,7 +39,7 @@ class Point:
 
 
 def source() -> X.SourceGraph:
-    boats = [X.SourceNode(f"b{i}", ("Boat", "Asset"), {
+    boats = [X.SourceNode(f"b{i}", ("Asset", "Boat") if i % 2 else ("Boat",), {
         "id": i, "eid": f"old-{i}", "name": f"Vessel {i}" if i % 10 else "Twin", "built": f"19{i % 90 + 10}-05-04",
         "tags": ["red", "fast"][: i % 3], "at": Point(), "length": i / 2}) for i in range(80)]
     ports = [X.SourceNode(f"p{i}", ("Port",), {"portName": f"Harbour {i}"}) for i in range(40)]
@@ -592,7 +592,7 @@ def test_card_types_come_from_the_data(built):
     props = build_card(built[0])["node_properties"]["Boat"]
     assert {k: v["type"] for k, v in props.items()} == {
         "id": "string", "name": "string", "source_id": "integer", "source_eid": "string", "built": "date",
-        "tags": "array", "length": "number"}
+        "tags": "array", "length": "number", "other_labels": "array"}
     assert props["tags"]["optional"] and not props["built"]["optional"]
 
 

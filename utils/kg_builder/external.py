@@ -19,6 +19,11 @@ The rules:
 * **A node without a label** that has a property or a link is kept under the kind ``Unlabelled`` (the next
   free name if the graph has that one, and the notes say so). One that has neither says nothing: it is left
   out, and counted. No link is ever dropped for a missing label.
+* **A node with several labels** is filed under the one that most nodes carry; a tie goes to the label that
+  comes first in plain character order. A label on every labelled node tells nothing apart, so it is passed over
+  unless a node has no other. The other labels stay on the node in the list property ``other_labels`` (the next
+  free name if the graph has that one), written as the source writes them. A tool's label beside a
+  real one is dropped. A source in Ariadne's own format states its kinds, and they are kept (``kinds_stated``).
 * **Values:** dates and times as ISO text; map points dropped, and counted; the rest by
   :mod:`utils.kg_builder.property_encoding`.
 * **A node's name** is the value of its label's key property: ``name``, ``title`` or ``<label>Name``; else
@@ -79,6 +84,8 @@ class SourceLink:
 class SourceGraph:
     nodes: list[SourceNode]
     links: list[SourceLink]
+    #: the first label of each node is its kind, by the source's own word
+    kinds_stated: bool = False
 
 
 @dataclass
@@ -169,14 +176,40 @@ def _give_kind_to_unlabelled(nodes: list[SourceNode], links: list[SourceLink]) -
     return out, {"unlabelled": {"kind": kind, "kept": len(bare) - left, "empty_left_out": left}}
 
 
+OTHER_LABELS = "other_labels"
+#: A label on this share of the nodes may hide the real kinds: the notes say so, for a person to look.
+NEARLY_ALL = 0.9
+
+
+def _choose_kinds(nodes: list[SourceNode]) -> tuple[list[SourceNode], dict[str, Any]]:
+    """The nodes with their kind as the first label, and what the notes say when any had a choice."""
+    if all(len(n.labels) < 2 for n in nodes):
+        return nodes, {}
+    own = [tuple(x for x in n.labels if not x.startswith("_")) for n in nodes]
+    carried = Counter(x for labels in own for x in set(labels))
+    total = sum(1 for labels in own if labels)
+    out = []
+    for n, labels in zip(nodes, own, strict=True):
+        told = [x for x in labels if carried[x] < total] or list(labels)
+        kind = min(told, key=lambda x: (-carried[x], x), default=None)
+        # a node with nothing but a tool's labels keeps them, and is left out as a tool's node
+        out.append(n if kind is None else replace(n, labels=(kind, *sorted(set(labels) - {kind}))))
+    kinds = Counter(n.labels[0] for n in out if n.labels and not n.labels[0].startswith("_"))
+    others = Counter(x for n in out if n.labels and not n.labels[0].startswith("_") for x in n.labels[1:])
+    wide = {x: c for x, c in sorted(carried.items()) if c >= NEARLY_ALL * total}
+    return out, {"several_labels": {"kinds": dict(sorted(kinds.items())), "other_labels": dict(sorted(others.items())),
+                                    "on_nearly_every_node": wide}}
+
+
 def normalise(src: SourceGraph) -> Canonical:
     """The canonical records of ``src``, by the rules in the module docstring."""
     if not src.nodes:
         raise SourceError("the source has no nodes")
     if len({n.key for n in src.nodes}) != len(src.nodes):
         raise SourceError("two nodes share a source key")
-    skipped = Counter(n.labels[0] for n in src.nodes if n.labels and n.labels[0].startswith("_"))
-    nodes = [n for n in src.nodes if not (n.labels and n.labels[0].startswith("_"))]
+    chosen, several = (src.nodes, {}) if src.kinds_stated else _choose_kinds(src.nodes)
+    skipped = Counter(n.labels[0] for n in chosen if n.labels and n.labels[0].startswith("_"))
+    nodes = [n for n in chosen if not (n.labels and n.labels[0].startswith("_"))]
     nodes, unlabelled = _give_kind_to_unlabelled(nodes, src.links)
     held = {n.key for n in nodes}
     known = {n.key for n in src.nodes}
@@ -199,6 +232,10 @@ def normalise(src: SourceGraph) -> Canonical:
              for lab in sorted({n.labels[0] for n in nodes})}
     eprops = {t: _rename((p for k in links if k.type == t for p in k.properties), f"{t} property", RESERVED)
               for t in types}
+
+    others = _free(OTHER_LABELS, (p for m in props.values() for p in m.values())) if several else None
+    if others:
+        several["several_labels"]["property"] = others
 
     dropped: Counter[str] = Counter()
     clean: dict[str, dict[str, Any]] = {}
@@ -230,6 +267,8 @@ def normalise(src: SourceGraph) -> Canonical:
         if k == "name":
             p.pop("name", None)
         own = [labels[x] for x in n.labels]
+        if others and n.labels[1:]:
+            p[others] = list(n.labels[1:])
         recs.append({"id": ids[n.key], "label": own[0], "labels": own,
                      "name": ids[n.key] if name in (None, "", []) else str(name), "properties": p})
     edges = []
@@ -245,7 +284,7 @@ def normalise(src: SourceGraph) -> Canonical:
                (("labels", labels), ("link_types", types), *((f"{lab} properties", m) for lab, m in props.items()),
                 *((f"{t} properties", m) for t, m in eprops.items()))}
     notes = {"renamed": {k: v for k, v in renamed.items() if v}, "tool_labels_left_out": dict(skipped),
-             "links_left_out_with_them": len(src.links) - len(links), "values_dropped": dict(sorted(dropped.items())), **unlabelled}
+             "links_left_out_with_them": len(src.links) - len(links), "values_dropped": dict(sorted(dropped.items())), **unlabelled, **several}
     return Canonical(recs, edges, {ids[k]: k for k in ids}, {labels[lab]: k for lab, k in keys.items()}, notes)
 
 
