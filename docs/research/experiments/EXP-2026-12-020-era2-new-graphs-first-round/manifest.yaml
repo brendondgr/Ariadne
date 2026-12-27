@@ -1,0 +1,65 @@
+id: EXP-2026-12-020
+slug: era2-new-graphs-first-round
+title: "Era 2 Step 14: does Ariadne load and run on graphs it has never seen, without a code change?"
+status: planned
+date_started: 2026-12-27
+date_completed: null
+authors: ["brendondgr", "Claude Opus 5.6"]
+
+purpose: >
+  Loads six main graphs and two private ones that Ariadne was not built on, with one command and no code change, and reports how it answers. It is a check of loading and running, not of answer quality.
+
+hypothesis: >
+  At least 5 of the 6 main graphs are promoted, at least 4 of them with no code change on the first try. Predictions on scores are in PROTOCOL.md and decide nothing.
+
+code:
+  commit: df2a395e74007b93b36f1db4379a9d2948f89cc3
+  branch: claude/era2-step-14-new-graphs-ee6877
+  entrypoint: "scripts/new_graph.py run <graph>, under model_slots.py"
+  dirty: false
+config:
+  path: null
+  hash: null
+data:
+  name: "Six main graphs and two private graphs, up to 80 questions each"
+  version: "docs/evaluation/new-graphs/*.yaml at the commit above"
+  split: "the tuning half of each graph's nodes; the other half is kept for Step 15"
+  n_examples: 640
+  dvc_path: null
+  hash: null
+seeds: [20261226]
+n_runs: 1
+environment:
+  python: "3.13"
+  lockfile: uv.lock
+  container: "docker/unseen/compose.yml"
+compute:
+  hardware: "32-core x86_64 host, 121 GB RAM; one model on a local relay, at most 32 requests at a time"
+  wall_clock_hours: null
+  estimated_cost_usd: 0.0
+
+llm:
+  model: "local relay :9090 default-model = Qwen 4.0 35B (registry entry qwen40-35b), thinking high"
+  temperature: null
+  top_p: null
+  max_tokens: null
+  prompt_files: ["utils/agent/prompt.py", "utils/graph_loader/protocol/probes.py", "utils/graph_loader/protocol/identify.py", "utils/graph_loader/protocol/harder.py", "utils/graph_loader/protocol/beyond.py"]
+  prompt_hash: null
+  tool_schema_hash: null
+  total_input_tokens: null
+  total_output_tokens: null
+  nondeterminism_note: >
+    No temperature or seed is sent; the server samples at its defaults. One run per question and database.
+
+metrics:
+  primary: main_graphs_promoted
+  values: {}
+  withdrawn: {}
+baselines_compared: ["EXP-2026-12-009"]
+statistical_test: "none; counts with 95% Wilson intervals"
+
+supports_claims: []
+figures: []
+supersedes: null
+superseded_by: null
+related: ["EXP-2026-12-009", "EXP-2026-12-021"]

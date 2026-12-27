@@ -1,0 +1,65 @@
+id: EXP-2026-12-021
+slug: era2-attack-two-shapes
+title: "Era 2 Step 14: the same ATT&CK facts in two shapes"
+status: planned
+date_started: 2026-12-27
+date_completed: null
+authors: ["brendondgr", "Claude Opus 5.6"]
+
+purpose: >
+  Asks the same questions of ATT&CK with links as links and with links as objects, to see what the shape of the schema alone changes.
+
+hypothesis: >
+  The object shape scores lower, because one step becomes two. Exploratory, with no bar.
+
+code:
+  commit: df2a395e74007b93b36f1db4379a9d2948f89cc3
+  branch: claude/era2-step-14-new-graphs-ee6877
+  entrypoint: "scripts/new_graph.py run <graph>, under model_slots.py"
+  dirty: false
+config:
+  path: null
+  hash: null
+data:
+  name: "ATT&CK 19.0 as links and as objects, up to 80 questions asked of both"
+  version: "docs/evaluation/new-graphs/*.yaml at the commit above"
+  split: "the tuning half of each graph's nodes; the other half is kept for Step 15"
+  n_examples: 80
+  dvc_path: null
+  hash: null
+seeds: [20261226]
+n_runs: 1
+environment:
+  python: "3.13"
+  lockfile: uv.lock
+  container: "docker/unseen/compose.yml"
+compute:
+  hardware: "32-core x86_64 host, 121 GB RAM; one model on a local relay, at most 32 requests at a time"
+  wall_clock_hours: null
+  estimated_cost_usd: 0.0
+
+llm:
+  model: "local relay :9090 default-model = Qwen 4.0 35B (registry entry qwen40-35b), thinking high"
+  temperature: null
+  top_p: null
+  max_tokens: null
+  prompt_files: ["utils/agent/prompt.py", "utils/graph_loader/protocol/probes.py", "utils/graph_loader/protocol/identify.py", "utils/graph_loader/protocol/harder.py", "utils/graph_loader/protocol/beyond.py"]
+  prompt_hash: null
+  tool_schema_hash: null
+  total_input_tokens: null
+  total_output_tokens: null
+  nondeterminism_note: >
+    No temperature or seed is sent; the server samples at its defaults. One run per question and database.
+
+metrics:
+  primary: links_minus_objects_exact
+  values: {}
+  withdrawn: {}
+baselines_compared: []
+statistical_test: "95% bootstrap interval of the paired difference over questions"
+
+supports_claims: []
+figures: []
+supersedes: null
+superseded_by: null
+related: ["EXP-2026-12-020"]
