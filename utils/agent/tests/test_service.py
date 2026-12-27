@@ -177,6 +177,12 @@ def test_every_list_is_printed_and_nobody_is_asked(make, capsys, interactive):
     assert "took every entry (every): your question does not say which" in capsys.readouterr().out
 
 
+def test_people_get_every_list_when_only_words_hint(make):
+    with make(MINT, judge=[("HB2", "imported", "it is imported")]) as r:
+        env = r.drive(r.start("Which dishes does imported Garden Mint season?", "kitchen", interactive=True))
+        assert env.interpretations[0].by == "every" and r.model.judged == []
+
+
 def test_switch_and_readings_commands(make, capsys):
     cli.run_ask("Which dishes does HB1 Garden Mint season?", "kitchen", runs=make(MINT), interactive=True)
     out = capsys.readouterr().out

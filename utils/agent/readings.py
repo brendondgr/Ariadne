@@ -3,8 +3,8 @@
 
 The rules are ``docs/era-2-expansion/agent-loop.md`` § 2 (A1-A11); when this module and that text
 disagree, this module is wrong. :class:`Readings` is the loop's review of an accepted ``finish``:
-it repeats the steps behind the cited sets from each entity the name may mean, lets the question
-decide, then the run's own model with a quotation, and otherwise gives every reading's list, or, when
+it repeats the steps behind the cited sets from each entity the name may mean, lets hard evidence in the
+question decide (and, only when a session allows it, the run's own model with a quotation), and otherwise gives every reading's list, or, when
 those are too many, has the loop ask the caller. Everything it decided is in the log, so a run stopped at any point and
 driven again reviews to the same end.
 

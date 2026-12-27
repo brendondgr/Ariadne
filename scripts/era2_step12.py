@@ -19,7 +19,8 @@ shared-name rules, which show every entry's list when the question does not say 
 C0 and D of EXP-2026-12-015 and -016) are in this file's history. ``asking`` works out, from E's saved logs and with no
 model, what the same runs would have given had the rules asked instead: the rules act only after the model's
 last call, so the run is taken back to that point and finished with a simulated caller, who always knows
-which entry is meant. What asking gains is therefore a ceiling.
+which entry is meant. What asking gains is therefore a ceiling. With ``--limit 4 --words ask`` it asks the model its two
+questions about descriptive words on the saved runs (rule A5, off by default): the side report, arm ``words``.
 """
 
 from __future__ import annotations
@@ -252,10 +253,24 @@ class Replies:
         return SimpleNamespace(as_row=lambda: {"tool_calls": [call]}, usage=r.get("usage"))
 
 
+class OnlyChoices:
+    """The model, for the two questions of A5 only: a saved run is never carried on by it."""
+
+    def __init__(self, model: Any) -> None:
+        self.model, self.served_model = model, model.served_model
+
+    def __call__(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Any:
+        if [t["function"]["name"] for t in tools] != ["choose_reading"]:
+            raise RuntimeError("a model call that the saved run did not make")
+        return self.model(messages, tools)
+
+
 def review_again(item: dict[str, Any], logs: Path, scratch: Path, catalogs: dict[str, Any], cl: dict[str, Any], *,
-                 limit: int, keep: Path | None = None) -> dict[str, Any]:
-    """A saved run taken back to its accepted finish and ended again with another limit of lists, on a copy. At a
-    limit of 1 the rules ask wherever they would show several lists. No model."""
+                 limit: int, keep: Path | None = None, words: str = "saved", judge: Any = None) -> dict[str, Any]:
+    """A saved run taken back to its accepted finish and ended again with other settings, on a copy. At a
+    limit of 1 the rules ask wherever they would show several lists. ``words`` says who may decide from descriptive
+    words (A5): the ``saved`` replies as far as the run has any, ``nobody``, or the model (``ask``), which is then
+    asked its two questions and nothing else."""
     from utils.agent.agent import ask
     from utils.agent.clarify import accept
     from utils.agent.handles import HandleStore
@@ -278,11 +293,12 @@ def review_again(item: dict[str, Any], logs: Path, scratch: Path, catalogs: dict
         copy.commit()
         copy.close()
         replies = [r for p in marks for j in ([p] if p.get("phase") == "reading" else p.get("judged") or []) for r in j.get("replies") or []]
-        kw = {"clarify": True, "max_lists": limit}
+        kw = {"clarify": True, "max_lists": limit, "model_decides": words == "ask" or (words == "saved" and bool(replies))}
+        model = OnlyChoices(judge) if words == "ask" else Replies(replies)
         with RunLog(path) as log:
             rid = log.runs()[0]["id"]
             request = log.request(rid)
-        env = ask(request, Replies(replies), catalogs, cl, path, run_id=rid, **kw)
+        env = ask(request, model, catalogs, cl, path, run_id=rid, **kw)
         if env.clarification is not None:
             handles = HandleStore(path, rid)
             try:
@@ -318,11 +334,18 @@ def cmd_asking(a: argparse.Namespace) -> int:
     items = [i for i in json.loads(Path(a.set).read_text()) if log_file(logs, i).exists()]
     catalogs = {k: catalog_for(v) for k, v in load_source_cards(REPO / "data").items()}
     cl = s11.clients(pool=a.workers)
+    judge = None
+    if a.words == "ask":
+        from utils.agent.runner import RegistryModel
+        from utils.llm import registry
+
+        spec = registry.load().default
+        judge = RegistryModel(spec, reasoning=spec.reasoning_default or "medium")   # checks the model's identity
     with tempfile.TemporaryDirectory(dir=a.scratch) as tmp, ThreadPoolExecutor(a.workers) as pool:
-        rows = list(pool.map(lambda i: review_again(i, logs, Path(tmp), catalogs, cl, limit=a.limit, keep=keep), items))
+        rows = list(pool.map(lambda i: review_again(i, logs, Path(tmp), catalogs, cl, limit=a.limit, keep=keep, words=a.words, judge=judge), items))
     for c in cl.values():
         c.close()
-    meta = {"name": Path(a.out).stem, "arm": Path(a.out).stem.split("_r")[0], "from_logs": str(logs), "limit": a.limit,
+    meta = {"name": Path(a.out).stem, "arm": Path(a.out).stem.split("_r")[0], "from_logs": str(logs), "limit": a.limit, "words": a.words,
             "commit": s11._commit(), "n": len(rows), "wall_s": 0.0, "workers": a.workers, "load_start": [0], "load_end": [0]}
     Path(a.out).parent.mkdir(parents=True, exist_ok=True)
     Path(a.out).write_text(json.dumps({"meta": meta, "rows": rows}, indent=1, sort_keys=True) + "\n")
@@ -456,9 +479,13 @@ def outcome_of(item: dict[str, Any], r: dict[str, Any]) -> dict[str, Any]:
     one = exact and not (several and union <= got and got != gold)      # every entry's results are not the one meant
     # nothing in the question tells: the right answer is every list, unless the caller was asked and said which
     all_asked = item["part"] in ("S", "N") and not r.get("asked")
+    if item["part"] == "P2":                        # every list is expected, and the one entry meant is not wrong
+        fits = mixed or one
+    else:
+        fits = mixed if all_asked else one
     return {"id": item["id"], "part": item["part"], "name": item.get("name"), "status": r["status"], "asked": bool(r.get("asked")),
             "exact": one, "answered": answered, "apart": apart, "mixed": mixed, "extra": extra, "undecided": apart and bool(item.get("intended")),
-            "wrong": answered and not apart and not (mixed if all_asked else one), "several": bool(every),
+            "wrong": answered and not apart and not fits, "several": bool(every),
             "decided": bool(decided), "decided_by": decided[0]["by"] if decided else None,
             "decided_right": (decided[0]["chosen"] == item.get("intended")) if decided and item.get("intended") else None,
             "not_offered": "typed" in (r.get("caller") or []), "limit": limit, "budget_exit": limit is not None,
@@ -532,13 +559,13 @@ def _rate(runs: list[dict[str, Any]], parts: str, key: str, of: str | None = Non
 
 def cmd_gates(a: argparse.Namespace) -> int:
     scores = json.loads(Path(a.scores).read_text())
-    arms = {arm: [v for k, v in sorted(scores.items()) if v["meta"]["arm"] == arm] for arm in (*ARMS, "asking")}
+    arms = {arm: [v for k, v in sorted(scores.items()) if v["meta"]["arm"] == arm] for arm in (*ARMS, "asking", "words")}
     commits = {v["meta"]["commit"] for v in scores.values()}
     r = {f"{arm} {parts} {key}" + (f" of {of}" if of else ""): _rate(runs, parts, key, of) for arm, runs in arms.items() if runs
          for parts, key, of in [
              *[(p, k, None) for p in ("S", "N", "S+N", "H", "U", "P1", "P2", "P1+P2", "L") for k in
                ("exact", "apart", "mixed", "extra", "wrong", "undecided", "several", "asked", "decided")],
-             ("P1+P2", "decided_right", "decided"), ("S", "not_offered", None)]}
+             ("P1", "decided_right", "decided"), ("P2", "decided_right", "decided"), ("S", "not_offered", None)]}
 
     def m(name: str) -> float:
         x = r[name]["mean"]
@@ -550,9 +577,9 @@ def cmd_gates(a: argparse.Namespace) -> int:
         "E4 several lists on U": (m("E U several"), "<=", 0.05), "E4 several lists on H": (m("E H several"), "<=", 0.05),
         "G4 exact on U, E minus A": (round(m("E U exact") - m("A U exact"), 4), ">=", -0.02),
         "G6 runs that asked": (sum(p["asked"] for x in arms["A"] + arms["E"] for p in x["per_question"]), "<=", 0),
-        "G7 own choices right, P1 and P2": (m("E P1+P2 decided_right of decided"), ">=", 0.95),
+        "G7 own choices right, P1": (m("E P1 decided_right of decided"), ">=", 0.95),
         "G8 own choices on S and N": (m("E S+N decided"), "<=", 0.05),
-        "G9 own choices on P1 and P2": (m("E P1+P2 decided"), ">=", 0.60)}
+        "G9 own choices on P1": (m("E P1 decided"), ">=", 0.60)}
     table = {k: {"value": v, "bar": f"{op} {bar}", "pass": v <= bar if op == "<=" else v >= bar} for k, (v, op, bar) in gates.items()}
     split = {}
     for by in ("link", "model"):
@@ -560,7 +587,7 @@ def cmd_gates(a: argparse.Namespace) -> int:
         split[by] = {"choices": len(got), "right": sum(bool(p["decided_right"]) for p in got)}
     timing = {}
     for arm, runs in arms.items():
-        if arm == "asking":                         # worked out afterwards: it has no time of its own
+        if arm not in ARMS:                         # worked out afterwards: it has no time of its own
             continue
         per = [p for x in runs for p in x["per_question"]]
         if per:
@@ -613,6 +640,7 @@ def main(argv: list[str] | None = None) -> int:
     k.add_argument("--set", required=True)
     k.add_argument("--out", required=True)
     k.add_argument("--limit", type=int, default=1, help="lists shown together, at most; 1: ask instead")
+    k.add_argument("--words", choices=("saved", "nobody", "ask"), default="saved", help="who decides from descriptive words")
     k.add_argument("--same-as", help="a sitting's rows to compare with, question by question")
     k.add_argument("--keep", help="a new folder for the logs of the runs as they ended here")
     k.add_argument("--scratch", default=None)

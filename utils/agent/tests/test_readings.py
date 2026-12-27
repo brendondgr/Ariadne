@@ -7,6 +7,7 @@ scripted model, a real run log and handle store. No model server and no database
 from __future__ import annotations
 
 import dataclasses
+import inspect
 import json
 import multiprocessing as mp
 import os
@@ -120,13 +121,13 @@ def go(tmp_path):
             handles = HandleStore(p, rid)
             try:
                 session, _ = open_session(CAT, TT.MemoryBackend(), handles, interactive=interactive, judge=model,
-                                          max_lists=run.lists)
+                                          max_lists=run.lists, model_decides=run.model_decides)
                 env = L.drive(log, rid, model, session)
             finally:
                 handles.close()
             rows = [e.payload for e in log.events(rid) if e.type == "clarification"]
         return env, rows, model
-    run.path, run.lists = path, MAX_LISTS
+    run.path, run.lists, run.model_decides = path, MAX_LISTS, True        # A5 is off by default; most tests script it
     return run
 
 
@@ -383,6 +384,15 @@ def test_every_list_is_shown_and_nobody_is_asked(go, interactive):
         "Garden Mint (HB1): 1 result (dish).\nSold fresh by market growers.\n\nDish (1):\n- DS1 Lamb Roast\n\n"
         "Garden Mint (HB2): 2 results (dish).\nDried and imported in tins.\n\nDish (2):\n- DS2 Green Tea\n- DS3 Fruit Salad")
     assert m.calls == 3 and [(r["outcome"], r["by"], r["chosen"]) for r in rows] == [("decided", "every", None)]
+
+
+def test_descriptive_words_decide_nothing_by_default(go):
+    go.model_decides = False
+    env, rows, m = go(IMPORTED, MINT, judge=[("HB2", "imported Garden Mint", "it is imported")])
+    assert set(lists(env)) == {"HB1", "HB2"} and m.judged == [] and rows[0]["extra"] == ["imported"]
+    env, _, m = go("Which dishes does Garden Mint from the South Coast season?", MINT, p=go.path + "2")
+    chose(env, "HB2", "link", [["DS2", "DS3"]])                         # hard evidence still does
+    assert inspect.signature(open_session).parameters["model_decides"].default is False and m.judged == []
 
 
 def test_a_reply_that_favours_one_marks_nothing(go):

@@ -155,7 +155,8 @@ words hold the full name, or the identifier, of an entity linked to exactly one 
 words* are what is left of the question without the shared name, the kinds and the link in play, and
 small words. A reading is never preferred for having more results or coming first.
 
-**A5. Then the model judges, and must show why.** Only when extra words exist. The run's own model
+**A5. The model may judge, when it is let to, and must show why.** Off by default: extra words that are no
+evidence under A4 then decide nothing. A session that sets `model_decides` turns it on, for a question with extra words. The run's own model
 is asked twice, with the readings in opposite order. It names a reading or says it cannot tell, and
 quotes the question. The choice counts when both replies name the same reading and both quotations
 are in the question and hold an extra word. Anything else is no choice.
@@ -388,7 +389,7 @@ The files arrive with their phases:
 | A2 | `test_an_unused_shared_name_is_not_relevant` |
 | A3 | `test_each_reading_is_run_alone`, `test_same_results_need_no_choice`, `test_a_filter_and_a_set_operation_are_repeated`, `test_a_step_that_cannot_be_repeated_leaves_the_answer`, `test_a_store_that_fails_during_the_review_leaves_the_answer`, `test_the_twin_that_was_not_tried_is_found` |
 | A4 | `test_a_written_identifier_decides`, `test_a_kind_beside_the_name_decides`, `test_only_one_reading_finds_anything`, `test_a_linked_entity_decides`, `test_a_link_to_both_decides_nothing` |
-| A5 | `test_the_model_is_not_asked_without_extra_words`, `test_two_agreeing_replies_with_quotations_decide`, `test_a_reply_that_does_not_count` |
+| A5 | `test_descriptive_words_decide_nothing_by_default`, `test_the_model_is_not_asked_without_extra_words`, `test_two_agreeing_replies_with_quotations_decide`, `test_a_reply_that_does_not_count` |
 | A6 | `test_every_list_is_shown_and_nobody_is_asked`, `test_an_entry_that_finds_nothing_is_named`, `test_two_shared_names_multiply`, `test_a_set_that_is_not_about_the_name_is_given_once`, `test_an_incomplete_list_makes_the_answer_partial`, `test_each_entry_has_its_own_value` |
 | A7 | `test_above_the_limit_the_caller_is_asked`, `test_the_caller_is_asked_and_the_choice_is_the_answer`, `test_five_readings_show_four`, `test_labels_and_details_come_from_the_graph`, `test_a_caller_who_cannot_answer_gets_every_reading`, `test_the_likelier_reading_is_marked_not_given`, `test_a_run_that_stops_names_the_entries_it_never_tried`, `test_a_stop_that_is_not_about_the_name_stays_as_it_is` |
 | A8 | `test_no_model_call_follows_a_choice`, `test_all_readings_are_given_apart`, `test_the_callers_own_words_are_read` |
@@ -461,3 +462,6 @@ The files arrive with their phases:
    caller whenever the question did not say which entry it meant. The operator read 20 questions and found either
    entry usable in most of them, so every entry's list is now shown and the caller is asked only above four
    lists. No measurement of the asking rules was run on the counted questions.
+9. **2026-12-27, A5 off by default (Step 12, plan Amendment 2, A2.10), before its code.** The operator chose to see every
+   list unless there is no doubt. It came after a second reading that did not confirm what descriptive words tell a
+   person, and after a small proof in which the model's choice was right in 8 of 8 cases.

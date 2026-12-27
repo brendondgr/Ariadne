@@ -84,6 +84,9 @@ def test_where_the_question_tells_only_the_entry_meant_is_exact() -> None:
     assert _kinds(P1, _row(BOTH, NAMES, **_every(T1=["set:0"], T2=["set:1"]))) == {"apart", "undecided"}    # neither exact nor wrong
     assert _kinds(P1, _row([["G1", "G2", "G3"]], NAMES)) == {"mixed", "wrong"}
     assert _kinds(P1, _row([["G3"]])) == {"wrong"}
+    p2 = {**ITEM, "part": "P2"}                     # words that only describe: every list is expected
+    assert _kinds(p2, _row([["G1", "G2"]])) == {"exact"} and _kinds(p2, _row([["G1", "G2", "G3"]], NAMES)) == {"mixed"}
+    assert _kinds(p2, _row([["G3"]])) == {"wrong"}
 
 
 def test_an_entry_that_finds_nothing_needs_no_list() -> None:

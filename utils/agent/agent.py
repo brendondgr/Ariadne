@@ -36,14 +36,15 @@ def open_session(catalog: Catalog, backend: Any, handles: HandleStore, *, intera
                  stop_rule: str = "validator", result_form: str = "views",
                  decide: Callable[..., bool | None] | None = None, name_dataset: str | None = None,
                  parallel: int = L.PARALLEL, judge: Judge | None = None,
-                 clarify: bool | None = None, max_lists: int = MAX_LISTS) -> tuple[L.Session, Tools]:
+                 clarify: bool | None = None, max_lists: int = MAX_LISTS,
+                 model_decides: bool = False) -> tuple[L.Session, Tools]:
     """The session for one run. Only the tools that run are offered: one that would only refuse
     teaches the model nothing, and a question that needs it should end ``not_expressible``.
 
-    With ``ARIADNE_AGENT_CLARIFY`` on, shared names are read by rule (A1-A11) with ``judge``, the run's
-    model, and the model is shown the same tools and prompt whether or not the caller can be asked.
+    With ``ARIADNE_AGENT_CLARIFY`` on, shared names are read by rule (A1-A11), and the model is shown the same tools and prompt whether or not the caller can be asked.
     ``clarify`` overrides the switch. When the question does not say which entry it means, up to
-    ``max_lists`` lists are shown together; above that the caller is asked (A6, A7)."""
+    ``max_lists`` lists are shown together; above that the caller is asked (A6, A7). Only hard evidence decides; with
+    ``model_decides`` the run's model may also decide from descriptive words (A5)."""
     if result_form not in L.RESULT_FORMS:
         raise ValueError(f"result_form must be one of {L.RESULT_FORMS}")
     tools = Tools(catalog, backend, handles, name_dataset=name_dataset, for_loop=True)
@@ -63,7 +64,8 @@ def open_session(catalog: Catalog, backend: Any, handles: HandleStore, *, intera
         box=box, handles=handles, check=check, stop_rule="model" if rows else stop_rule, system=system,
         compose=None if rows else A.composer_for(backend), shape=A.rows_form(result_form) if rows else None,
         finish_spec=finish_spec, parallel=parallel, prompt_hash=prompt_hash(system),
-        readings=Readings(catalog, tools, judge=judge, max_lists=max_lists) if clarify else None, offer_ask=not clarify,
+        readings=Readings(catalog, tools, judge=judge if model_decides else None, max_lists=max_lists) if clarify else None,
+        offer_ask=not clarify,
         extra={"result_form": result_form})
     return session, tools
 
@@ -136,7 +138,8 @@ def ask(request: AgentRequest, model: Any, catalogs: dict[str, Catalog], clients
             finally:
                 handles.close()
         session_kw.pop("result_form", None)
-        session_kw.pop("max_lists", None)       # the shared-name rules read one graph
+        for k in ("max_lists", "model_decides"):            # the shared-name rules read one graph
+            session_kw.pop(k, None)
         session, _, close = open_graphs_session(
             {g: catalogs[g] for g in names}, {g: backend_for(catalogs[g], clients[g]) for g in names},
             log_path, rid, interactive=request.interactive, **session_kw)

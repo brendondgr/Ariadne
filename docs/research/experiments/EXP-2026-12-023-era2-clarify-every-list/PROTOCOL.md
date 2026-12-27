@@ -1,6 +1,6 @@
 # PROTOCOL — EXP-2026-12-023 Does showing every entry's list work, and does it leave clear questions alone? (Era 2 Step 12, Phase E)
 
-Written 2026-12-27, before the small proof and before any question of the counted set was put to any system.
+Written 2026-12-27 before the first small proof (`49b6e16e`), changed the same day (see "Changed" below), before any question of the counted set was put to any system.
 
 ## History, first
 
@@ -14,13 +14,19 @@ Written 2026-12-27, before the small proof and before any question of the counte
   tried in five arms. They were approved with the design on 2026-12-27.
 - Asking is reported, if at all, as worked out from saved runs, with a caller who is always right.
 
-**The counted runs start only after** the small proof below has passed, the operator has accepted at least 9 of 10
-questions of P2 and N (a new check with its own bar, not a second try at the 18 of 20), and the coordinator says so.
+- **Changed after the first small proof.** The operator read 10 further questions of P2 and N and agreed with the intention on 4;
+  the bar was 9 (not passed; there is no third reading). They were then asked whether descriptive words may decide, having
+  seen that the model's choice was right in 8 of 8 cases of the first small proof, and answered "Show both unless there's no
+  doubt". So only hard evidence decides now: an identifier, the kind beside the name, the only entry with results, or a link.
+  This changed arm E, G7 and G9 (P1 only), G8 (link choices only) and how P2 is read. No other bar moved, and none was lowered.
+  No counted question had been put to any system.
+
+**The counted runs start only after** the second small proof below has passed and the coordinator says so.
 
 ## Question
 
 When a name belongs to several entries and the question does not say which, does the answer hold every entry's list,
-whole and apart? Does it leave questions with one answer as they are? And is Ariadne right when it decides alone?
+whole and apart? Does it leave questions with one answer as they are? And is Ariadne right when a link decides?
 
 ## Hypothesis
 
@@ -32,7 +38,7 @@ mostly gives one mixed list. E shows several lists on under 0.02 of U.
 | Arm | Behaviour | Runs | Questions a run |
 |---|---|---|---|
 | A | the loop as shipped, shared-name rules off | 5 | 694 |
-| E | shared-name rules on: decides where the words allow it, else shows every entry's list; told that a caller could answer | 5 | 694 |
+| E | shared-name rules on, as shipped: decides on hard evidence, else shows every entry's list; told that a caller could answer | 5 | 694 |
 | asking | E's saved runs, taken back to the model's last call and ended by asking (limit of lists 1) | worked out, no model | 694 |
 
 - One commit for all runs, checked per run. 16 model calls and 600 seconds, stated by each run and read back from its log.
@@ -43,7 +49,12 @@ mostly gives one mixed list. E shows several lists on under 0.02 of U.
 - **Asking** differs from E only after the model has finished. That it can be worked out was shown on the 60 saved runs of
   EXP-2026-12-015, which really asked: turned into E's runs and back, 60 of 60 gave the same questions, answers and
   sets. Two limits: E's model is told "the person is then shown every entry" where the asking design said "the person
-  will then be asked", and the simulated caller is always right, so what asking gains is a ceiling.
+  will then be asked" (only where the model may judge, which is now off), and the simulated caller is always right, so
+  what asking gains is a ceiling.
+- **Side report, no gate:** after the counted runs, the model is asked its two questions about descriptive words (rule A5, off
+  as shipped) on E's saved runs, wherever nothing else decided and the question has further words. It says how often the
+  model would have chosen and how often as intended. What is intended on P2 and N was checked by a computer only; two
+  readings by the operator did not confirm it. The counted answers and times are not touched.
 
 ## Data
 
@@ -66,9 +77,10 @@ On S and N the right answer is every entry's list. Each answered run is one of:
   Counted beside it, without a gate: *extra*, where each entry's own list is there and rightly labelled next to another set
   the question did not need.
 
-On P1 and P2 one entry is right. **Exact:** only its list (Step 11's scorer). **Not decided:** all lists, apart; neither
-exact nor wrong. On H and U exact means what it meant in EXP-2026-12-009. **Several lists:** the answer says it shows every
-entry. **Own choice:** one entry chosen by a link or a description.
+On P1 one entry is right, by a link in the graph. **Exact:** only its list (Step 11's scorer). **Not decided:** all lists, apart;
+neither exact nor wrong. On **P2**, words describe one entry: the expected result is every list, reported beside E1 to E3 without a
+gate; only the entry meant counts as exact, not as wrong. On H and U exact means what it meant in EXP-2026-12-009. **Several lists:**
+the answer says it shows every entry. **Own choice:** one entry chosen by a link.
 
 | Gate | Bar | If missed |
 |---|---|---|
@@ -79,9 +91,9 @@ entry. **Own choice:** one entry chosen by a link or a description.
 | G4 | E exact on U at most 0.02 below A | the switch stays off |
 | G5 | the crash tests (rules C1 to C7, A9) pass on the measured commit | no measurement |
 | G6 | runs of A and E that asked: 0 | no measurement |
-| G7 | at least 0.95 of E's own choices on P1 and P2 right | deciding alone is switched off; it shows every list |
+| G7 | at least 0.95 of E's own choices on P1 right | choosing by a link is switched off too; it shows every list |
 | G8 | E makes its own choice on at most 0.05 of S and N | the same |
-| G9 | E makes its own choice on at least 0.60 of P1 and P2 | the operator decides |
+| G9 | E makes its own choice on at least 0.60 of P1 | the operator decides |
 
 Bars are not moved after the fact. G1 to G3 of EXP-2026-12-016 were about asking and do not apply. Also reported: L, runs that
 gave up although a name was shared, reviews that failed and left the answer as it was, model calls and time.
@@ -89,7 +101,7 @@ gave up although a name was shared, reviews that failed and left the answer as i
 **Time per question:** median, 95th percentile and longest, model calls, and how many runs ended on either limit.
 Nobody is waited for. The machine carries other work; times are given with its load and are not a clean speed figure.
 
-## Small proof, before the counted runs
+## First small proof (done, passed; the model could still choose)
 
 60 development questions (`data/small-proof/items.json`, seed `step12-small-proof-2`): 15 S, 15 H, 10 each of P1, P2 and N, first
 those not used in EXP-2026-12-015. All of S, H and P1 are new; 4 of P2 and 8 of N had to be used again. One run of E and one of
@@ -97,6 +109,20 @@ A. The rules were built on these names, so this shows that the machinery works, 
 
 - E apart on at least 22 of 25 S and N; wrong on at most 1 of 25; several lists on at most 1 of 15 H; no run asks.
 - Asking worked out from E's logs ends without a fault on all 60.
+
+## Second small proof, for the changed rule
+
+60 development questions (`data/small-proof-2/items.json`, seed `step12-small-proof-3`): 15 P1, 18 P2, 10 S, 10 H, 7 N. S, H and 5 of P1
+are new; the other 10 of P1 and all of P2 and N were used before, because the development part holds no more. One run of E.
+Bars, written before it:
+
+- P2: every list, apart and whole, on at least 16 of 18.
+- P1: a link decides on at least 9 of 15, and every such choice is right.
+- S and N: apart on at least 15 of 17, wrong on at most 1. H: several lists on at most 1 of 10.
+- The model is never asked which entry is meant, and no run asks the caller.
+
+Known before it: the first proof's saved runs, finished again without the model's choice, give every list on the 8 P2
+questions the model had decided, and leave P1, S, N and H as they were.
 
 ## Baselines
 
@@ -110,6 +136,8 @@ I=docs/research/experiments/EXP-2026-12-016-era2-clarify-measurement/data/items.
 uv run python scripts/era2_step12.py queue --set $I --out $E/runs --logs data/step12-logs/023 > queue.sh
 # each line is one run and takes its own locks; then, for N = 1..5, with no model:
 uv run python scripts/era2_step12.py asking --from-logs data/step12-logs/023/E_rN --set $I --out $E/runs/asking_rN.json
+# the side report, with the model, behind the same locks as a run:
+uv run python scripts/era2_step12.py asking --from-logs data/step12-logs/023/E_rN --set $I --limit 4 --words ask --out $E/runs/words_rN.json
 uv run python scripts/era2_step12.py score --runs $E/runs --set $I --out $E/scores.json
 uv run python scripts/era2_step12.py gates --scores $E/scores.json --out $E/gates.json
 ```
@@ -120,4 +148,4 @@ reported. No code change and no commit in this worktree from the first run to th
 ## What would falsify this
 
 E1 or E3 missed: the lists are not a safe stand-in for a decision. E2 missed: today's loop is enough. E4 or G4 missed: it
-harms questions that have one answer. G7 or G8 missed: it should not decide alone.
+harms questions that have one answer. G7 or G8 missed: it should not decide even by a link.
