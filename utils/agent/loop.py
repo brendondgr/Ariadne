@@ -143,9 +143,9 @@ class Session:
     finish_spec: dict[str, Any] = field(default_factory=lambda: FINISH_SPEC)
     parallel: int = PARALLEL
     prompt_hash: str | None = None
-    #: reads shared names before a run ends (A1-A9); ``None`` leaves the answer as cited
+    #: reads shared names before a run ends (A1-A11); ``None`` leaves the answer as cited
     readings: Readings | None = None
-    #: may the model itself be offered ``ask_caller`` in an interactive run? Not when the rules ask (A6)
+    #: may the model itself be offered ``ask_caller`` in an interactive run? Not when the rules ask (A7)
     offer_ask: bool = True
     extra: dict[str, Any] = field(default_factory=dict)
 
@@ -337,11 +337,11 @@ def _exit(log: RunLog, run_id: str, req: AgentRequest, call: dict[str, Any], ses
         if session.readings is not None and verdict.ids is None:
             try:
                 out = session.readings.review(log, run_id, req, call, session.handles, cited(args),
-                                              found_nothing=verdict.status == "insufficient")       # A1-A9
-            except Exception as exc:  # noqa: BLE001 - A3: a review that breaks leaves the answer, and says so
+                                              found_nothing=verdict.status == "insufficient")       # A1-A11
+            except Exception as exc:  # noqa: BLE001 - A3, A11: a review that breaks leaves the answer, and says so
                 log.append(run_id, "error", {"where": "readings", "detail": f"{type(exc).__name__}: {exc}"[:400]})
                 out = Outcome()
-            if out.clarification is not None:                                                       # A6
+            if out.clarification is not None:                                                       # A7
                 return _ask(log, run_id, cid, out.clarification, out.asked)
         result(call, {"ok": True})
         return _answer(log, run_id, req, args, session, verdict, out)
@@ -454,7 +454,9 @@ def _answer(log: RunLog, run_id: str, req: AgentRequest, args: dict[str, Any], s
             by = {r.handle: r for r in records}
             text = "\n\n".join(session.compose(req, said, [by[h] for h in own if h in by])
                                for said, own in read.parts or [(text, list(by))])
-    values = [v for v in verdict.values if str(v.get("id")).upper() not in read.drop_values_of]
+    own = {(str(v["id"]).upper(), v["property"]) for v in read.values}                              # A6
+    values = [v for v in verdict.values if str(v.get("id")).upper() not in read.drop_values_of
+              and (str(v.get("id")).upper(), v.get("property")) not in own] + read.values
     answer = Answer(text=text, sets=sets, **({"values": values} if values else {}))
     status = "answered" if all(s.complete for s in sets) else "partial"
     citations = [CitationRef(id=i, source=req.graphs[0])

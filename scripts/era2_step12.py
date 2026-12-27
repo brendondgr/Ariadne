@@ -6,17 +6,20 @@
 ``replay`` takes the run logs of finished sittings (one SQLite file a question, card-sonnet banks), copies
 each to a scratch folder, and gives its accepted ``finish`` to the review of ``utils/agent/readings.py`` as
 if the run had just reached it with a caller who can answer. It says what the rules would have done:
-nothing, decide, or ask, and whether each reading's result equals the one the bank stored. The saved logs
+nothing, decide, give every list, or ask, and whether each reading's result equals the one the bank stored. The saved logs
 are only read, and so are the live stores. No model is called: a question the run's model would judge (A5)
-counts as asked, so the count of questions asked is an upper bound.
+counts as undecided, so the count of questions not decided is an upper bound.
 
-    uv run python scripts/era2_step12.py run   --set <items.json> --arm <A|B|C|C0|D> --repeat N --workers W --out <dir> --logs <dir>
-    uv run python scripts/era2_step12.py score --runs <dir> --set <items.json> --out <file>
+    uv run python scripts/era2_step12.py run    --set <items.json> --arm <A|E> --repeat N --workers W --out <dir> --logs <dir>
+    uv run python scripts/era2_step12.py asking --from-logs <dir> --out <file> --set <items.json> [--limit 1]
+    uv run python scripts/era2_step12.py score  --runs <dir> --set <items.json> --out <file>
 
-``run`` is one sitting of one arm with the served model and a simulated caller (EXP-2026-12-015, -016). Arms:
-A never asks (the shipped loop); B never asks, with the shared-name rules; C asks by those rules; C0 is C that never
-decides alone; D asks whenever readings differ, also between ranked candidates, and lets the model ask freely.
-The simulated caller always knows which entry is meant, so what asking gains is a ceiling.
+``run`` is one sitting of one arm with the served model (EXP-2026-12-023). Arm A is the shipped loop; arm E is the
+shared-name rules, which show every entry's list when the question does not say which. The arms that asked (B, C,
+C0 and D of EXP-2026-12-015 and -016) are in this file's history. ``asking`` works out, from E's saved logs and with no
+model, what the same runs would have given had the rules asked instead: the rules act only after the model's
+last call, so the run is taken back to that point and finished with a simulated caller, who always knows
+which entry is meant. What asking gains is therefore a ceiling.
 """
 
 from __future__ import annotations
@@ -55,7 +58,7 @@ def _norm(value: Any) -> str:
 
 
 def review_one(path: Path, q: dict[str, Any], catalogs: dict[str, Any], clients: dict[str, Any], scratch: Path) -> dict[str, Any]:
-    """What the rules do with one saved run."""
+    """What the rules do with one saved run, with a caller who can answer."""
     from utils.agent.agent import backend_for
     from utils.agent.handles import HandleStore
     from utils.agent.log import RunLog
@@ -106,7 +109,7 @@ def review_one(path: Path, q: dict[str, Any], catalogs: dict[str, Any], clients:
                    options=[[o.id, o.total, o.detail] for x in out.clarification.questions for o in x.options],
                    extra=[j.get("extra") for j in (out.asked or {}).get("judged", [])])
     elif out.interpretations:
-        row.update(did="decide", by=[i.by for i in out.interpretations], reason=[i.reason for i in out.interpretations],
+        row.update(did="every" if any(i.by == "every" for i in out.interpretations) else "decide", by=[i.by for i in out.interpretations], reason=[i.reason for i in out.interpretations],
                    chosen=[i.chosen.id if i.chosen else None for i in out.interpretations])
     else:
         row["did"] = "nothing"
@@ -149,88 +152,15 @@ def cmd_replay(a: argparse.Namespace) -> int:
 
 
 # --------------------------------------------------------------------------- #
-# Sittings: arms A, B, C, C0 and D with a simulated caller
+# Sittings: arms A and E, and asking worked out from E's logs
 # --------------------------------------------------------------------------- #
 
-ARMS = {"A": (False, False), "B": (False, True), "C": (True, True), "C0": (True, True), "D": (True, True)}   # interactive, rules
+ARMS = {"A": False, "E": True}              # are the shared-name rules on?
 STEPS, SECONDS = 16, 600.0
-
-
-def set_up_arm(arm: str) -> None:
-    """What C0 and D change, for this process only. The product code has neither."""
-    from utils.agent import readings as R
-    from utils.agent.catalog import words
-
-    if arm in ("C0", "D"):
-        def undecided(self: Any, text: str, g: Any, trees: Any, live: Any, source: str) -> Any:
-            if source != "your question":
-                return kept(self, text, g, trees, live, source)
-            # D only: the caller's reply to a question the model wrote itself, when it names one entry
-            hit = [r for r in live if r.member.id in getattr(self, "said_to_model", "")]
-            return R.Choice(hit[0], "caller", "you chose it") if len(hit) == 1 else R.Choice()
-        kept = R.Readings._decide_from
-        R.Readings._decide_from = undecided                                         # type: ignore[method-assign]
-    if arm == "D":
-        plain = R.Readings.shared
-
-        def wider(self: Any, events: Any) -> Any:
-            """Also the entries a look-up only ranked: any of the first four may be the one meant."""
-            out = plain(self, events)
-            by_model = {e.payload.get("call_id") for e in events if e.type == "clarification" and e.payload.get("phase") == "asked"
-                        and e.payload.get("by") != "rule"}
-            self.said_to_model = " ".join(str(x.get("choice") or x.get("text") or "") for e in events if e.type == "clarification"
-                                          and e.payload.get("phase") == "answered" and e.payload.get("call_id") in by_model
-                                          for x in e.payload.get("answers") or [])
-            asked = {e.payload["id"]: e.payload.get("arguments") or {} for e in events if e.type == "tool_call"}
-            for e in events:
-                c = e.payload.get("content") if e.type == "tool_result" else None
-                if isinstance(c, dict) and e.payload.get("name") == "resolve_entity" and c.get("status") == "candidates":
-                    top = [x for x in c.get("candidates") or [] if isinstance(x, dict)][:R.SHOWN]
-                    g = R.Shared(str((asked.get(e.payload["id"]) or {}).get("text") or "this"), [
-                        R.Member(str(x["id"]), str(x.get("label") or ""), str(x.get("name") or words(str(x["id"]))),
-                                 tuple(self.tools.store_ids_for(str(x["id"])))) for x in top])
-                    if len(g.members) > 1 and not any(g.store_ids <= h.store_ids for h in out):
-                        out.append(g)
-            return out
-        R.Readings.shared = wider                                                   # type: ignore[method-assign]
-
-
-def drive_once(arm: str, log_path: Path, rid: str, model: Any, catalogs: dict[str, Any], cl: dict[str, Any]) -> Any:
-    from utils.agent import loop as L
-    from utils.agent.agent import ask, open_session
-    from utils.agent.handles import HandleStore
-    from utils.agent.log import RunLog
-    from utils.agent.prompt import prompt_hash, system_prompt
-    from utils.agent.tools import backend_for
-
-    with RunLog(log_path) as log:
-        req = log.request(rid)
-        if arm != "D":
-            return ask(req, model, catalogs, cl, log_path, run_id=rid, clarify=ARMS[arm][1])
-        g = req.graphs[0]
-        handles = HandleStore(log_path, rid)
-        try:
-            session, _ = open_session(catalogs[g], backend_for(catalogs[g], cl[g]), handles, interactive=True, judge=model,
-                                      clarify=True)
-            session.offer_ask = True                                                # the model may ask as well
-            session.system = system_prompt(catalogs[g], L.specs_for(session.box, True), interactive=True)
-            session.prompt_hash = prompt_hash(session.system)
-            return L.drive(log, rid, model, session)
-        finally:
-            handles.close()
-
-
-def names_only(want: str | None, readings: dict[str, Any], options: list[Any]) -> Any:
-    """The option the model wrote for this entry: it names the entry and no other one ("all three" names them all)."""
-    def ids(o: Any) -> set[str]:
-        return {i for i in readings if i in f"{o.label} {o.detail}"}
-    return next((o for o in options if want and o.id is None and ids(o) == {want}), None)
 
 
 def simulated_caller(item: dict[str, Any], clar: Any, handles: Any) -> tuple[list[dict[str, Any]], list[str]]:
     """The answers of a caller who knows what they mean, and how each was given."""
-    from utils.agent.contracts import ClarifyAnswer  # noqa: F401 - the shape these dicts have
-
     found: dict[str, set[str]] = collections.defaultdict(set)
     for h in handles.handles():
         r = handles.get(h)
@@ -239,7 +169,7 @@ def simulated_caller(item: dict[str, Any], clar: Any, handles: Any) -> tuple[lis
     gold, answers, how = {_norm(i) for i in item["expected"]}, [], []
     for n, q in enumerate(clar.questions):
         want = item.get("intended")
-        hit = next((o for o in q.options if want and o.id == want), None) or names_only(want, item.get("readings") or {}, q.options)
+        hit = next((o for o in q.options if want and o.id == want), None)
         if hit is None and not want:                # one reading only: the choice whose result is the answer
             hit = next((o for o in q.options if o.id and gold and found.get(o.id) == gold), None) or next(
                 (o for o in q.options if item.get("anchor_id") and item["anchor_id"] in f"{o.id} {o.label} {o.detail}"), None)
@@ -258,23 +188,101 @@ def simulated_caller(item: dict[str, Any], clar: Any, handles: Any) -> tuple[lis
     return answers, how
 
 
+def log_file(logs: Path, item: dict[str, Any]) -> Path:
+    return logs / (re.sub(r"[^A-Za-z0-9]+", "_", item["id"]) + ".sqlite")
+
+
+def fill(row: dict[str, Any], env: Any, events: list[Any], wall_s: float) -> dict[str, Any]:
+    """The row of one finished run: Step 11's fields, and what the shared-name rules said."""
+    import era2_step11 as s11
+
+    row.update(budget=events[0].payload["budget"], alternatives=[a.id for a in env.alternatives],
+               likelier=[a.id for a in env.alternatives if a.likelier],
+               set_handles=[s.handle for s in env.answer.sets] if env.answer else [],
+               interpretations=[{"name": i.name, "by": i.by, "chosen": i.chosen.id if i.chosen else None, "reason": i.reason,
+                                 "lists": {r.id: r.handles for r in i.others if r.handles}} for i in env.interpretations],
+               judge_calls=sum(len(e.payload.get("replies") or []) for e in events if e.type == "clarification"
+                               and e.payload.get("phase") == "reading"),
+               rule_errors=[e.payload.get("detail") for e in events if e.type == "error" and e.payload.get("where") == "readings"])
+    return s11._fill_row(row, env, events, set(), {}, wall_s)
+
+
 def sit_one(item: dict[str, Any], arm: str, model: Any, catalogs: dict[str, Any], cl: dict[str, Any], logs: Path) -> dict[str, Any]:
     import time
 
-    import era2_step11 as s11
-    from utils.agent.clarify import accept
+    from utils.agent.agent import ask
     from utils.agent.contracts import AgentRequest, Budget
+    from utils.agent.log import RunLog
+
+    row: dict[str, Any] = {"case_id": item["id"], "id": item["id"], "part": item["part"], "asked": 0}
+    path, started = log_file(logs, item), time.monotonic()
+    try:
+        # E is told that somebody could answer: it must not ask even then (G6)
+        request = AgentRequest(question=item["question"], graph=item["dataset"], interactive=ARMS[arm],
+                               budget=Budget(steps=STEPS, seconds=SECONDS))
+        with RunLog(path) as log:
+            rid = log.create_run(request)
+        env = ask(request, model, catalogs, cl, path, run_id=rid, clarify=ARMS[arm])
+        with RunLog(path) as log:
+            events = log.events(rid)
+        row["asked"] = len(env.clarification.questions) if env.clarification else 0
+        return fill(row, env, events, round(time.monotonic() - started, 2))
+    except Exception as exc:  # noqa: BLE001 - a harness fault is counted, not hidden
+        row.update(status="harness_error", reason=f"{type(exc).__name__}: {exc}"[:600], wall_s=round(time.monotonic() - started, 2))
+        return row
+
+
+class Replies:
+    """The replies the run's model gave when it was asked which entry is meant, from the log. Any other call is a fault."""
+
+    served_model = "none (saved replies)"
+
+    def __init__(self, replies: list[dict[str, Any]]) -> None:
+        self.left = list(replies)
+
+    def __call__(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Any:
+        from types import SimpleNamespace
+
+        if [t["function"]["name"] for t in tools] != ["choose_reading"] or not self.left:
+            raise RuntimeError("a model call that the saved run did not make")
+        r = self.left.pop(0)
+        if r.get("error"):
+            raise RuntimeError(r["error"])
+        call = {"name": "choose_reading", "arguments": {k: r.get(k) or "" for k in ("reading", "quote", "reason")}}
+        return SimpleNamespace(as_row=lambda: {"tool_calls": [call]}, usage=r.get("usage"))
+
+
+def review_again(item: dict[str, Any], logs: Path, scratch: Path, catalogs: dict[str, Any], cl: dict[str, Any], *,
+                 limit: int, keep: Path | None = None) -> dict[str, Any]:
+    """A saved run taken back to its accepted finish and ended again with another limit of lists, on a copy. At a
+    limit of 1 the rules ask wherever they would show several lists. No model."""
+    from utils.agent.agent import ask
+    from utils.agent.clarify import accept
     from utils.agent.handles import HandleStore
     from utils.agent.log import RunLog
 
     row: dict[str, Any] = {"case_id": item["id"], "id": item["id"], "part": item["part"], "asked": 0}
-    path = logs / (re.sub(r"[^A-Za-z0-9]+", "_", item["id"]) + ".sqlite")
-    started = time.monotonic()
+    path = Path(tempfile.mkdtemp(dir=scratch)) / "run.sqlite"
     try:
+        whole = sqlite3.connect(f"file:{log_file(logs, item)}?mode=ro&immutable=1", uri=True)
+        copy = sqlite3.connect(path)
+        whole.backup(copy)
+        whole.close()
+        said = [(n, t, json.loads(p)) for n, t, p in copy.execute("SELECT seq, type, payload FROM events ORDER BY seq")]
+        ok = [n for n, t, p in said if t == "validator" and p.get("ok")]
+        marks = [p for n, t, p in said if t == "clarification"]
+        if ok and marks:                            # the rules had something to say after this finish
+            copy.execute("DELETE FROM events WHERE seq > ?", (ok[-1],))
+            copy.execute("DELETE FROM handles WHERE json_extract(origin, '$.tool') = 'reading'")
+            copy.execute("UPDATE runs SET state = 'running'")
+        copy.commit()
+        copy.close()
+        replies = [r for p in marks for j in ([p] if p.get("phase") == "reading" else p.get("judged") or []) for r in j.get("replies") or []]
+        kw = {"clarify": True, "max_lists": limit}
         with RunLog(path) as log:
-            rid = log.create_run(AgentRequest(question=item["question"], graph=item["dataset"], interactive=ARMS[arm][0],
-                                              budget=Budget(steps=STEPS, seconds=SECONDS)))
-        env = drive_once(arm, path, rid, model, catalogs, cl)
+            rid = log.runs()[0]["id"]
+            request = log.request(rid)
+        env = ask(request, Replies(replies), catalogs, cl, path, run_id=rid, **kw)
         if env.clarification is not None:
             handles = HandleStore(path, rid)
             try:
@@ -282,27 +290,52 @@ def sit_one(item: dict[str, Any], arm: str, model: Any, catalogs: dict[str, Any]
             finally:
                 handles.close()
             with RunLog(path) as log:
-                before = log.events(rid)
-                by = next(e.payload.get("by") or "model" for e in before if e.type == "clarification"
-                          and e.payload.get("phase") == "asked")
                 accept(log, rid, answers)
-            row.update(asked=len(env.clarification.questions), asked_by=by, caller=how, s_before=round(time.monotonic() - started, 2),
-                       calls_before=sum(e.type == "model_call" for e in before),
+            row.update(asked=len(env.clarification.questions), caller=how,
                        options=[[o.id or o.label for o in q.options] for q in env.clarification.questions])
-            env = drive_once(arm, path, rid, model, catalogs, cl)
+            env = ask(request, Replies([]), catalogs, cl, path, run_id=rid, **kw)
         with RunLog(path) as log:
-            events = log.events(rid)
-        row.update(budget=events[0].payload["budget"], alternatives=[a.id for a in env.alternatives],
-                   likelier=[a.id for a in env.alternatives if a.likelier],
-                   interpretations=[{"name": i.name, "by": i.by, "chosen": i.chosen.id if i.chosen else None, "reason": i.reason}
-                                    for i in env.interpretations],
-                   judge_calls=sum(len(e.payload.get("replies") or []) for e in events if e.type == "clarification"
-                                   and e.payload.get("phase") == "reading")
-                   + sum(len(j.get("replies") or []) for e in events if e.type == "clarification" for j in e.payload.get("judged") or []))
-        return s11._fill_row(row, env, events, set(), {}, round(time.monotonic() - started, 2))
-    except Exception as exc:  # noqa: BLE001 - a harness fault is counted, not hidden
-        row.update(status="harness_error", reason=f"{type(exc).__name__}: {exc}"[:600], wall_s=round(time.monotonic() - started, 2))
+            row = fill(row, env, log.events(rid), 0.0)
+        if keep is not None:
+            shutil.copy(path, log_file(keep, item))
         return row
+    except Exception as exc:  # noqa: BLE001 - counted, not hidden
+        return {**row, "status": "harness_error", "reason": f"{type(exc).__name__}: {exc}"[:600], "wall_s": 0.0}
+    finally:
+        shutil.rmtree(path.parent, ignore_errors=True)
+
+
+def cmd_asking(a: argparse.Namespace) -> int:
+    import era2_step11 as s11
+    from utils.agent.catalog import catalog_for
+    from utils.config import load_env
+    from utils.planner.cards import load_source_cards
+
+    load_env()
+    logs, keep = Path(a.from_logs), Path(a.keep) if a.keep else None
+    if keep:
+        keep.mkdir(parents=True)                    # never over the logs of another try
+    items = [i for i in json.loads(Path(a.set).read_text()) if log_file(logs, i).exists()]
+    catalogs = {k: catalog_for(v) for k, v in load_source_cards(REPO / "data").items()}
+    cl = s11.clients(pool=a.workers)
+    with tempfile.TemporaryDirectory(dir=a.scratch) as tmp, ThreadPoolExecutor(a.workers) as pool:
+        rows = list(pool.map(lambda i: review_again(i, logs, Path(tmp), catalogs, cl, limit=a.limit, keep=keep), items))
+    for c in cl.values():
+        c.close()
+    meta = {"name": Path(a.out).stem, "arm": Path(a.out).stem.split("_r")[0], "from_logs": str(logs), "limit": a.limit,
+            "commit": s11._commit(), "n": len(rows), "wall_s": 0.0, "workers": a.workers, "load_start": [0], "load_end": [0]}
+    Path(a.out).parent.mkdir(parents=True, exist_ok=True)
+    Path(a.out).write_text(json.dumps({"meta": meta, "rows": rows}, indent=1, sort_keys=True) + "\n")
+    print(f"{len(rows)} runs, asked {sum(bool(r['asked']) for r in rows)}", collections.Counter(r["status"] for r in rows).most_common())
+    if a.same_as:
+        keys = ("status", "ids", "sets", "asked", "caller", "options")
+        was = {r["case_id"]: r for r in json.loads(Path(a.same_as).read_text())["rows"]}
+        both = [r for r in rows if r["case_id"] in was]
+        off = [(r["case_id"], k, was[r["case_id"]].get(k), r.get(k)) for r in both for k in keys if was[r["case_id"]].get(k) != r.get(k)]
+        print(f"{len(both) - len({x[0] for x in off})} of {len(both)} runs equal to {a.same_as}")
+        for x in off[:20]:
+            print("  differs", *(str(y)[:160] for y in x))
+    return 0
 
 
 def items_of(questions: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -353,7 +386,6 @@ def cmd_run(a: argparse.Namespace) -> int:
     if stores != want:
         raise SystemExit(f"the stores hold {stores}, not {want}")
     model = RegistryModel(spec, reasoning=spec.reasoning_default or "medium")       # checks the model's identity
-    set_up_arm(a.arm)
     items = json.loads(Path(a.set).read_text())
     if a.parts:
         items = [i for i in items if i["part"] in a.parts.split(",")]
@@ -400,20 +432,38 @@ def outcome_of(item: dict[str, Any], r: dict[str, Any]) -> dict[str, Any]:
     exact = answered and bool(gold) and (got == gold or got - {anchor} == gold or whole)
     live = {k: {s11.norm(i) for i in v} for k, v in (item.get("readings") or {}).items() if v}
     union = set().union(*live.values()) if live else set()
+    entries = {s11.norm(k) for k in item.get("readings") or {}}
     text = r.get("answer_text") or ""
-    every = answered and len(live) > 1 and union <= got and all(k in text for k in live)
-    mixed = answered and len({frozenset(v) for v in live.values()}) > 1 and union <= got
+    several = len({frozenset(v) for v in live.values()}) > 1
+    # the cited sets beside the entries themselves, each entry's own among them, none left over, each entry named
+    lists = [s for s in sets if not s <= entries]
+    own = {k: [s for s in lists if s <= v] for k, v in live.items()}
+    kept = (several and all(any(set().union(*c) == v for n in range(1, min(len(own[k]), 6) + 1) for c in itertools.combinations(own[k], n))
+                            for k, v in live.items()) and all(any(s in o for o in own.values()) for s in lists)
+            and all(k in text for k in live))
+    every = [i for i in r.get("interpretations") or [] if i["by"] == "every"]
+    if every:                                       # the envelope's own map from entry to sets must say the same
+        by = dict(zip(r.get("set_handles") or [], sets))
+        said = {k: set().union(*(by.get(h, set()) for h in hs)) for i in every for k, hs in i.get("lists", {}).items()}
+        kept = kept and said == live
+    apart = answered and kept
+    # reported beside it, no gate: each entry's own list is there and rightly labelled, with another set it did not need
+    extra = answered and not apart and several and bool(every) and all(
+        any(by.get(h) == v for i in every for h in i.get("lists", {}).get(k, [])) for k, v in live.items())
+    mixed = answered and several and not apart and union <= got and not got - union - entries
     decided = [i for i in r.get("interpretations") or [] if i["by"] in ("link", "model")]
     limit = next((k for k, t in (("calls", "step budget of"), ("time", "time budget of")) if not answered and t in (r.get("reason") or "")), None)
-    return {"id": item["id"], "part": item["part"], "name": item.get("name"), "status": r["status"], "asked": bool(r.get("asked")), "asked_by": r.get("asked_by"),
-            # an answer that holds every reading's result is not the one meant, whichever subset of it is
-            "exact": exact and not (mixed and got != gold), "answered": answered,
-            "wrong": answered and not (exact and not (mixed and got != gold)), "every_reading_named": every and got != gold,
+    one = exact and not (several and union <= got and got != gold)      # every entry's results are not the one meant
+    # nothing in the question tells: the right answer is every list, unless the caller was asked and said which
+    all_asked = item["part"] in ("S", "N") and not r.get("asked")
+    return {"id": item["id"], "part": item["part"], "name": item.get("name"), "status": r["status"], "asked": bool(r.get("asked")),
+            "exact": one, "answered": answered, "apart": apart, "mixed": mixed, "extra": extra, "undecided": apart and bool(item.get("intended")),
+            "wrong": answered and not apart and not (mixed if all_asked else one), "several": bool(every),
             "decided": bool(decided), "decided_by": decided[0]["by"] if decided else None,
             "decided_right": (decided[0]["chosen"] == item.get("intended")) if decided and item.get("intended") else None,
             "not_offered": "typed" in (r.get("caller") or []), "limit": limit, "budget_exit": limit is not None,
-            "broken": r["status"] in ("error", "harness_error"), "calls": r.get("model_calls") or 0, "wall_s": r.get("wall_s") or 0,
-            "s_before": r.get("s_before"), "calls_after": (r["model_calls"] - r["calls_before"]) if r.get("asked") and "model_calls" in r else None}
+            "broken": r["status"] in ("error", "harness_error"), "rule_error": bool(r.get("rule_errors")),
+            "calls": r.get("model_calls") or 0, "wall_s": r.get("wall_s") or 0}
 
 
 def cmd_score(a: argparse.Namespace) -> int:
@@ -426,22 +476,22 @@ def cmd_score(a: argparse.Namespace) -> int:
         for part in sorted({p["part"] for p in per}):
             sub = [p for p in per if p["part"] == part]
             parts[part] = {"n": len(sub), **{k: sum(bool(p[k]) for p in sub) for k in (
-                "asked", "exact", "answered", "wrong", "every_reading_named", "decided", "decided_right", "not_offered",
-                "budget_exit", "broken")}}
+                "asked", "exact", "apart", "mixed", "extra", "wrong", "answered", "undecided", "several", "decided", "decided_right",
+                "not_offered", "budget_exit", "broken", "rule_error")}}
         out[d["meta"]["name"]] = {"meta": d["meta"], "parts": parts, "per_question": per}
         print(d["meta"]["name"], d["meta"]["wall_s"], "s")
         for part, c in parts.items():
-            print(f"  {part:3}", " ".join(f"{k}={v}" for k, v in c.items() if v or k in ("asked", "exact", "wrong")))
+            print(f"  {part:3}", " ".join(f"{k}={v}" for k, v in c.items() if v or k in ("exact", "apart", "wrong")))
     Path(a.out).write_text(json.dumps(out, indent=1, sort_keys=True) + "\n")
     return 0
 
 
 # --------------------------------------------------------------------------- #
-# The measurement: its queue, its gates (EXP-2026-12-016)
+# The measurement: its queue, its gates (EXP-2026-12-023)
 # --------------------------------------------------------------------------- #
 
 #: One round after another, each starting with another arm, so that a change of load or server does not fall on one arm.
-ROUNDS = ["A C B D C0", "C D A C0 B", "B A C0 C D", "C0 C A", "A C0 C"]
+ROUNDS = ["A E", "E A", "A E", "E A", "A E"]
 
 
 def cmd_queue(a: argparse.Namespace) -> int:
@@ -451,7 +501,7 @@ def cmd_queue(a: argparse.Namespace) -> int:
         n[arm] += 1
         print("flock -s ~/.cache/ariadne-locks/stores.lock python3 ~/.cache/ariadne-locks/model_slots.py --chat step12 -- "
               f".venv/bin/python scripts/era2_step12.py run --set {a.set} --arm {arm} --repeat {n[arm]} --workers {{workers}} "
-              f"--out {a.out} --logs {a.logs}" + (" --parts P1,P2,N" if arm == "C0" else ""))
+              f"--out {a.out} --logs {a.logs}")
     return 0
 
 
@@ -480,48 +530,38 @@ def _rate(runs: list[dict[str, Any]], parts: str, key: str, of: str | None = Non
             "n": [len(q) for q in per], "ci95": [round(draws[int(len(draws) * x)], 4) for x in (0.025, 0.975)] if draws else None}
 
 
-def guessing(items: list[dict[str, Any]], part: str) -> float:
-    """How often one entry picked at random, among those that find something, gives a wrong answer. No model."""
-    wrong = []
-    for i in items:
-        if i["part"] == part:
-            live = [frozenset(v) for v in i["readings"].values() if v]
-            wrong.append(1 - sum(v == frozenset(i["expected"]) for v in live) / len(live))
-    return sum(wrong) / len(wrong)
-
-
 def cmd_gates(a: argparse.Namespace) -> int:
-    items = json.loads(Path(a.set).read_text())
     scores = json.loads(Path(a.scores).read_text())
-    arms = {arm: [v for k, v in sorted(scores.items()) if v["meta"]["arm"] == arm] for arm in ARMS}
+    arms = {arm: [v for k, v in sorted(scores.items()) if v["meta"]["arm"] == arm] for arm in (*ARMS, "asking")}
     commits = {v["meta"]["commit"] for v in scores.values()}
     r = {f"{arm} {parts} {key}" + (f" of {of}" if of else ""): _rate(runs, parts, key, of) for arm, runs in arms.items() if runs
          for parts, key, of in [
-             *[(p, k, None) for p in ("S", "H", "U", "N", "P1", "P2", "L") for k in ("asked", "exact", "wrong", "every_reading_named")],
-             ("S", "not_offered", None), ("S+N", "decided", None), ("P1+P2", "decided", None), ("P1+P2", "asked", None),
-             ("P1+P2", "exact", None), ("P1+P2", "decided_right", "decided")]}
-    guess = guessing(items, "S")
+             *[(p, k, None) for p in ("S", "N", "S+N", "H", "U", "P1", "P2", "P1+P2", "L") for k in
+               ("exact", "apart", "mixed", "extra", "wrong", "undecided", "several", "asked", "decided")],
+             ("P1+P2", "decided_right", "decided"), ("S", "not_offered", None)]}
 
     def m(name: str) -> float:
         x = r[name]["mean"]
         return float("nan") if x is None else x
     gates = {
-        "G1 needless asking, U": (m("C U asked"), "<=", 0.10), "G1 needless asking, H": (m("C H asked"), "<=", 0.10),
-        "G2 wrong on S against guessing": (m("C S wrong"), "<=", round(guess / 2, 4)),
-        "G2 wrong on S against arm A": (m("C S wrong"), "<=", round(m("A S wrong") / 2, 4)),
-        "G3 exact on S after asking": (m("C S exact"), ">=", 0.85),
-        "G4 exact on U, C minus A": (round(m("C U exact") - m("A U exact"), 4), ">=", -0.02),
-        "G6 runs of A and B that asked": (sum(p["asked"] for x in arms["A"] + arms["B"] for p in x["per_question"]), "<=", 0),
-        "G7 own choices right, P1 and P2": (m("C P1+P2 decided_right of decided"), ">=", 0.95),
-        "G8 own choices on S and N": (m("C S+N decided"), "<=", 0.05),
-        "G9 own choices on P1 and P2": (m("C P1+P2 decided"), ">=", 0.60)}
+        "E1 lists apart and whole, S and N": (m("E S+N apart"), ">=", 0.90),
+        "E2 the same, E minus A": (round(m("E S+N apart") - m("A S+N apart"), 4), ">=", 0.50),
+        "E3 wrong on S and N": (m("E S+N wrong"), "<=", 0.05),
+        "E4 several lists on U": (m("E U several"), "<=", 0.05), "E4 several lists on H": (m("E H several"), "<=", 0.05),
+        "G4 exact on U, E minus A": (round(m("E U exact") - m("A U exact"), 4), ">=", -0.02),
+        "G6 runs that asked": (sum(p["asked"] for x in arms["A"] + arms["E"] for p in x["per_question"]), "<=", 0),
+        "G7 own choices right, P1 and P2": (m("E P1+P2 decided_right of decided"), ">=", 0.95),
+        "G8 own choices on S and N": (m("E S+N decided"), "<=", 0.05),
+        "G9 own choices on P1 and P2": (m("E P1+P2 decided"), ">=", 0.60)}
     table = {k: {"value": v, "bar": f"{op} {bar}", "pass": v <= bar if op == "<=" else v >= bar} for k, (v, op, bar) in gates.items()}
     split = {}
     for by in ("link", "model"):
-        got = [p for x in arms["C"] for p in x["per_question"] if p["part"] in ("P1", "P2") and p["decided_by"] == by]
+        got = [p for x in arms["E"] for p in x["per_question"] if p["part"] in ("P1", "P2") and p["decided_by"] == by]
         split[by] = {"choices": len(got), "right": sum(bool(p["decided_right"]) for p in got)}
     timing = {}
     for arm, runs in arms.items():
+        if arm == "asking":                         # worked out afterwards: it has no time of its own
+            continue
         per = [p for x in runs for p in x["per_question"]]
         if per:
             w, c = sorted(p["wall_s"] for p in per), sorted(p["calls"] for p in per)
@@ -531,10 +571,10 @@ def cmd_gates(a: argparse.Namespace) -> int:
                            "no_model": sum(p["broken"] for p in per), "status": dict(collections.Counter(p["status"] for p in per)),
                            "at_once": sorted({x["meta"]["workers"] for x in runs}),
                            "load": [[round(x["meta"]["load_start"][0]), round(x["meta"]["load_end"][0])] for x in runs]}
-    out = {"commits": sorted(commits), "guessing_wrong_on_S": round(guess, 4), "gates": table, "own_choices_by": split, "rates": r,
+    out = {"commits": sorted(commits), "gates": table, "own_choices_by": split, "rates": r,
            "timing": timing}
     Path(a.out).write_text(json.dumps(out, indent=1, sort_keys=True) + "\n")
-    print("commits", sorted(commits), "| guessing is wrong on", round(guess, 4), "of S")
+    print("commits", sorted(commits))
     for k, v in table.items():
         print(f"{'pass' if v['pass'] else 'FAIL'}  {k:36} {v['value']} (bar {v['bar']})")
     print(split)
@@ -568,14 +608,23 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--runs", required=True)
     c.add_argument("--set", required=True)
     c.add_argument("--out", required=True)
+    k = sub.add_parser("asking")
+    k.add_argument("--from-logs", required=True, help="the log folder of one sitting")
+    k.add_argument("--set", required=True)
+    k.add_argument("--out", required=True)
+    k.add_argument("--limit", type=int, default=1, help="lists shown together, at most; 1: ask instead")
+    k.add_argument("--same-as", help="a sitting's rows to compare with, question by question")
+    k.add_argument("--keep", help="a new folder for the logs of the runs as they ended here")
+    k.add_argument("--scratch", default=None)
+    k.add_argument("--workers", type=int, default=12)
     q = sub.add_parser("queue")
     for x in ("--set", "--out", "--logs"):
         q.add_argument(x, required=True)
     g = sub.add_parser("gates")
-    for x in ("--set", "--scores", "--out"):
+    for x in ("--scores", "--out"):
         g.add_argument(x, required=True)
     a = ap.parse_args(argv)
-    return {"queue": cmd_queue, "gates": cmd_gates, "replay": cmd_replay, "items": cmd_items, "run": cmd_run, "score": cmd_score}[a.cmd](a)
+    return {"asking": cmd_asking, "queue": cmd_queue, "gates": cmd_gates, "replay": cmd_replay, "items": cmd_items, "run": cmd_run, "score": cmd_score}[a.cmd](a)
 
 
 if __name__ == "__main__":

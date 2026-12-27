@@ -1,42 +1,12 @@
-# RESULTS — EXP-2026-12-016 <title>
+# EXP-2026-12-016 Asking the caller: superseded, never run
 
-## 1. Headline
+**No question of the counted set was put to any system here, and no gate was run.** Nobody can say whether they would
+have passed.
 
-Two sentences. The number, and whether the hypothesis survived.
-
-## 2. Results table
-
-Generated from `data/metrics.json`, not typed. Mean ± std across seeds — never a
-single run without saying so. If `n_runs: 1`, state that here rather than
-letting a bare number imply a distribution.
-
-## 3. Figures
-
-Each figure embedded with a one-line caption naming the script that produced it.
-
-## 4. Interpretation
-
-What this means for the paper's argument. Which claim in `../../CLAIMS.md` it
-moves, and in which direction.
-
-## 5. Threats to validity
-
-Confounds, leakage, dataset artifacts, cost asymmetries in the comparison. The
-section reviewers read first. Be specific enough that someone could act on it.
-
-## 6. What surprised us
-
-The section that becomes the discussion. If nothing surprised you, the
-experiment was probably not worth running — say that too.
-
-## 7. Follow-ups
-
-Each becomes an entry in `../../OPEN_QUESTIONS.md`. Link them.
-
-## 8. Reproduction
-
-The exact command that regenerates everything in this folder.
-
-```bash
-# command here
-```
+- **What it would have measured:** a loop that asks the caller which entry a shared name means, in five arms.
+- **Why it was not run:** the operator read 20 of the counted questions first (EXP-2026-12-014, 12 of 20, not passed) and
+  said that either entry would have been usable in most of them. The design changed: every entry's list is shown and
+  nothing is asked, up to four lists.
+- **What replaces it:** EXP-2026-12-023, on the same frozen questions.
+- `PROTOCOL.md` is as it was written on 2026-12-26 (commit `cca2e11e`). Its arms B, C, C0 and D are in the history of
+  `scripts/era2_step12.py` at that commit.

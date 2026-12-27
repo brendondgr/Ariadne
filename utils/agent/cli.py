@@ -35,6 +35,8 @@ def _also(refs: list[ReadingRef]) -> str:
 
 def interpretation_lines(run_id: str, i: Interpretation) -> list[str]:
     """How a shared name was read, and how to take another reading (A9, A10)."""
+    if i.by == "every":                             # the answer itself opens by saying so
+        return [f"For {r.id} only:  {RUN} --switch {run_id} {r.id}" for r in i.others if r.total]
     if i.chosen is None:
         return [f"You asked for every entry named \"{i.name}\"."]
     first = (f"You chose {i.chosen.label} for \"{i.name}\"." if i.by == "caller" else
@@ -63,6 +65,8 @@ def show(env: AnswerEnvelope) -> int:
             if a.id:
                 _say(f"     {RUN} --switch {env.run_id} {a.id}")
     for i in env.interpretations:
+        if i.by == "every" and len(env.interpretations) > 1:
+            continue                                # an answer on several shared names cannot be switched (A10)
         _say()
         for line in interpretation_lines(env.run_id, i):
             _say(line)

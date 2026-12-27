@@ -37,11 +37,21 @@ def boot(tmp_path, monkeypatch):
 
     def start(steps=None):
         runs = V.Runs(tmp_path / "runs.sqlite", model=Model(steps) if steps else NoModel(), catalogs={"kitchen": CAT},
-                      clients={"kitchen": TT.MemoryBackend()})
+                      clients={"kitchen": TT.MemoryBackend()}, max_lists=start.lists)
         monkeypatch.setattr(agent_service, "_runs", runs)
         monkeypatch.setattr(convo_service, "_store", ConversationStore(tmp_path / "threads.sqlite3"))
         return runs
+    start.lists = V.MAX_LISTS
     return start
+
+
+@pytest.fixture
+def one_list(boot):
+    """The limit lowered to one, so that two entries are already too many to show together (A7)."""
+    boot.lists = 1
+
+
+asks = pytest.mark.usefixtures("one_list")
 
 
 def post(path, **body):
@@ -68,6 +78,7 @@ def shown(cid):
     return [t["payload"]["events"][0]["data"] for t in turns if t["role"] == "assistant"]
 
 
+@asks
 def test_ask_reload_restart_answer_finishes_the_same_run(boot):
     boot(MINT)
     cid = thread()
@@ -95,6 +106,7 @@ def test_a_second_answer_shows_the_first_ones_result(boot):
     assert second[-3:] == first[-3:]
 
 
+@asks
 def test_a_bad_answer_keeps_the_question_open(boot):
     boot(MINT)
     cid = thread()
@@ -104,6 +116,7 @@ def test_a_bad_answer_keeps_the_question_open(boot):
     assert shown(cid)[0]["state"] == "waiting"
 
 
+@asks
 def test_an_interrupted_run_is_carried_on(boot):
     runs = boot(MINT)
     cid = thread()
@@ -133,6 +146,7 @@ def test_switching_adds_a_turn_and_changes_none(boot):
     assert len(shown(cid)) == 2
 
 
+@asks
 def test_a_run_of_another_thread_is_not_touched(boot):
     boot(MINT)
     mine, other = thread(), thread()
@@ -162,6 +176,7 @@ def test_a_missing_run_log_does_not_break_the_thread(boot, tmp_path):
     assert shown(cid)[0]["state"] == "missing"
 
 
+@asks
 def test_agent_turns_are_remembered_by_ordinary_ones(boot):
     boot(MINT)
     cid = thread()
@@ -191,3 +206,14 @@ def test_the_switch_needs_a_graph_and_says_which_exist(boot):
     r = client.post("/api/conversation-query", json={"question": "x", "conversation_id": "c", "agent": True})
     assert r.status_code == 422
     assert client.get("/api/agent").json() == {"graphs": ["kitchen"], "asks": True}
+
+
+def test_every_list_is_one_answer_and_one_entry_can_be_taken(boot):
+    boot(MINT)
+    cid = thread()
+    ask(cid)
+    snap = shown(cid)[0]
+    i = snap["envelope"]["interpretations"][0]
+    assert snap["state"] == "done" and i["by"] == "every" and [len(r["handles"]) for r in i["others"]] == [1, 1]
+    post("/api/agent/switch", conversation_id=cid, run_id=snap["run_id"], reading="HB2")
+    assert shown(cid)[0] == snap and shown(cid)[1]["envelope"]["answer"]["sets"][0]["ids"] == ["DS2", "DS3"]

@@ -41,7 +41,7 @@ class SwitchError(ValueError):
 
 def _refs(env: AnswerEnvelope, name: str) -> dict[str, ReadingRef]:
     """The readings of ``name`` as the envelope described them."""
-    out = {r.id: r for i in env.interpretations if i.name == name for r in [*([i.chosen] if i.chosen else []), *i.others]}
+    out = {r.id: r.model_copy(update={"handles": []}) for i in env.interpretations if i.name == name for r in [*([i.chosen] if i.chosen else []), *i.others]}
     for a in env.alternatives:
         if a.id:
             out.setdefault(a.id, ReadingRef(id=a.id, label=a.label, detail=a.detail, total=a.set.total))

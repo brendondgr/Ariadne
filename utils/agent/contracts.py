@@ -180,6 +180,8 @@ class ReadingRef(_Strict):
     kind: str = ""
     detail: str = Field("", description="a line that tells it apart")
     total: int | None = Field(None, ge=0, description="how many results this reading gives")
+    handles: list[str] = Field(default_factory=list, description=(
+        "when every reading was given: the sets of the answer that belong to this one"))
 
 
 class Interpretation(_Strict):
@@ -187,7 +189,8 @@ class Interpretation(_Strict):
 
     name: str = Field(min_length=1, description="the shared name, as looked up")
     chosen: ReadingRef | None = Field(None, description="null: every reading was given")
-    by: Literal["identifier", "kind", "only_result", "link", "model", "caller"]
+    by: Literal["identifier", "kind", "only_result", "link", "model", "caller", "every"] = Field(
+        description="who or what decided; 'every': nothing did, and each reading's sets are given apart")
     reason: str = Field(min_length=1, description="one plain sentence")
     others: list[ReadingRef] = Field(default_factory=list)
 

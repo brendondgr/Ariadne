@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { AgentEnvelope, AgentInterpretation, AgentSnapshot, WorkbenchRun } from "@/lib/types";
 import { SHADOW } from "@/lib/ui";
-import { howRead, progress, resultCount, shownText, youChose } from "@/lib/agent";
+import { howRead, listHead, progress, resultCount, shownText, youChose } from "@/lib/agent";
 import { Pill } from "@/components/ui/Pill";
 import { useWorkbench } from "@/components/workbench/WorkbenchContext";
 import { ClarifyCard } from "./ClarifyCard";
@@ -29,6 +29,56 @@ function AnswerText({ text }: { text: string }) {
           {open ? "Show fewer" : `Show ${hidden} more lines`}
         </button>
       ) : null}
+    </div>
+  );
+}
+
+/** The lists of an answer that gives every entry of a shared name: each under its entry, and each folded on its
+ *  own, so that a long one never hides the next. */
+function ListsApart({ text, labels }: { text: string; labels: string[] }) {
+  return (
+    <div className="flex flex-col gap-2.5">
+      {text.split("\n\n").map((block, n) => {
+        const head = listHead(block, labels);
+        return head ? (
+          <div key={n} className="mt-1.5">
+            <h3 className="m-0 break-words text-sm font-normal leading-[1.62] text-text-soft">
+              <span className="font-semibold text-text">{head.names}</span>
+              {head.count}
+            </h3>
+            {head.rest.map((line) => (
+              <p key={line} className="m-0 break-words text-[13px] leading-normal text-text-muted">
+                {line}
+              </p>
+            ))}
+          </div>
+        ) : (
+          <AnswerText key={n} text={block} />
+        );
+      })}
+    </div>
+  );
+}
+
+/** One entry's list instead of all of them. */
+function OnlyOne({
+  i,
+  busy,
+  onSwitch,
+}: {
+  i: AgentInterpretation;
+  busy: boolean;
+  onSwitch: (r: { id: string; label: string }) => void;
+}) {
+  return (
+    <div role="group" aria-label={`Show one entry named ${i.name}`} className="flex flex-wrap gap-2">
+      {i.others
+        .filter((r) => r.total)
+        .map((r) => (
+          <button key={r.id} type="button" disabled={busy} onClick={() => onSwitch(r)} className={LINK_BUTTON} style={{ boxShadow: SHADOW.border }}>
+            Only {r.id}
+          </button>
+        ))}
     </div>
   );
 }
@@ -88,11 +138,13 @@ function Result({
   busy: boolean;
   onSwitch: (r: { id: string; label: string }) => void;
 }) {
+  const every = env.interpretations.filter((i) => !i.chosen);
+  const text = env.answer ? shownText(env.answer.text, env.answer.sets) : "";
   return (
     <div className="flex flex-col gap-3">
       {env.answer ? (
         <>
-          <AnswerText text={shownText(env.answer.text, env.answer.sets)} />
+          {every.length ? <ListsApart text={text} labels={every.flatMap((i) => i.others.map((r) => r.label))} /> : <AnswerText text={text} />}
           {env.status === "partial" ? (
             <p className="m-0 text-[13px] text-secondary">This list is not complete: a limit cut it short.</p>
           ) : null}
@@ -126,9 +178,13 @@ function Result({
           ))}
         </ul>
       ) : null}
-      {env.interpretations.map((i) => (
-        <ReadingNote key={i.name} i={i} said={said} busy={busy} onSwitch={onSwitch} />
-      ))}
+      {env.interpretations.map((i) =>
+        i.by !== "every" ? (
+          <ReadingNote key={i.name} i={i} said={said} busy={busy} onSwitch={onSwitch} />
+        ) : env.interpretations.length === 1 ? ( // with several names each list mixes them, so none stands alone
+          <OnlyOne key={i.name} i={i} busy={busy} onSwitch={onSwitch} />
+        ) : null,
+      )}
     </div>
   );
 }

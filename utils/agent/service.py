@@ -24,7 +24,7 @@ from utils.agent.agent import ask
 from utils.agent.answer import composer_for
 from utils.agent.contracts import AgentRequest, AnswerEnvelope, Budget, Caller, Clarification
 from utils.agent.log import RunLog
-from utils.agent.readings import clarify_on
+from utils.agent.readings import MAX_LISTS, clarify_on
 from utils.agent.tools import backend_for
 
 logger = logging.getLogger("ariadne.agent")
@@ -72,10 +72,11 @@ class Runs:
     """One run log, and what is needed to drive the runs in it. Safe to share between threads."""
 
     def __init__(self, path: str | Path | None = None, *, model: Any = None, catalogs: dict[str, Any] | None = None,
-                 clients: dict[str, Any] | None = None) -> None:
+                 clients: dict[str, Any] | None = None, max_lists: int = MAX_LISTS) -> None:
         self.path = Path(path) if path is not None else runs_path()
         self.model = model or _LazyModel()
         self._catalogs = catalogs
+        self.max_lists = max_lists              # A6, A7: how many lists of a shared name are shown before it asks
         self._clients: dict[str, Any] = dict(clients or {})
         self._backends: dict[str, str] = {}
         self._open_clients: list[Any] = []
@@ -143,7 +144,8 @@ class Runs:
             with RunLog(self.path) as log:
                 request = log.request(run_id)
             g = request.graphs[0]
-            return ask(request, self.model, self.catalogs(), {g: self._client(g)}, self.path, run_id=run_id)
+            return ask(request, self.model, self.catalogs(), {g: self._client(g)}, self.path, run_id=run_id,
+                       max_lists=self.max_lists)
 
     def accept(self, run_id: str, answers: list[dict[str, Any]]) -> None:
         """Record the caller's answer (:func:`utils.agent.clarify.accept`)."""

@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AgentReply } from "@/components/center/AgentReply";
 import { ClarifyCard, toAnswer } from "@/components/center/ClarifyCard";
 import { InspectorContent } from "@/components/inspector/InspectorContent";
-import { howRead, kindWords, progress, shownText, youChose } from "../agent";
+import { howRead, kindWords, listHead, progress, shownText, youChose } from "../agent";
 import { buildChatExport } from "../export";
 import { buildRunFromStoredTurn } from "../rehydrate";
 import { agentStarting, applyConversationEvent, emptyAccumulator, runInputsFromAccumulator } from "../runMachine";
@@ -128,6 +128,47 @@ describe("an agent turn", () => {
     const acc = emptyAccumulator("q", "query", "deterministic");
     applyConversationEvent(acc, { type: "error", data: { message: "x" } });
     expect("agent" in buildRun(runInputsFromAccumulator("q", acc))).toBe(false);
+  });
+});
+
+describe("an answer with every entry of a shared name", () => {
+  const list = (n: number, p: string) => [`DetectionStrategy (${n}):`, ...Array.from({ length: n }, (_, i) => `- ${p}${i} Found`)].join("\n");
+  const ids = (n: number, p: string) => Array.from({ length: n }, (_, i) => `${p}${i}`);
+  const said = "\"Botnet\" is the name of 3 entries. Your question doesn't say which, so here are all 3.";
+  const text = [said, "Botnet (T1583.005): 60 results (detection strategy).\nBuy or rent.", list(60, "A"),
+    "Botnet (T1584.005): 2 results (detection strategy).\nCompromise.", list(2, "B"), "Nothing was found for Botnet (T9999)."].join("\n\n");
+  const every = { ...DONE, told: null, envelope: { ...DONE.envelope!,
+    answer: { text, sets: [{ handle: "set:1", kind: "DetectionStrategy", total: 60, complete: true, ids: ids(60, "A") },
+      { handle: "set:2", kind: "DetectionStrategy", total: 2, complete: true, ids: ids(2, "B") }] },
+    interpretations: [{ name: "Botnet", chosen: null, by: "every" as const, reason: "your question does not say which",
+      others: [reading("T1583.005", 60), reading("T1584.005", 2), reading("T9999", 0)] }] } };
+
+  it("heads each list with its entry and folds each on its own", () => {
+    const html = renderToStaticMarkup(<AgentReply run={turn(every)} live={false} />);
+    expect(html.match(/<h3/g)).toHaveLength(2);
+    expect(html.indexOf("so here are all 3")).toBeLessThan(html.indexOf("Buy or rent."));
+    expect(html).toContain("Show 21 more lines");
+    expect(html.indexOf("Show 21 more lines")).toBeLessThan(html.indexOf("Compromise."));
+    expect(html).toContain("B1 Found");                                  // the long first list does not hide the second
+    expect(html).toContain("Detection strategy (2):");
+    expect(html).toContain("Nothing was found for Botnet (");
+  });
+
+  it("offers each entry that finds something alone, and none when two names are mixed", () => {
+    const html = renderToStaticMarkup(<AgentReply run={turn(every)} live={false} />);
+    expect(html).toContain("Only T1583.005");
+    expect(html).toContain("Only T1584.005");
+    expect(html).not.toContain("Only T9999");
+    const i = every.envelope.interpretations[0];
+    const two = turn({ ...every, envelope: { ...every.envelope, interpretations: [i, { ...i, name: "Other" }] } });
+    expect(renderToStaticMarkup(<AgentReply run={two} live={false} />)).not.toContain("Only T1583.005");
+  });
+
+  it("knows a heading only by the entries' own names", () => {
+    const labels = ["A (1)", "B (2)"];
+    expect(listHead("A (1), B (2): 2 results (dish).\nRented.", labels)).toEqual({ names: "A (1), B (2)", count: ": 2 results (dish).", rest: ["Rented."] });
+    expect(listHead("Dish (1):\n- A (1): x", labels)).toBeNull();
+    expect(listHead("A (1) is a leaf", labels)).toBeNull();
   });
 });
 

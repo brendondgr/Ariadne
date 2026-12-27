@@ -33,8 +33,20 @@ def make(tmp_path, monkeypatch):
     """A new service over one log file each time, as a restarted program would open it."""
     monkeypatch.setattr("utils.agent.agent.backend_for", lambda catalog, client: client)
     monkeypatch.setattr(V, "backend_for", lambda catalog, client: client)
-    return lambda steps=None, **kw: V.Runs(tmp_path / "runs.sqlite", model=Model(steps, **kw) if steps else NoModel(),
-                                           catalogs={"kitchen": CAT}, clients={"kitchen": TT.MemoryBackend()})
+    def new(steps=None, **kw):
+        return V.Runs(tmp_path / "runs.sqlite", model=Model(steps, **kw) if steps else NoModel(),
+                      catalogs={"kitchen": CAT}, clients={"kitchen": TT.MemoryBackend()}, max_lists=new.lists)
+    new.lists = V.MAX_LISTS
+    return new
+
+
+@pytest.fixture
+def one_list(make):
+    """The limit lowered to one, so that two entries are already too many to show together (A7)."""
+    make.lists = 1
+
+
+asks = pytest.mark.usefixtures("one_list")
 
 
 def test_every_run_states_the_measured_budget(make):
@@ -45,6 +57,7 @@ def test_every_run_states_the_measured_budget(make):
     assert logged["budget"] == {"steps": 16, "seconds": 600.0}
 
 
+@asks
 def test_ask_restart_answer_finishes_the_same_run(make):
     with make(MINT) as r:
         rid = r.start(Q, "kitchen", interactive=True)
@@ -59,6 +72,7 @@ def test_ask_restart_answer_finishes_the_same_run(make):
         assert r.drive(rid) == env and not r.unfinished_answer(rid)
 
 
+@asks
 def test_a_paused_run_is_finished_by_the_rules_with_the_switch_off(make, monkeypatch):
     with make(MINT) as r:
         rid = r.start(Q, "kitchen", interactive=True)
@@ -88,6 +102,7 @@ def test_an_unknown_graph_starts_nothing(make):
 # -- the commands ---------------------------------------------------------------- #
 
 
+@asks
 def test_a_person_is_asked_and_answers(make, capsys):
     typed = iter(["7", "2"])
     assert cli.run_ask(Q, None, runs=make(MINT), interactive=True, read=lambda prompt: next(typed)) == 0
@@ -99,6 +114,7 @@ def test_a_person_is_asked_and_answers(make, capsys):
     assert 'You chose Garden Mint (HB1) for "Garden Mint".' in out and "--switch r_" in out
 
 
+@asks
 @pytest.mark.parametrize("stop", ["", EOFError, KeyboardInterrupt])
 def test_deciding_later_leaves_the_run_waiting(make, capsys, stop):
     def read(prompt):
@@ -120,6 +136,7 @@ def test_deciding_later_leaves_the_run_waiting(make, capsys, stop):
     assert "already has its answer" in capsys.readouterr().out
 
 
+@asks
 def test_an_answer_cut_short_is_finished(make, capsys):
     with make(MINT) as r:
         rid = r.start(Q, "kitchen", interactive=True)
@@ -130,6 +147,7 @@ def test_an_answer_cut_short_is_finished(make, capsys):
     assert "already had its answer" in out and "Lamb Roast" in out and "Green Tea" not in out
 
 
+@asks
 def test_piped_input_never_waits(make, capsys, monkeypatch):
     monkeypatch.setattr(sys, "stdin", io.StringIO("1\n"))
 
@@ -141,6 +159,22 @@ def test_piped_input_never_waits(make, capsys, monkeypatch):
     rid = out.split("--switch ")[1].split()[0]
     with make() as r:
         assert r.waiting(rid) is None
+
+
+@pytest.mark.parametrize("interactive", [True, False])
+def test_every_list_is_printed_and_nobody_is_asked(make, capsys, interactive):
+    def read(prompt):
+        raise AssertionError("nothing is asked")
+    assert cli.run_ask(Q, "kitchen", runs=make(MINT), interactive=interactive, read=read) == 0
+    out = capsys.readouterr().out
+    assert out.startswith('"Garden Mint" is the name of 2 entries.') and "Lamb Roast" in out and "Green Tea" in out
+    assert "For HB1 only:  uv run main.py --switch r_" in out and "For HB2 only:" in out
+    rid = out.split("--switch ")[1].split()[0]
+    assert cli.run_switch(rid, "HB1", runs=make()) == 0
+    out = capsys.readouterr().out
+    assert "Lamb Roast" in out and "Green Tea" not in out
+    assert cli.run_readings(runs=make()) == 0
+    assert "took every entry (every): your question does not say which" in capsys.readouterr().out
 
 
 def test_switch_and_readings_commands(make, capsys):
@@ -165,6 +199,7 @@ def test_the_names_are_only_a_convenience_when_switching(make, capsys):
     assert r.switch(rid, "HB2").answer.sets[0].ids == ["DS2", "DS3"]
 
 
+@asks
 def test_a_second_answer_is_refused(make):
     with make(MINT) as r:
         rid = r.start(Q, "kitchen", interactive=True)

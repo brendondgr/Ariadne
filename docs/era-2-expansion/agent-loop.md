@@ -127,7 +127,7 @@ charged.
 **C7. Answering does not drive.** Recording an answer opens no store and no model. The run is then
 driven as any run is.
 
-### Shared names: decide, or ask (A)
+### Shared names: decide, or show every one (A)
 
 A *shared name* is a name two or more entities of the graph carry. A *reading* is one of them. These
 rules run when a `finish` has passed the validator and before the run ends, and only with
@@ -160,23 +160,30 @@ is asked twice, with the readings in opposite order. It names a reading or says 
 quotes the question. The choice counts when both replies name the same reading and both quotations
 are in the question and hold an extra word. Anything else is no choice.
 
-**A6. Otherwise the caller is asked, once.** The question and its options are written by rule from
-the graph. At most four readings are shown, those with the most results first; the rest can be
-named. "All of them" is offered.
+**A6. Otherwise every reading's list is shown, and nobody is asked.** This holds up to the number of
+lists in § 8, whether or not the caller could answer. There is one list for each reading that finds something,
+under the entry's name, identifier and the line that tells it apart, in the order of the identifiers. No reading is
+marked as better. A result of two readings stands in both lists, and no list is shortened. A reading that
+finds nothing is named in one line. Two shared names in one question multiply: two times two readings make
+four lists. A cited set that does not come from the name is given once, after the lists. When the answer states a property of the entries themselves, each entry's own value, read
+from the store, stands under its name.
 
-**A7. A caller who cannot answer is told.** The run ends `insufficient` with one alternative for each
-reading, each with its whole result. When exactly one reading was favoured by a reply that did not
+**A7. Above that number the caller is asked, once.** The question and its options are written by rule from
+the graph. At most four readings are shown as options, those with the most results first; the rest can be
+named. "All of them" is offered. A caller who cannot answer is told: the run
+ends `insufficient` with one alternative for each reading, each with its whole result. When exactly one reading was favoured by a reply that did not
 count (A5), it is marked likelier. It is never given as the answer. A run
 that stops `insufficient` without starting from any entity of a shared name the question writes adds
 those entries to its reason. A name only the model tried is not the question's and is not mentioned,
 and `not_expressible` stands as it is: no reading would make the question expressible.
 
 **A8. The answer is the chosen reading's.** Its sets are the ones cited, whatever the model cited. When
-they differ, the sentence is written by rule. With "all of them", each reading's sets are given
-apart. No model call follows a choice or an answer.
+they differ, the sentence is written by rule. When every reading is given (A6, or "all of them"), each
+reading's sets are given apart. No model call follows a choice or an answer.
 
 **A9. The choice is shown and logged.** Whenever a shared name mattered, the envelope says which
-reading was taken, who decided, why, and what the others were. The log holds one entry for each
+reading was taken, who decided, why, and what the others were. When every reading was given, it says which
+sets belong to which. The log holds one entry for each
 shared name: asked, decided, not relevant or unanswered, with the replies of A5.
 
 **A10. The choice can be undone.** The caller may take another reading after the answer. It becomes a
@@ -184,6 +191,10 @@ finished run of its own, linked to the first, made from the reading's stored res
 and the store is read only to name the entries. The first run and its answer never change. An answer that
 rests on more than one shared name is not switched, because each reading was run with the others as they
 then stood; the refusal says to ask with the identifiers.
+
+**A11. The lists are checked before they go out.** Every reading that finds something has its list, no list
+holds what its reading did not give, and each list names its entry. When one of these fails, the answer
+the validator accepted goes out unchanged, and the log says why.
 
 ## 3. The guards (G)
 
@@ -328,7 +339,8 @@ None is fitted. Each is a plain choice, and changing one is an amendment.
 | members shown under `rows` and `rows_labelled` | P6 | 10, the view's sample size |
 | model calls left after an answer, at least | C6 | 4 |
 | active seconds left after an answer, at least | C6 | 60, the request's default time budget |
-| readings shown as options | A6 | 4, the contract's limit |
+| lists shown together, at most | A6 | 4; a parameter of the session |
+| readings shown as options | A7 | 4, the contract's limit |
 | replies that must agree | A5 | 2, one for each order |
 | step cap | X7 | from the request's budget; 6 and 12 are compared in Step 11 Phase G |
 
@@ -377,11 +389,12 @@ The files arrive with their phases:
 | A3 | `test_each_reading_is_run_alone`, `test_same_results_need_no_choice`, `test_a_filter_and_a_set_operation_are_repeated`, `test_a_step_that_cannot_be_repeated_leaves_the_answer`, `test_a_store_that_fails_during_the_review_leaves_the_answer`, `test_the_twin_that_was_not_tried_is_found` |
 | A4 | `test_a_written_identifier_decides`, `test_a_kind_beside_the_name_decides`, `test_only_one_reading_finds_anything`, `test_a_linked_entity_decides`, `test_a_link_to_both_decides_nothing` |
 | A5 | `test_the_model_is_not_asked_without_extra_words`, `test_two_agreeing_replies_with_quotations_decide`, `test_a_reply_that_does_not_count` |
-| A6 | `test_the_caller_is_asked_and_the_choice_is_the_answer`, `test_five_readings_show_four`, `test_labels_and_details_come_from_the_graph` |
-| A7 | `test_a_caller_who_cannot_answer_gets_every_reading`, `test_the_likelier_reading_is_marked_not_given`, `test_a_run_that_stops_names_the_entries_it_never_tried`, `test_a_stop_that_is_not_about_the_name_stays_as_it_is` |
+| A6 | `test_every_list_is_shown_and_nobody_is_asked`, `test_an_entry_that_finds_nothing_is_named`, `test_two_shared_names_multiply`, `test_a_set_that_is_not_about_the_name_is_given_once`, `test_an_incomplete_list_makes_the_answer_partial`, `test_each_entry_has_its_own_value` |
+| A7 | `test_above_the_limit_the_caller_is_asked`, `test_the_caller_is_asked_and_the_choice_is_the_answer`, `test_five_readings_show_four`, `test_labels_and_details_come_from_the_graph`, `test_a_caller_who_cannot_answer_gets_every_reading`, `test_the_likelier_reading_is_marked_not_given`, `test_a_run_that_stops_names_the_entries_it_never_tried`, `test_a_stop_that_is_not_about_the_name_stays_as_it_is` |
 | A8 | `test_no_model_call_follows_a_choice`, `test_all_readings_are_given_apart`, `test_the_callers_own_words_are_read` |
 | A9 | `test_the_choice_is_shown_and_logged`, `test_a_crash_during_the_review_changes_nothing` |
-| A10 | `test_another_reading_is_a_new_linked_run`, `test_a_reading_is_taken_from_an_unanswered_question`, `test_a_switch_that_cannot_be_made_writes_nothing` |
+| A10 | `test_another_reading_is_a_new_linked_run`, `test_a_reading_is_taken_from_an_unanswered_question`, `test_one_entry_is_taken_from_an_answer_with_every_list`, `test_a_switch_that_cannot_be_made_writes_nothing` |
+| A11 | `test_lists_that_do_not_match_their_entries_are_not_given` |
 | G1 | `test_call_identity_ignores_key_order` |
 | G2 | `test_second_identical_call_points_to_its_handle`, `test_call_that_broke_may_run_again`, `test_third_identical_call_refused`, `test_repeat_count_survives_resume` |
 | G3 | `test_two_repeat_refusals_force_wrap_up`, `test_wrap_up_offers_only_exits` |
@@ -444,3 +457,7 @@ The files arrive with their phases:
    same with the switch on or off.
 7. **2026-12-26, A10 added (Step 12, Phase C), before its tests.** The choice shown under an answer (A9)
    was of no use without a way to undo it.
+8. **2026-12-27, A6 and A7 rewritten, A11 added (Step 12, plan Amendment 2), before their code.** They asked the
+   caller whenever the question did not say which entry it meant. The operator read 20 questions and found either
+   entry usable in most of them, so every entry's list is now shown and the caller is asked only above four
+   lists. No measurement of the asking rules was run on the counted questions.

@@ -518,11 +518,12 @@ export interface AgentReading {
   total: number | null;
 }
 
-/** How a shared name was read. `chosen` is null when every entry was asked for. */
+/** How a shared name was read. `chosen` is null when every entry was given: asked for (`caller`), or because
+ *  the question did not say which (`every`). */
 export interface AgentInterpretation {
   name: string;
   chosen: AgentReading | null;
-  by: "identifier" | "kind" | "only_result" | "link" | "model" | "caller";
+  by: "identifier" | "kind" | "only_result" | "link" | "model" | "caller" | "every";
   reason: string;
   others: AgentReading[];
 }

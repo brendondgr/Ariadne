@@ -39,6 +39,22 @@ export function shownText(text: string, sets: AgentAnswerSet[]): string {
     .join("\n");
 }
 
+/** The heading of one entry's list in an answer that gives every entry: `Botnet (T1583.005): 1 result (...).`, the
+ *  names of two entries when the question holds two shared names, and under it what tells the entry apart. */
+export function listHead(block: string, labels: string[]): { names: string; count: string; rest: string[] } | null {
+  let at = 0;
+  for (;;) {
+    const label = labels.find((l) => block.startsWith(l, at));
+    if (!label) return null;
+    at += label.length;
+    if (block[at] === ":") break;
+    if (!block.startsWith(", ", at)) return null;
+    at += 2;
+  }
+  const [count, ...rest] = block.slice(at).split("\n");
+  return { names: block.slice(0, at), count, rest };
+}
+
 /** How a shared name was read, as one sentence. */
 export function howRead(i: AgentInterpretation): string {
   if (!i.chosen) return `You asked for every entry named “${i.name}”.`;

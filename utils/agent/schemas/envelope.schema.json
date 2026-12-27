@@ -325,13 +325,15 @@
       "description": "How a shared name the answer rests on was read (Step 12, A9).",
       "properties": {
         "by": {
+          "description": "who or what decided; 'every': nothing did, and each reading's sets are given apart",
           "enum": [
             "identifier",
             "kind",
             "only_result",
             "link",
             "model",
-            "caller"
+            "caller",
+            "every"
           ],
           "title": "By",
           "type": "string"
@@ -385,6 +387,14 @@
           "description": "a line that tells it apart",
           "title": "Detail",
           "type": "string"
+        },
+        "handles": {
+          "description": "when every reading was given: the sets of the answer that belong to this one",
+          "items": {
+            "type": "string"
+          },
+          "title": "Handles",
+          "type": "array"
         },
         "id": {
           "title": "Id",

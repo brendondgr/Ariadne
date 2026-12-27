@@ -79,10 +79,10 @@ stale-state (backup + rebuild), transient (retry with backoff), or needs-human
 | `uv run main.py --switch <run_id> <id>` | Show the answer for another entry of the same name, as a new run. No model is called |
 | `uv run main.py --readings` | Every shared name the runs met, and how each was read, with the reasons |
 
-`--ask` shows its choice when a name in the question belongs to several entries, and asks when the question
-does not say which is meant. This needs `ARIADNE_AGENT_CLARIFY=on`; it is off by default, and `--ask` then never
-asks. When the input is not a terminal (a pipe, a scheduled job) it never waits: it gives every reading's result
-instead. Runs are kept in `data/agent_runs.sqlite3` (`ARIADNE_AGENT_RUNS` names another file).
+`--ask` shows its choice when a name in the question belongs to several entries. When the question does not say
+which is meant, it shows each entry's list under the entry's name, up to four lists; above that it asks. This needs
+`ARIADNE_AGENT_CLARIFY=on`, which is off by default. When the input is not a terminal (a pipe, a scheduled job) it never
+waits. Runs are kept in `data/agent_runs.sqlite3` (`ARIADNE_AGENT_RUNS` names another file).
 
 Without `--plan-llm` / `--query-llm`, and with `ARIADNE_LLM_ENABLED` unset, the
 whole path is deterministic. The specialists compile card-validated templates
@@ -100,7 +100,7 @@ and schema-derived primitives; the only way a model writes a query is the
 | `uv run app.py --port N --api-port N --host 0.0.0.0` | Override ports and bind address |
 | `uv run app.py --verbose` / `--open` | Show raw child logs / open a browser when ready |
 | `uv run app.py --install` / `--skip-install` | Force `npm install` even if `web/node_modules` exists / never run it |
-| Composer → **Agent** | Off by default. On, the agent loop answers the turn on the graph you pick, and can ask you which entry you mean (needs `ARIADNE_AGENT_CLARIFY=on`). The question waits in the thread through a reload or a restart |
+| Composer → **Agent** | Off by default. On, the agent loop answers the turn on the graph you pick, and shows each entry's list when a name belongs to several entries, or asks when there are more than four (needs `ARIADNE_AGENT_CLARIFY=on`). A question waits in the thread through a reload or a restart |
 | `cd web && npm run dev` | The web app alone (expects the API on `:16501`) |
 
 ## Evaluation
