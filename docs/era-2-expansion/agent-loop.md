@@ -136,9 +136,9 @@ rules run when a `finish` has passed the validator and before the run ends, and 
 **A1. The trigger is evidence.** The look-up of this run reported the name as shared: it refused with
 `ambiguous_anchor`, or found one entity and named another of exactly the same name beside it. A property
 value that several entities hold is refused the same way and is not a name. A name is also shared
-when the question writes it in full, one of its entities is the only one the run's steps started from
-by identifier, and the name index holds another: the model then chose one without being told of the
-rest.
+when the question writes it in full, every entity the run's steps started from by identifier carries it,
+and the name index holds more than one: the model then chose one, or tried several and cited one, without
+being told that they share the name.
 
 **A2. Only a name the answer rests on counts.** A cited set must have been reached from one of the
 readings. A look-up that led nowhere is logged as not relevant.
@@ -385,7 +385,7 @@ The files arrive with their phases:
 | C5 | `test_labels_are_made_distinct` |
 | C6 | `test_an_answer_at_the_step_cap_leaves_four_calls`, `test_an_answer_at_the_time_budget_leaves_time`, `test_waiting_time_is_not_charged` |
 | C7 | `test_accept_opens_no_store_and_no_model` |
-| A1 | `test_a_name_found_beside_its_twin_is_shared`, `test_a_value_several_entities_have_is_not_a_shared_name`, `test_a_silent_pick_of_one_twin_is_caught`, `test_no_shared_name_changes_nothing` |
+| A1 | `test_a_name_found_beside_its_twin_is_shared`, `test_a_value_several_entities_have_is_not_a_shared_name`, `test_a_silent_pick_of_one_twin_is_caught`, `test_a_silent_pick_after_trying_both_is_caught`, `test_no_shared_name_changes_nothing` |
 | A2 | `test_an_unused_shared_name_is_not_relevant` |
 | A3 | `test_each_reading_is_run_alone`, `test_same_results_need_no_choice`, `test_a_filter_and_a_set_operation_are_repeated`, `test_a_step_that_cannot_be_repeated_leaves_the_answer`, `test_a_store_that_fails_during_the_review_leaves_the_answer`, `test_the_twin_that_was_not_tried_is_found` |
 | A4 | `test_a_written_identifier_decides`, `test_a_kind_beside_the_name_decides`, `test_only_one_reading_finds_anything`, `test_a_linked_entity_decides`, `test_a_link_to_both_decides_nothing` |
@@ -465,3 +465,6 @@ The files arrive with their phases:
 9. **2026-12-27, A5 off by default (Step 12, plan Amendment 2, A2.10), before its code.** The operator chose to see every
    list unless there is no doubt. It came after a second reading that did not confirm what descriptive words tell a
    person, and after a small proof in which the model's choice was right in 8 of 8 cases.
+10. **2026-12-27, A1 (Step 12), after the second small proof.** In one of its 60 development runs the model started from
+   both entries of a name, found through a ranked list, and cited one without a word about the other. A1 looked only at
+   runs that started from one entity.

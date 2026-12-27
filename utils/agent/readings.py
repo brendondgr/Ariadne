@@ -226,16 +226,17 @@ class Readings:
         return [g for g in gs if not any(g is not h and g.store_ids < h.store_ids for h in gs)]
 
     def _started_from(self, events: list[Event]) -> list[Shared]:
-        """A name the question writes in full, when the only entity the run's steps started from by id carries it
-        and others do too: the model took one of them, from a ranked list say, and was told of no twin. A run
-        that started from several entities read the question as a description, not as this name."""
+        """A name the question writes in full, when every entity the run's steps started from by id carries it
+        and more than one does: the model took one of them, or tried several and cited one, from a ranked list
+        say, and was told of no twin. A run that started from other entities too read the question as a
+        description, not as this name."""
         from utils.specialists.resolve import ladder as L
 
         question = _toks(events[0].payload.get("question") or "")
         ids = {str(i).upper() for e in events if e.type == "tool_call" and e.payload.get("name") == "expand"
                for x in [(e.payload.get("arguments") or {}).get("from")] for i in (x if isinstance(x, list) else [x])
                if i is not None and not str(i).startswith("set:")}
-        if len(ids) != 1:
+        if not ids:
             return []
         try:
             names = [e for e in L.exact_index(self.tools.name_dataset).entries if e.how == "name"]
@@ -245,7 +246,7 @@ class Readings:
         out = []
         for w in sorted(written):
             twins = [e for e in names if e.words == w]
-            if len(twins) > 1:
+            if len(twins) > 1 and ids <= {i.upper() for e in twins for i in (e.entity_id, *self.tools.store_ids_for(e.entity_id))}:
                 out.append(Shared(twins[0].name, [Member(e.entity_id, e.label, e.name, tuple(self.tools.store_ids_for(e.entity_id)))
                                                   for e in twins]))
         return out

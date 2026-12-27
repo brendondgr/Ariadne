@@ -145,8 +145,8 @@ def cmd_replay(a: argparse.Namespace) -> int:
         part[name][r["did"]] += 1
     for name, c in sorted(part.items()):
         print(f"{name:24}", dict(c))
-    asked = collections.Counter(r["run"] for r in rows if r["kind"] == "answerable" and r["did"] == "ask")
-    print("one-reading questions asked about, by run:", {Path(d).name[-2:]: asked[Path(d).name] for d in a.logs})
+    asked = collections.Counter(r["run"] for r in rows if r["kind"] == "answerable" and r["did"] in ("ask", "every"))
+    print("one-reading questions asked about or given several lists, by run:", {Path(d).name[-2:]: asked[Path(d).name] for d in a.logs})
     eq = [r["readings_equal"] for r in rows if "readings_equal" in r]
     print("readings equal to the bank's:", sum(eq), "of", len(eq))
     return 0
@@ -286,7 +286,7 @@ def review_again(item: dict[str, Any], logs: Path, scratch: Path, catalogs: dict
         said = [(n, t, json.loads(p)) for n, t, p in copy.execute("SELECT seq, type, payload FROM events ORDER BY seq")]
         ok = [n for n, t, p in said if t == "validator" and p.get("ok")]
         marks = [p for n, t, p in said if t == "clarification"]
-        if ok and marks:                            # the rules had something to say after this finish
+        if ok:                                      # back to the finish that was accepted
             copy.execute("DELETE FROM events WHERE seq > ?", (ok[-1],))
             copy.execute("DELETE FROM handles WHERE json_extract(origin, '$.tool') = 'reading'")
             copy.execute("UPDATE runs SET state = 'running'")

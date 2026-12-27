@@ -21,6 +21,9 @@ Written 2026-12-27 before the first small proof (`49b6e16e`), changed the same d
   This changed arm E, G7 and G9 (P1 only), G8 (link choices only) and how P2 is read. No other bar moved, and none was lowered.
   No counted question had been put to any system.
 
+- **One gap closed after the second small proof** (`f071db6d`): a run that started from both entries of a name and cited one
+  was given as it was. Rule A1 now covers it. No bar moved. `RESULTS.md` has the case and the check on saved runs.
+
 **The counted runs start only after** the second small proof below has passed and the coordinator says so.
 
 ## Question

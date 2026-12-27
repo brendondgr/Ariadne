@@ -199,6 +199,11 @@ def test_a_silent_pick_of_one_twin_is_caught(go):
     assert env.status == "answered" and env.interpretations == []                # several starts: a description
 
 
+def test_a_silent_pick_after_trying_both_is_caught(go):
+    env, _, _ = go(Q, [dishes("HB1") + dishes("HB2"), finish("set:1")])
+    assert lists(env) == {"HB1": [["DS1"]], "HB2": [["DS2", "DS3"]]}
+
+
 # -- A3 ------------------------------------------------------------------------ #
 
 
