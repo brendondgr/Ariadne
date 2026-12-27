@@ -142,6 +142,13 @@ or of a kind whose name contains the asked kind's words (a narrower kind). A set
 labels its view showed. There is no evidence, and the check passes, when the question writes no
 kind, when the run does not know a cited set's kinds, or when the answer states a value it read
 (the answer is then the value, not a set).
+Not recognising a word is no proof that the kind is wrong ("people" for Person). So before V5
+refuses, the run's own model is asked twice, with the kinds in opposite order, which kind the
+question wants. It sees the question, and the kinds the question writes together with the cited ones, with
+their card descriptions; not the answer, the path, or which kinds are cited. V5 gives way only when
+both replies name a cited kind. A reply that cannot tell, cannot be read or is lost after three
+tries changes nothing, and without a model V5 refuses as it is written. The verdict holds both
+replies, the calls and their seconds.
 
 **V6. Every verdict is logged, and a refusal says how to fix it.** Each `finish` writes one
 `validator` event with the verdict and the rule that decided it. A refusal uses the one refusal
@@ -152,8 +159,9 @@ V5 pass, one decision model is asked a choice question about whether the cited s
 question. It can refuse a `finish`; it can never accept one the rules refused. Without a
 decision model the rule does nothing.
 
-**V8. The rules call no model.** V2 to V6 and V9 read only the log, the handle store, the card
-and the name index.
+**V8. The rules call no model, but for one question of V5.** V2 to V6 and V9 read only the log, the
+handle store, the card and the name index. The one exception is the question V5 asks before it
+refuses; it can only keep an answer from being refused for its kind, and every other rule still applies.
 
 **V9. An explained emptiness is not answered around.** Under `validator` and
 `validator+decision`, after V2 to V4 pass and before V5, a `finish` that states no value it read is accepted as
@@ -277,7 +285,7 @@ The files arrive with their phases:
 | V2 | `test_unknown_handle_refused` |
 | V3 | `test_empty_set_refused`, `test_set_operation_empty_is_explained`, `test_no_handles_needs_an_explained_empty` |
 | V4 | `test_written_id_outside_cited_sets_refused`, `test_anchor_id_may_be_written`, `test_id_inside_a_read_value_may_be_written`, `test_invented_identifier_refused`, `test_stated_value_must_match_a_read` |
-| V5 | `test_wrong_kind_refused`, `test_no_kind_word_passes`, `test_unknown_kind_passes`, `test_narrower_kind_passes`, `test_value_answer_passes` |
+| V5 | `test_wrong_kind_refused`, `test_no_kind_word_passes`, `test_unknown_kind_passes`, `test_narrower_kind_passes`, `test_value_answer_passes`, `test_the_model_is_asked_before_a_kind_is_refused`, `test_v5_gives_way_only_when_both_replies_name_a_cited_kind`, `test_what_the_judge_is_shown`, `test_the_judge_hands_over_in_a_whole_run`, `test_one_step_too_far_is_still_refused` |
 | V6 | `test_verdict_logged_with_rule`, `test_refusal_names_rule_and_fix` |
 | V7 | `test_decision_can_only_send_back`, `test_no_decision_model_does_nothing` |
 | V8 | `test_validator_calls_no_model` |
@@ -325,3 +333,11 @@ The files arrive with their phases:
    related set as the answer. V9 ends exactly such a run `insufficient`. Replayed with no model over
    56,374 saved loop runs: 24 more end right (12 questions), none is lost, 2 wrong ones end with no
    answer. The change was found on these same logs, so this is not a measured improvement.
+6. **2026-12-26, V5 asks the run's model before it refuses, and V8 allows that one question
+   (operator).** On a graph with a Person kind, "Which people are in the squad ...?" was answered with
+   the right 21 people; V5 did not know the word, took the squad for the kind asked for and refused.
+   A longer word list was rejected: it would never cover other languages. Measured with the prompt fixed
+   beforehand, on the 716 saved runs (of 60,619) in which V5 refused: 61 to 63 more end right over five
+   passes (7 questions), none is lost, 2 end wrong; 1 of 130 distinct cases changed its decision once.
+   The judge is the model that wrote most of those answers, and the idea came from these logs, so
+   this is not a measured improvement. A wrong kind that V5 never objected to is still not seen.

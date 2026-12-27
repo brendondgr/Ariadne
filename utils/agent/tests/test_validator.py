@@ -7,6 +7,7 @@ of ``test_tools``; no model server, no graph store.
 from __future__ import annotations
 
 import re
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -20,7 +21,7 @@ from utils.agent.log import RunLog
 from utils.agent.tests import test_tools as TT
 from utils.agent.tests.scripted import ScriptedModel
 from utils.agent.tools import build_toolbox
-from utils.agent.validator import Validator
+from utils.agent.validator import KIND_SYSTEM, KIND_USER, Validator, judged
 
 
 def _held(text: str) -> tuple[str, ...]:
@@ -234,6 +235,124 @@ def test_unknown_kind_passes(run):
 
     blind.stop_rule = "validator"  # type: ignore[attr-defined]
     assert run(CITY_Q, [TO_PEOPLE, fin(["set:2"])], check=blind)[0].status == "answered"
+
+
+class Judge:
+    """The run's model, asked for a kind: replies in order, or by a function of the listed kinds."""
+
+    def __init__(self, *replies):
+        self.replies, self.seen = list(replies), []
+
+    def __call__(self, messages, tools):
+        assert tools == []
+        self.seen.append(messages)
+        r = self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
+        if isinstance(r, Exception):
+            raise r
+        return SimpleNamespace(text=r, status="ok" if r else "empty")
+
+
+def judging(judge):
+    return Validator(catalog_for(TT.CARD), held_ids=_held, judge=judge)
+
+
+LIVE_IN = [("expand", {"from": ["c1"], "relation": "livesIn", "direction": "in"})]          # set:1, p1 and p3
+THEIR_CITY = [("expand", {"from": "set:1", "relation": "livesIn", "direction": "out"})]     # set:2, c1
+#: Questions whose word for a person the card does not know; "city" is where they start, a condition or a step.
+PEOPLE_QS = [("Which people live in the city c1?", LIVE_IN), ("Which people does p1 know in any city?", TO_PEOPLE),
+             ("Welche Leute wohnen in der City c1?", LIVE_IN),
+             ("Welche Leute wohnen in derselben City wie p1?", LIVE_IN)]
+
+
+@pytest.mark.parametrize(("question", "steps"), PEOPLE_QS)
+def test_the_model_is_asked_before_a_kind_is_refused(run, question, steps):
+    judge = Judge("Person")
+    env, verdicts, _ = run(question, [steps, fin(["set:1"])], check=judging(judge))
+    assert env.status == "answered" and env.answer.sets[0].kind == "Person" and len(judge.seen) == 2
+    assert (verdicts[0]["ok"], verdicts[0]["rule"]) == (True, "V5")
+    said = judged(verdicts[0]["detail"])
+    assert said["replies"] == ["Person", "Person"] and said["calls"] == 2 and said["seconds"] >= 0
+    # without a model V5 refuses as it is written
+    env2, verdicts2, _ = run(question, [steps, fin(["set:1"]), "stop"])
+    assert env2.status == "insufficient" and judged(verdicts2[0]["detail"]) is None
+    # when V5 has nothing against the kind, nobody is asked
+    quiet = Judge("Person")
+    run(CITY_Q, [TO_CITY, fin(["set:1"])], check=judging(quiet))
+    assert quiet.seen == []
+
+
+@pytest.mark.parametrize(("replies", "calls", "logged"), [
+    (["City", "City"], 2, ["City", "City"]),                                # a wrong kind stays refused
+    (["Person", "City"], 2, ["Person", "City"]),                            # the two orders disagree
+    (["Person", "cannot tell"], 2, ["Person", "cannot tell"]),
+    (["Person", "The question asks for people."], 2, ["Person", "unreadable"]),
+    (["Person", ""], 4, ["Person", "lost"]),                                # three tries, then lost
+    ([OSError("no server")], 6, ["lost", "lost"]),
+])
+def test_v5_gives_way_only_when_both_replies_name_a_cited_kind(run, replies, calls, logged):
+    judge = Judge(*replies)
+    env, verdicts, results = run(CITY_Q, [TO_PEOPLE, fin(["set:1"]), fin(["set:1"]), "stop"], check=judging(judge))
+    assert env.status == "insufficient" and [v["rule"] for v in verdicts] == ["V5", "V5"]
+    first, again = (judged(v["detail"]) for v in verdicts)
+    assert first["replies"] == logged and first["calls"] == calls == len(judge.seen)
+    assert again["replies"] == logged and again["calls"] == 0               # the same case is not asked twice
+    # the run is told what V5 always said, not what the judge said
+    plain = run(CITY_Q, [TO_PEOPLE, fin(["set:1"]), "stop"])[2][1]["content"]
+    assert results[1]["content"] == plain and "asked which kind" not in str(plain)
+
+
+def test_what_the_judge_is_shown(run):
+    judge = Judge("**Person**", "Kind: person.")                            # both read as Person
+    env, _, _ = run(CITY_Q, [TO_PEOPLE, fin(["set:1"], "SECRET answer")], check=judging(judge))
+    assert env.status == "answered"
+    (sys1, one), (sys2, two) = judge.seen
+    assert sys1 == sys2 == {"role": "system", "content": KIND_SYSTEM}
+    kinds = [re.findall(r"^- (\w+)", m["content"], re.MULTILINE) for m in (one, two)]
+    assert kinds == [["City", "Person"], ["Person", "City"]]
+    assert all(CITY_Q in m["content"] and "SECRET" not in m["content"] and "set:" not in m["content"]
+               for m in (one, two))
+    # the wording is the one that was measured (Step 14, design F)
+    import hashlib
+    assert hashlib.sha256((KIND_SYSTEM + KIND_USER).encode()).hexdigest() == "0bdcc05c5d71ef461c38dd43757a8062c4eb3fdef2e1f17853ab2f2cff78f7af"
+
+
+def test_one_step_too_far_is_still_refused(run):
+    judge = Judge("Person")
+    env, verdicts, _ = run("Which persons live in c1?", [LIVE_IN, THEIR_CITY, fin(["set:2"]), "stop"], check=judging(judge))
+    assert env.status == "insufficient" and verdicts[0]["rule"] == "V5" and not verdicts[0]["ok"]
+    # a known limit: V5 sees nothing wrong when its words name only the kind that was cited
+    env2, _, _ = run("Which people live in the city c1?", [LIVE_IN, THEIR_CITY, fin(["set:2"])], check=judging(judge))
+    assert env2.status == "answered" and env2.answer.sets[0].kind == "City"
+
+
+def test_the_judge_hands_over_in_a_whole_run(tmp_path, monkeypatch):
+    # ``ask`` gives the run's own model to V5, on one graph and on several
+    from utils.agent import agent as AG
+
+    seen = []
+
+    def session(*a, judge=None, **kw):
+        seen.append(judge)
+        raise RuntimeError("far enough")
+
+    monkeypatch.setattr(AG, "open_session", session)
+    monkeypatch.setattr(AG, "open_graphs_session", session)
+    monkeypatch.setattr(AG, "backend_for", lambda *a: None)
+    model = object()
+    for graph in ("toy", ["toy", "toys"]):
+        with pytest.raises(RuntimeError, match="far enough"):
+            AG.ask(AgentRequest(question="q", graph=graph), model, {"toy": None, "toys": None},
+                   {"toy": None, "toys": None}, tmp_path / "a.sqlite")
+    assert seen == [model, model]
+    monkeypatch.undo()
+    judge = Judge("Person")
+    with RunLog(tmp_path / "b.sqlite", commit="c") as log:
+        rid = L.start(log, AgentRequest(question=PEOPLE_QS[0][0], graph="toy"))
+        handles = HandleStore(tmp_path / "b.sqlite", rid)
+        s, _ = AG.open_session(catalog_for(TT.CARD), TT.MemoryBackend(), handles, name_dataset="", judge=judge)
+        env = L.drive(log, rid, ScriptedModel([LIVE_IN, fin(["set:1"])]), s)
+        handles.close()
+    assert env.status == "answered" and len(judge.seen) == 2
 
 
 def test_verdict_logged_with_rule(run):

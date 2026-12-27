@@ -22,7 +22,7 @@ from utils.agent.multigraph import Graphs
 from utils.agent.prompt import prompt_hash, system_prompt
 from utils.agent.runner import ToolBox
 from utils.agent.tools import Tools, backend_for
-from utils.agent.validator import Validator
+from utils.agent.validator import Judge, Validator
 
 
 def _needs_handle(spec: dict[str, Any]) -> bool:
@@ -34,7 +34,7 @@ def _needs_handle(spec: dict[str, Any]) -> bool:
 def open_session(catalog: Catalog, backend: Any, handles: HandleStore, *, interactive: bool = False,
                  stop_rule: str = "validator", result_form: str = "views",
                  decide: Callable[..., bool | None] | None = None, name_dataset: str | None = None,
-                 parallel: int = L.PARALLEL) -> tuple[L.Session, Tools]:
+                 parallel: int = L.PARALLEL, judge: Judge | None = None) -> tuple[L.Session, Tools]:
     """The session for one run. Only the tools that run are offered: one that would only refuse
     teaches the model nothing, and a question that needs it should end ``not_expressible``."""
     if result_form not in L.RESULT_FORMS:
@@ -46,7 +46,7 @@ def open_session(catalog: Catalog, backend: Any, handles: HandleStore, *, intera
         # a rows-form run is shown no handle, so a tool that must be given one is not offered
         if name in IMPLEMENTED and not (rows and _needs_handle(tool.spec)):
             box.add(tool.spec, tool.fn)
-    check: Any = A.rows_check if rows else Validator.for_tools(tools, stop_rule=stop_rule, decide=decide)
+    check: Any = A.rows_check if rows else Validator.for_tools(tools, stop_rule=stop_rule, decide=decide, judge=judge)
     finish_spec = A.ROWS_FINISH_SPEC if rows else L.FINISH_SPEC
     specs = L.specs_for(box, interactive, finish_spec=finish_spec)
     system = system_prompt(catalog, specs, interactive=interactive, result_form=result_form)
@@ -63,9 +63,14 @@ class _Labels:
 
     def __init__(self, catalogs: dict[str, Catalog]) -> None:
         self._labels = list(dict.fromkeys(lab for c in catalogs.values() for lab in c.labels()))
+        self._models = [c.model for c in catalogs.values()]
 
     def labels(self) -> list[str]:
         return list(self._labels)
+
+    def gloss(self, label: str) -> str:
+        """What the cards say the label is; both, when two graphs hold a kind of that name."""
+        return " / ".join(dict.fromkeys(g for m in self._models if label in m.labels and (g := m.labels[label].gloss)))
 
 
 def open_graphs_session(catalogs: dict[str, Catalog], backends: dict[str, Any], log_path: str | Path, run_id: str, *,
@@ -73,7 +78,8 @@ def open_graphs_session(catalogs: dict[str, Catalog], backends: dict[str, Any], 
                         decide: Callable[..., bool | None] | None = None,
                         keys_between: Callable[[str, str], list[Any]] | None = None,
                         name_datasets: dict[str, str] | None = None,
-                        parallel: int = L.PARALLEL) -> tuple[L.Session, Graphs, Callable[[], None]]:
+                        parallel: int = L.PARALLEL,
+                        judge: Judge | None = None) -> tuple[L.Session, Graphs, Callable[[], None]]:
     """The session for one run over several graphs (R6), and a function that closes its stores."""
     if keys_between is None:
         from utils.planner.join_keys import value_keys_between as keys_between
@@ -91,7 +97,7 @@ def open_graphs_session(catalogs: dict[str, Catalog], backends: dict[str, Any], 
         return tuple(dict.fromkeys(i for t in tools.values() for i in t.store_ids_for(written)))
 
     check = Validator(_Labels(catalogs), stop_rule=stop_rule, held_ids=held, store_ids=stored,  # type: ignore[arg-type]
-                      decide=decide)
+                      decide=decide, judge=judge)
     specs = L.specs_for(box, interactive)
     system = system_prompt(catalogs, specs, interactive=interactive)
     session = L.Session(box=box, handles=whole, check=check, stop_rule=stop_rule, system=system,
@@ -119,14 +125,14 @@ def ask(request: AgentRequest, model: Any, catalogs: dict[str, Catalog], clients
             handles = HandleStore(log_path, rid)
             try:
                 session, _ = open_session(catalogs[g], backend_for(catalogs[g], clients[g]), handles,
-                                          interactive=request.interactive, **session_kw)
+                                          interactive=request.interactive, judge=model, **session_kw)
                 return L.drive(log, rid, model, session)
             finally:
                 handles.close()
         session_kw.pop("result_form", None)
         session, _, close = open_graphs_session(
             {g: catalogs[g] for g in names}, {g: backend_for(catalogs[g], clients[g]) for g in names},
-            log_path, rid, interactive=request.interactive, **session_kw)
+            log_path, rid, interactive=request.interactive, judge=model, **session_kw)
         try:
             return L.drive(log, rid, model, session)
         finally:

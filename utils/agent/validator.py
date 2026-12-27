@@ -4,9 +4,10 @@
 The rules are ``docs/era-2-expansion/agent-loop.md`` § 4 (V1-V9); when this module and that
 text disagree, this module is wrong. A :class:`Validator` is the loop's checker
 (:data:`utils.agent.loop.Checker`): it reads the run's log, its handle store, the card and the
-name index, and returns a :class:`~utils.agent.loop.Verdict`. It calls no model (V8); under the
-``validator+decision`` stop rule it may ask the one decision model it was given, which can only
-send an answer back (V7).
+name index, and returns a :class:`~utils.agent.loop.Verdict`. It calls no model (V8), with two
+exceptions: V5, about to refuse a kind, asks the run's own model which kind the question wants; and
+under the ``validator+decision`` stop rule it may ask the one decision model it was given, which can
+only send an answer back (V7).
 
 What it cannot see is written in § 7 of the rules: a wrong entity of the right kind, a sibling
 relation or a reversed direction that returns the right kind. Those are measured, not claimed.
@@ -16,6 +17,8 @@ from __future__ import annotations
 
 import json
 import os
+import re
+import time
 from collections.abc import Callable, Iterable
 from typing import Any
 
@@ -25,6 +28,23 @@ from utils.agent.contracts import AgentRequest
 from utils.agent.handles import HandleStore, SetRecord
 from utils.agent.log import Event
 from utils.agent.loop import STOP_RULES, Verdict, cited, handles_exist
+
+#: ``judge(messages, tools) -> reply``: the run's own model (V5).
+Judge = Callable[[list[dict[str, Any]], list[dict[str, Any]]], Any]
+
+#: The question V5 asks before it refuses. Measured as written (Step 14, 2026-12-26: 130 cases, five
+#: passes); a change of wording is a new measurement.
+KIND_SYSTEM = """You read one question that was put to a graph database, and a list of kinds of things the graph holds.
+Say which one kind the question asks for: the kind of the things a correct answer would list.
+A question may also mention other kinds, for example to say where to start, what the things are connected to, or what condition they meet. Those are not the kind it asks for.
+The question may be in any language and may use other words than the names in the list.
+If the question does not settle it, say so.
+Reply with one line only: the name of one kind exactly as listed, or: cannot tell"""
+KIND_USER = "Question: {q}\n\nKinds:\n{kinds}\n\nWhich kind does the question ask for?"
+CANNOT_TELL, UNREADABLE, LOST = "cannot tell", "unreadable", "lost"
+#: how often a judge call with no usable reply is made before it counts as lost
+KIND_TRIES = 3
+
 
 def _key(i: Any) -> str:
     return str(i).strip().upper()
@@ -56,7 +76,8 @@ class Validator:
     def __init__(self, catalog: Catalog, *, stop_rule: str = "validator",
                  held_ids: Callable[[str], Iterable[str]] | None = None,
                  store_ids: Callable[[str], Iterable[str]] | None = None,
-                 decide: Callable[[AgentRequest, dict[str, Any], list[SetRecord]], bool | None] | None = None) -> None:
+                 decide: Callable[[AgentRequest, dict[str, Any], list[SetRecord]], bool | None] | None = None,
+                 judge: Judge | None = None) -> None:
         if stop_rule not in STOP_RULES:
             raise ValueError(f"stop_rule must be one of {STOP_RULES}")
         self.catalog = catalog
@@ -64,6 +85,8 @@ class Validator:
         self._held = held_ids or (lambda text: ())
         self._store = store_ids or (lambda written: (written,))
         self._decide = decide
+        self._judge = judge
+        self._judged: dict[tuple[str, tuple[str, ...], tuple[str, ...]], tuple[bool, tuple[str, str]]] = {}
 
     @classmethod
     def for_tools(cls, tools: Any, **kw: Any) -> "Validator":
@@ -110,7 +133,7 @@ class Validator:
                     "invalid_request", detail,
                     "re-read the question; build the set it asks for, or say what is missing with not_expressible",
                     [E.problem("handles", cited(args))], rule="V7"))
-        return Verdict(True, "V5", values=values)
+        return Verdict(True, "V5", facts.judged, values=values)
 
     # -- V3 ------------------------------------------------------------- #
 
@@ -221,9 +244,48 @@ class Validator:
         if any(f" {words(a)} " in f" {words(g)} " for a in asked for g in got):
             return None
         detail = f"the question asks for {sorted(asked)}, and the cited sets hold {sorted(got)}"
-        return Verdict(False, "V5", detail, refusal=E.choice(
+        if self._judge is not None and self._kind_is_wanted(request.question, asked, got, facts):
+            return None
+        return Verdict(False, "V5", "; ".join(x for x in (detail, facts.judged) if x), refusal=E.choice(
             "invalid_request", detail, "handles", cited(args), sorted(asked), what="a set of one of these kinds",
             hint="expand to that kind (to_label), then cite the set it returns", rule="V5"))
+
+    def _gloss(self, kind: str) -> str:
+        if hasattr(self.catalog, "gloss"):
+            return str(self.catalog.gloss(kind) or "")
+        model = getattr(self.catalog, "model", None)
+        return str(getattr(model.labels.get(kind), "gloss", "") or "") if model is not None else ""
+
+    def _ask_kind(self, question: str, kinds: list[str]) -> tuple[str, int]:
+        """One reply of the run's model: a listed kind, ``cannot tell``, unreadable or lost; and the calls made."""
+        lines = "\n".join(f"- {k}: {g}" if (g := self._gloss(k)) else f"- {k}" for k in kinds)
+        messages = [{"role": "system", "content": KIND_SYSTEM},
+                    {"role": "user", "content": KIND_USER.format(q=question, kinds=lines)}]
+        for n in range(1, KIND_TRIES + 1):
+            try:
+                reply = self._judge(messages, [])                                           # type: ignore[misc]
+            except Exception:  # noqa: BLE001, S112 - a judge that fails has said nothing
+                continue
+            text = str(getattr(reply, "text", "") or "").strip()
+            if getattr(reply, "status", "") == "ok" and text:
+                return _kind_said(text, kinds), n
+        return LOST, KIND_TRIES
+
+    def _kind_is_wanted(self, question: str, asked: set[str], got: set[str], facts: "_Facts") -> bool:
+        """Does the run's model, asked twice with the kinds in opposite order, name a cited kind both times?
+
+        It sees the question and the kinds, not the answer, the path or which kinds are cited. What it
+        said, the calls and their seconds go into the verdict (:func:`judged` reads them back)."""
+        key = (question, tuple(sorted(asked)), tuple(sorted(got)))
+        calls, started = 0, time.monotonic()
+        if key not in self._judged:
+            kinds = sorted(asked | got)
+            (one, a), (two, b) = self._ask_kind(question, kinds), self._ask_kind(question, kinds[::-1])
+            calls = a + b
+            self._judged[key] = (one in got and two in got, (one, two))
+        wanted, replies = self._judged[key]
+        facts.judged = JUDGED.format(*replies, calls, time.monotonic() - started)
+        return wanted
 
 
     # -- V9 ------------------------------------------------------------- #
@@ -303,6 +365,25 @@ def _between(handles: HandleStore, start: Any, target: str) -> list[SetRecord] |
     return None
 
 
+#: how a verdict's detail carries what the judge said (V5, V6)
+JUDGED = "asked which kind the question wants: [{}] [{}] ({} calls, {:.2f} s)"
+_JUDGED_RE = re.compile(r"asked which kind the question wants: \[(.*?)\] \[(.*?)\] \((\d+) calls, ([\d.]+) s\)")
+
+
+def judged(detail: str) -> dict[str, Any] | None:
+    """What V5's judge said, from a logged verdict's ``detail``; ``None`` when it was not asked."""
+    m = _JUDGED_RE.search(detail or "")
+    return None if m is None else {"replies": [m[1], m[2]], "calls": int(m[3]), "seconds": float(m[4])}
+
+
+def _kind_said(text: str, kinds: list[str]) -> str:
+    """The kind a reply's last line names, exactly as listed (case ignored)."""
+    strip = "*`\"' ."
+    last = [ln for ln in text.splitlines() if ln.strip()][-1].strip().strip(strip)
+    word = re.sub(r"^kind:\s*", "", last, flags=re.IGNORECASE).strip().strip(strip).lower()
+    return {k.lower(): k for k in kinds}.get(word) or (CANNOT_TELL if word == CANNOT_TELL else UNREADABLE)
+
+
 _MISSING = object()
 
 
@@ -326,6 +407,7 @@ class _Facts:
         self.kinds: dict[str, set[str]] = {}  # the labels a set's view showed, when it showed them all
         self._values: list[tuple[set[str], dict[str, Any]]] = []
         self.read_texts: list[str] = []       # the property values it read, as text
+        self.judged = ""                      # what the run's model said about the kind (V5), for the log
         texts: list[str] = []                 # everything a tool was asked or returned, upper case
         for e in events:
             if e.type != "tool_result":
@@ -375,4 +457,4 @@ class _Facts:
         return _MISSING
 
 
-__all__ = ["Validator"]
+__all__ = ["Judge", "Validator", "judged"]
