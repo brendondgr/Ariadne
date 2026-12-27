@@ -63,7 +63,7 @@ export function ThreadHeader({ title, run, runs }: ThreadHeaderProps) {
       <div className="mx-auto flex w-full items-center gap-2.5 lg:w-[75%]">
       <span className="truncate text-sm font-semibold">{title}</span>
       <Pill accent="teal" className="shrink-0 px-2 py-0.5 text-[9.5px] tracking-[0.06em]">
-        {modeLabel} · {run.drafter}
+        {run.agent ? `Agent · ${run.agent.graph}` : `${modeLabel} · ${run.drafter}`}
       </Pill>
       <div className="relative ml-auto shrink-0">
         <button

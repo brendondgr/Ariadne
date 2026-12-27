@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 
-from typing import Annotated
+from typing import Annotated, Iterator
 
 from fastapi import FastAPI, HTTPException
 from fastapi import Path as PathParam
@@ -20,6 +20,9 @@ from utils.config import load_env
 
 from .models import (
     AdminActionRequest,
+    AgentAnswerRequest,
+    AgentInfoResponse,
+    AgentSwitchRequest,
     ConfigResponse,
     ConfigUpdateRequest,
     ConversationCreateRequest,
@@ -42,6 +45,7 @@ from .models import (
     LlmHealthModel,
     QueryRequest,
 )
+from .services import agent as agent_service
 from .services import conversations as conversations_service
 from .services.config import apply_update, read_config, validate_update
 from .services.llm_models import list_models, test_endpoint
@@ -215,6 +219,9 @@ def delete_conversation(conversation_id: str) -> dict[str, bool]:
 @app.post("/api/conversation-query")
 def post_conversation_query(request: ConversationQueryRequest) -> StreamingResponse:
     """Run one memory-inclusive conversational turn, streaming it as SSE."""
+    if request.agent:
+        return _sse_response(conversations_service.stream_agent_question(
+            request.question, request.conversation_id, request.graph or ""))
     stream = conversations_service.stream_conversation_events(
         request.question,
         request.conversation_id,
@@ -229,6 +236,34 @@ def post_conversation_query(request: ConversationQueryRequest) -> StreamingRespo
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"},
     )
+
+
+def _sse_response(stream: Iterator[str]) -> StreamingResponse:
+    return StreamingResponse(
+        stream,
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no"},
+    )
+
+
+@app.get("/api/agent", response_model=AgentInfoResponse)
+def get_agent() -> AgentInfoResponse:
+    """The graphs an agent turn can be put to, and whether the agent may ask back."""
+    return AgentInfoResponse(**agent_service.describe())
+
+
+@app.post("/api/agent/answer")
+def post_agent_answer(request: AgentAnswerRequest) -> StreamingResponse:
+    """Answer a waiting agent turn, or carry on an interrupted one, streaming it as SSE."""
+    return _sse_response(conversations_service.stream_agent_answer(
+        request.run_id, request.conversation_id, request.answers))
+
+
+@app.post("/api/agent/switch")
+def post_agent_switch(request: AgentSwitchRequest) -> StreamingResponse:
+    """Show another reading's answer as a new turn, streaming it as SSE."""
+    return _sse_response(conversations_service.stream_agent_switch(
+        request.run_id, request.conversation_id, request.reading))
 
 
 @app.post("/api/admin")

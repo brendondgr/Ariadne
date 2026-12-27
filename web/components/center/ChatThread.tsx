@@ -8,6 +8,7 @@ import { collapse } from "@/lib/motion";
 import { ThreadHeader } from "./ThreadHeader";
 import { UserMessage } from "./UserMessage";
 import { ReplyMessage } from "./ReplyMessage";
+import { AgentReply } from "./AgentReply";
 import { AnswerCard } from "./AnswerCard";
 import { Composer } from "./Composer";
 
@@ -62,7 +63,9 @@ function TurnBlock({
       }`}
     >
       <UserMessage text={run.question} />
-      {run.reply ? (
+      {run.agent ? (
+        <AgentReply run={run} live={live} />
+      ) : run.reply ? (
         // Reply bubble + (optional) evidence card as ONE continuous container:
         // the wrapper owns the surface + shadow, the reply is the head section,
         // and the expanded evidence extends seamlessly beneath it (a hairline

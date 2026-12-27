@@ -101,6 +101,8 @@ class Outcome:
 
     handles: list[str] | None = None
     sentence: str | None = None
+    #: With "all of them": each reading's sentence and its sets, so that its results stand under its name.
+    parts: list[tuple[str, list[str]]] = field(default_factory=list)
     interpretations: list[Interpretation] = field(default_factory=list)
     drop_values_of: frozenset[str] = frozenset()
     clarification: Clarification | None = None
@@ -695,7 +697,8 @@ class Readings:
             name = label or ", ".join(x.chosen.label for x in shown if x.chosen)
             found = " and ".join(counted(r) for r in recs)
             parts.append(f"{name}: {found or 'nothing found'}.")
-        return Outcome(handles=[r.handle for _, recs in made for r in recs], sentence=" ".join(parts),
+        apart = [(p, [r.handle for r in recs]) for p, (_, recs) in zip(parts, made)] if all_of else []
+        return Outcome(handles=[r.handle for _, recs in made for r in recs], sentence=" ".join(parts), parts=apart,
                        interpretations=shown, drop_values_of=drop)
 
 

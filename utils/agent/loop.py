@@ -451,7 +451,9 @@ def _answer(log: RunLog, run_id: str, req: AgentRequest, args: dict[str, Any], s
         sets = [AnswerSet(handle=r.handle, kind=r.kind, total=r.total, complete=r.complete, ids=list(r.ids))
                 for r in records]
         if session.compose is not None:
-            text = session.compose(req, text, records)
+            by = {r.handle: r for r in records}
+            text = "\n\n".join(session.compose(req, said, [by[h] for h in own if h in by])
+                               for said, own in read.parts or [(text, list(by))])
     values = [v for v in verdict.values if str(v.get("id")).upper() not in read.drop_values_of]
     answer = Answer(text=text, sets=sets, **({"values": values} if values else {}))
     status = "answered" if all(s.complete for s in sets) else "partial"

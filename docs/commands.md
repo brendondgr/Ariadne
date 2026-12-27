@@ -100,6 +100,7 @@ and schema-derived primitives; the only way a model writes a query is the
 | `uv run app.py --port N --api-port N --host 0.0.0.0` | Override ports and bind address |
 | `uv run app.py --verbose` / `--open` | Show raw child logs / open a browser when ready |
 | `uv run app.py --install` / `--skip-install` | Force `npm install` even if `web/node_modules` exists / never run it |
+| Composer → **Agent** | Off by default. On, the agent loop answers the turn on the graph you pick, and can ask you which entry you mean (needs `ARIADNE_AGENT_CLARIFY=on`). The question waits in the thread through a reload or a restart |
 | `cd web && npm run dev` | The web app alone (expects the API on `:16501`) |
 
 ## Evaluation

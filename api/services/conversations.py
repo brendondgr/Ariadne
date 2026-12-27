@@ -32,6 +32,7 @@ from utils.conversation.persistence import (
 )
 from utils.conversation.store import ConversationNotFound, ConversationStore
 from utils.orchestration.main import PipelineRun
+from api.services import agent as agent_service
 from api.services.heartbeat import HEARTBEAT, with_heartbeat
 from api.services.query import _keepalive, render_pipeline_event
 
@@ -88,7 +89,7 @@ def get_conversation(
     convo = store.get_conversation(conversation_id)
     if convo is None:
         return None
-    turns = store.list_turns(conversation_id)
+    turns = agent_service.hydrate(store.list_turns(conversation_id))
     return {**convo.to_dict(), "turns": [t.to_dict() for t in turns]}
 
 
@@ -208,7 +209,7 @@ def stream_conversation_events(
             )
         title_sent = False
 
-        turns = store.list_turns(conversation_id)
+        turns = agent_service.hydrate(store.list_turns(conversation_id))
         history = history_from_turns(turns, limit=config.history_turns)
         # Deterministic (LLM-free) focus entities from the thread so an entity-free
         # follow-up ("explore the execution steps involved") stays anchored to the
@@ -329,6 +330,26 @@ def stream_conversation_events(
         pool = locals().get("title_pool")
         if pool is not None:
             pool.shutdown(wait=False, cancel_futures=True)
+
+
+def stream_agent_question(question: str, conversation_id: str, graph: str) -> Iterator[str]:
+    """One agent turn (the composer's Agent switch), as SSE frames."""
+    return agent_service.stream(
+        agent_service.ask(question, conversation_id, graph, get_store(), agent_service.get_runs()), _sse, _keepalive)
+
+
+def stream_agent_answer(
+    run_id: str, conversation_id: str, answers: list[dict[str, Any]] | None
+) -> Iterator[str]:
+    """Answer a waiting agent turn, or carry on an interrupted one, as SSE frames."""
+    return agent_service.stream(
+        agent_service.go_on(run_id, conversation_id, answers, get_store(), agent_service.get_runs()), _sse, _keepalive)
+
+
+def stream_agent_switch(run_id: str, conversation_id: str, reading: str) -> Iterator[str]:
+    """Another reading's answer as a new turn, as SSE frames."""
+    return agent_service.stream(
+        agent_service.switch(run_id, conversation_id, reading, get_store(), agent_service.get_runs()), _sse, _keepalive)
 
 
 def _present(

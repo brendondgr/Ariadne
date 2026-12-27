@@ -421,7 +421,10 @@ def test_all_readings_are_given_apart(go):
     answer(go, env.run_id, {"all": True})
     env, _, _ = go(Q, MINT, interactive=True, rid=env.run_id)
     assert env.status == "answered" and ids(env) == [["DS1"], ["DS2", "DS3"]]
-    assert env.answer.text.startswith("Garden Mint (HB1): 1 result (dish). Garden Mint (HB2): 2 results (dish).")
+    # each reading's results stand under its own name
+    order = [env.answer.text.index(x) for x in ("Garden Mint (HB1): 1 result (dish).", "- DS1 Lamb Roast",
+                                                "Garden Mint (HB2): 2 results (dish).", "- DS2 Green Tea", "- DS3 Fruit Salad")]
+    assert order == sorted(order)
     assert env.interpretations[0].chosen is None and len(env.interpretations[0].others) == 2
 
 

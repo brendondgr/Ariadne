@@ -2,6 +2,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type {
+  AgentAnswer,
+  AgentSnapshot,
   Assessment,
   ConversationalReply,
   ConversationSummaryDTO,
@@ -20,7 +22,7 @@ import type {
   WorkbenchRun,
 } from "./types";
 import { buildRun, type RunInputs } from "./adapt";
-import type { QueryRequestBody } from "./api";
+import { streamAgentAnswer, streamAgentSwitch, type QueryRequestBody } from "./api";
 import { streamConversation, type ConversationQueryBody } from "./conversations";
 import * as conversationsApi from "./conversations";
 
@@ -108,6 +110,10 @@ export interface RunMachine {
   replay: () => void;
   /** Run a real question against the backend, appending + streaming a new turn. */
   submit: (req: QueryRequestBody) => void;
+  /** Answer a waiting agent turn, or carry on an interrupted one (no answers). */
+  answerAgent: (run: WorkbenchRun, answers?: AgentAnswer[]) => void;
+  /** Show another reading of a shared name, as a new turn. */
+  switchAgent: (run: WorkbenchRun, reading: { id: string; label: string }) => void;
   /** Select a turn (drives the inspector + header). */
   selectRun: (id: string) => void;
   /** Cancel an in-flight query / demo. */
@@ -207,6 +213,22 @@ export interface ConversationAccumulator {
   /** Latest iterative-retrieval verdict and how many hops the run took (1 = single pass). */
   assessment: Assessment | null;
   hop: number;
+  /** Where the agent's run stands, on an agent turn. */
+  agent: AgentSnapshot | null;
+  agentError: string | null;
+}
+
+/** An agent turn before its first event: running, with nothing done yet. */
+export function agentStarting(graph: string): AgentSnapshot {
+  return { run_id: "", graph, state: "running", calls: 0, tool: null, clarification: null, told: null, envelope: null };
+}
+
+/** What an agent turn says in plain text: for the export and the copy action. */
+export function agentText(a: AgentSnapshot): string {
+  const env = a.envelope;
+  if (env) return env.answer?.text ?? `No answer: ${env.reason ?? ""}`;
+  if (a.state === "waiting") return (a.clarification?.questions ?? []).map((q) => q.question).join(" ");
+  return "";
 }
 
 /** A fresh accumulator for a new turn. */
@@ -236,6 +258,8 @@ export function emptyAccumulator(
     conversationTitle: null,
     assessment: null,
     hop: 1,
+    agent: null,
+    agentError: null,
   };
 }
 
@@ -378,8 +402,14 @@ export function applyConversationEvent(
           event.data.status === "answered" ? "pass" : event.data.status === "no_sources" ? "fail" : "partial",
       };
       break;
+    case "agent":
+      acc.agent = event.data;
+      acc.agentError = null;
+      acc.reply = { text: agentText(event.data), route: "graph", composer: "agent", grounded: true };
+      break;
     case "error":
       acc.status = "partial";
+      if (acc.agent) acc.agentError = event.data.message;
       break;
   }
 
@@ -420,6 +450,8 @@ export function runInputsFromAccumulator(
     reply: acc.reply,
     route: acc.route,
     validation: acc.validation,
+    agent: acc.agent,
+    agentError: acc.agentError,
   };
 }
 
@@ -558,9 +590,15 @@ export function useRunMachine(): RunMachine {
   );
 
   /** Open a background stream for `cid`. Its events fold into that conversation's
-   *  own runs/liveStatus regardless of which chat is on screen. */
-  const startStream = useCallback(
-    (cid: string, req: QueryRequestBody) => {
+   *  own runs/liveStatus regardless of which chat is on screen. `open` posts the
+   *  request; `turn` continues a turn that is already in the thread. */
+  const openStream = useCallback(
+    (
+      cid: string,
+      acc: ConversationAccumulator,
+      open: (onEvent: (event: QueryEvent) => void, signal: AbortSignal) => Promise<void>,
+      turn?: WorkbenchRun,
+    ) => {
       // One active turn per conversation — supersede any prior in-flight turn.
       const prev = streams.current.get(cid);
       if (prev) {
@@ -568,13 +606,13 @@ export function useRunMachine(): RunMachine {
         prev.timers.forEach((t) => clearTimeout(t));
       }
 
-      seq.current += 1;
-      const id = `q-${seq.current}`;
+      if (!turn) seq.current += 1;
+      const id = turn?.id ?? `q-${seq.current}`;
       const st: StreamState = {
-        acc: emptyAccumulator(req.question, req.mode, req.drafter),
+        acc,
         runId: id,
         startedAt: performance.now(),
-        createdAt: Date.now(),
+        createdAt: turn?.createdAt ?? Date.now(),
         abort: new AbortController(),
         timers: [],
       };
@@ -602,20 +640,7 @@ export function useRunMachine(): RunMachine {
       rebuild(); // append the question + an empty in-progress turn immediately
 
       const runStream = async () => {
-        const body: ConversationQueryBody = {
-          question: req.question,
-          conversation_id: cid,
-          mode: req.mode,
-          drafter: req.drafter,
-          // Assembled field by field rather than spread, so anything added to
-          // QueryRequestBody and NOT added here is silently dropped and the
-          // control becomes a no-op on screen.
-          verify: req.verify,
-          narrate: req.narrate,
-          thinking_budget: req.thinking_budget,
-        };
-        await streamConversation(
-          body,
+        await open(
           (event) => {
             const receivedMs = Math.round(performance.now() - st.startedAt);
             const effects = applyConversationEvent(st.acc, event, receivedMs);
@@ -652,11 +677,61 @@ export function useRunMachine(): RunMachine {
         if (st.abort.signal.aborted) return;
         setError(e instanceof Error ? e.message : String(e));
         st.acc.status = "partial";
+        if (st.acc.agent) st.acc.agentError = e instanceof Error ? e.message : String(e);
         rebuild();
         forgetStream(cid);
       });
     },
     [forgetStream, refreshConversations],
+  );
+
+  const startStream = useCallback(
+    (cid: string, req: QueryRequestBody) => {
+      const acc = emptyAccumulator(req.question, req.mode, req.drafter);
+      if (req.agent) acc.agent = agentStarting(req.agent.graph);
+      const body: ConversationQueryBody = {
+        question: req.question,
+        conversation_id: cid,
+        mode: req.mode,
+        drafter: req.drafter,
+        // Assembled field by field rather than spread, so anything added to
+        // QueryRequestBody and NOT added here is silently dropped and the
+        // control becomes a no-op on screen.
+        verify: req.verify,
+        narrate: req.narrate,
+        thinking_budget: req.thinking_budget,
+        ...(req.agent ? { agent: true as const, graph: req.agent.graph } : {}),
+      };
+      openStream(cid, acc, (onEvent, signal) => streamConversation(body, onEvent, signal));
+    },
+    [openStream],
+  );
+
+  const answerAgent = useCallback(
+    (turn: WorkbenchRun, answers?: AgentAnswer[]) => {
+      const cid = conversationIdRef.current;
+      if (!cid || !turn.agent?.run_id || streams.current.has(cid)) return;
+      setError(null);
+      const acc = emptyAccumulator(turn.question, turn.mode, turn.drafter);
+      acc.agent = turn.agent;
+      acc.reply = turn.reply ?? null;
+      const body = { conversation_id: cid, run_id: turn.agent.run_id, ...(answers ? { answers } : {}) };
+      openStream(cid, acc, (onEvent, signal) => streamAgentAnswer(body, onEvent, signal), turn);
+    },
+    [openStream],
+  );
+
+  const switchAgent = useCallback(
+    (turn: WorkbenchRun, reading: { id: string; label: string }) => {
+      const cid = conversationIdRef.current;
+      if (!cid || !turn.agent?.run_id || streams.current.has(cid)) return;
+      setError(null);
+      const acc = emptyAccumulator(`Show ${reading.label} instead`, turn.mode, turn.drafter);
+      acc.agent = agentStarting(turn.agent.graph);
+      const body = { conversation_id: cid, run_id: turn.agent.run_id, reading: reading.id };
+      openStream(cid, acc, (onEvent, signal) => streamAgentSwitch(body, onEvent, signal));
+    },
+    [openStream],
   );
 
   const newConversation = useCallback(async () => {
@@ -834,6 +909,8 @@ export function useRunMachine(): RunMachine {
     liveStatus,
     replay,
     submit,
+    answerAgent,
+    switchAgent,
     selectRun,
     cancel,
     statusOf,

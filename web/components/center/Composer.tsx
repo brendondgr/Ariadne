@@ -4,6 +4,8 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { SHADOW } from "@/lib/ui";
 import { SendArrow } from "@/components/ui/icons";
 import { Dropdown } from "@/components/ui/Dropdown";
+import { getAgentInfo } from "@/lib/api";
+import type { AgentInfo } from "@/lib/types";
 import { useWorkbench } from "@/components/workbench/WorkbenchContext";
 
 type Mode = "plan" | "query";
@@ -64,7 +66,31 @@ export function Composer() {
   const [verify, setVerify] = useState(false);
   const [narrate, setNarrate] = useState(false);
   const [thinking, setThinking] = useState<number>(512);
+  // The agent loop answers instead of the pipeline. Off by default, and nothing
+  // about it is even asked of the server until it is first turned on.
+  const [agent, setAgent] = useState(false);
+  const [agentInfo, setAgentInfo] = useState<AgentInfo | null>(null);
+  const [agentError, setAgentError] = useState<string | null>(null);
+  const [graph, setGraph] = useState("");
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const toggleAgent = async () => {
+    setAgentError(null);
+    if (agent) {
+      setAgent(false);
+      return;
+    }
+    setAgent(true);
+    if (agentInfo) return;
+    try {
+      const info = await getAgentInfo();
+      setAgentInfo(info);
+      setGraph((g) => g || info.graphs[0] || "");
+    } catch {
+      setAgent(false);
+      setAgentError("The agent could not be reached, so the switch stays off.");
+    }
+  };
 
   // Grow the textarea with its content, capped at 6 lines — beyond that it
   // scrolls internally rather than pushing the toolbar down. Runs whenever the
@@ -101,7 +127,7 @@ export function Composer() {
     return () => registerComposerFill(null);
   }, [registerComposerFill]);
 
-  const canSend = question.trim().length > 0 && !replaying;
+  const canSend = question.trim().length > 0 && !replaying && (!agent || graph !== "");
 
   const send = () => {
     if (!canSend) return;
@@ -115,6 +141,7 @@ export function Composer() {
       // and `||` would collapse it to null, which means "leave the server's
       // value alone" -- the opposite instruction.
       thinking_budget: verify || narrate ? thinking : null,
+      ...(agent ? { agent: { graph } } : {}),
     });
     // Clear the box immediately so the analyst can compose the next question
     // while this turn streams; refocus keeps the caret ready to type.
@@ -147,7 +174,36 @@ export function Composer() {
           placeholder="Ask an analyst question about the federated knowledge graph…"
           className="composer-input mb-3 w-full resize-none border-0 bg-transparent px-0.5 pt-0.5 text-sm text-text outline-none placeholder:text-text-faint"
         />
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-end gap-2.5">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
+          {/* agent — the agent loop answers, and may ask back */}
+          <button
+            type="button"
+            aria-pressed={agent}
+            onClick={() => void toggleAgent()}
+            className="flex items-center gap-[7px] rounded-lg px-[11px] py-1.5 font-mono text-[11px] text-text-muted"
+            style={{ boxShadow: SHADOW.border }}
+            title="Let the agent answer, on one graph. It looks things up step by step with the local model, and can ask which entry you mean when a name is shared. Each question stands alone: it does not read earlier turns. Usually well under a minute, 10 minutes at most."
+          >
+            <span
+              aria-hidden
+              className="h-[9px] w-[9px] rounded-full"
+              style={{ background: agent ? "var(--color-primary)" : "var(--color-text-muted)" }}
+            />
+            Agent: <span className="text-[#c9c6bd]">{agent ? "on" : "off"}</span>
+          </button>
+          {agent ? (
+            agentInfo ? (
+              <Dropdown
+                label="Graph:"
+                value={graph}
+                options={agentInfo.graphs.map((g) => ({ value: g, label: g }))}
+                onChange={setGraph}
+                title="The graph the agent reads."
+              />
+            ) : null
+          ) : (
+            <>
           {/* verify — the LLM sufficiency check */}
           <button
             type="button"
@@ -189,8 +245,15 @@ export function Composer() {
             disabled={!verify && !narrate}
             title="How long the model steps may reason. None is a real 7x saving; Low, Medium and High are close together on this model. Inert while Verify and Prose are both off."
           />
+            </>
+          )}
+          {agentError ? (
+            <span role="alert" className="font-mono text-[11px] text-secondary">
+              {agentError}
+            </span>
+          ) : null}
 
-          <div className="flex-1" />
+          </div>
 
           <button
             type="button"
