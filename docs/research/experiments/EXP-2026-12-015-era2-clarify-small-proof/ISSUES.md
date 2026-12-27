@@ -1,15 +1,9 @@
 # ISSUES — EXP-2026-12-015
 
-Bugs, anomalies, aborted runs, and gotchas. Also the honest record of anything
-the manifest could not capture: unrecorded seeds, an unknown commit, a dirty
-tree at run time. An empty file is fine; a missing one is not.
-
-<!-- Entry template — newest first:
-
-## YYYY-MM-DD — <one-line summary>
-**Impact:** what this changes about the reported numbers (e.g. "seed 3 excluded; n=4 not 5 for this cell").
-**Cause:** the mechanism, if known.
-**Resolution:** what was done. "Not resolved" is a valid answer.
-**Paper implication:** what must be stated in the paper because of this.
-
--->
+## 2026-12-26 — Two faults of the harness found and fixed before the counted run
+**Impact:** none on the counted numbers.
+**Cause:** in arm D a caller's reply to a question the model wrote itself was not passed on, so a right answer was
+refused; and the simulated caller took an option for "all three" because it also mentions the entry meant.
+**Resolution:** fixed in `scripts/era2_step12.py`, with tests in `scripts/tests/test_era2_step12.py`. Neither touches
+the product's code.
+**Paper implication:** none.

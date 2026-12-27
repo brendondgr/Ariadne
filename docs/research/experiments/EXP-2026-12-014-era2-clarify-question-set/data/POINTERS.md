@@ -1,21 +1,6 @@
 # POINTERS — EXP-2026-12-014
 
-Large artifacts live outside `docs/research/`, which must stay cloneable in
-seconds. This file is the only link between this experiment and its raw run
-output. **Every entry needs a hash** — the validator rejects a pointer without
-one, because a path alone does not tell you whether the file still holds what
-it held when the number was computed.
-
 | Artifact | Path (repo-relative) | Bytes | SHA-256 | What it is |
 |---|---|---|---|---|
-| | | | | |
-
-If this experiment reads no raw output outside `docs/research/`, delete the
-table and write one line: `No external artifacts: <why>` — the validator
-rejects an empty table on a completed experiment.
-
-Regenerate hashes with:
-
-```bash
-uv run python -m utils.research_record.hashing <path>
-```
+| counted set | docs/evaluation/banks/clarify-2026-12-26-set/bank.json | 288043 | sha256:f61531fe990947bb56b1d53535fc1aaa6b575e7aaeae44c64847c127b3c17dc0 | 335 questions with gold |
+| development set | docs/evaluation/banks/clarify-2026-12-26-dev/bank.json | 152295 | sha256:bfbde84a397bbe6b401983f65bcdbee7cfc3fb235be2ab5d6cfdb272bf031f9d | 174 questions with gold |

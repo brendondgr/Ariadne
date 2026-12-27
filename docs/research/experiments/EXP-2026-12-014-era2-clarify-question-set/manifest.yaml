@@ -11,45 +11,45 @@ date_completed: null       # null until status is complete/failed
 authors: ["brendondgr", "Claude Opus 5.6"]
 
 purpose: >
-  One paragraph. What question does this answer, and which paper claim
-  does it support or refute?
+  A set of questions on shared names for which it is known by construction whether a caller must be asked and what each
+  reading's answer is. Used by EXP-2026-12-015 (development part) and EXP-2026-12-016 (counted part).
 
 hypothesis: >
-  Stated before the run. If exploratory, write "exploratory — no prior hypothesis".
+  None: this experiment makes a data set.
 
 # --- Reproducibility block (all fields mandatory) ---
 code:
-  commit: ddd7289f3f3695dcc9a97fd89e9da062808dfe92          # 40-char sha, or "unknown" for a back-filled experiment
+  commit: 33f8fc8b5cf04a1da1865e6a95c9992efc2a77c8          # 40-char sha, or "unknown" for a back-filled experiment
   branch: claude/era2-step-12-clarify-98c71c
-  entrypoint: "<exact command>"
-  dirty: true             # uncommitted changes at run time? if true, explain in ISSUES.md
+  entrypoint: "scripts/era2_step12_set.py specs, verify, check, assemble"
+  dirty: false             # uncommitted changes at run time? if true, explain in ISSUES.md
 config:
   path: null               # repo-relative path, or null if the run takes no config file
   hash: null               # sha256:... of that file
 data:
-  name: <dataset>
-  version: <version>
-  split: <split>
-  n_examples: 0
+  name: "ATT&CK and CAPEC canonical graph files"
+  version: "docs/evaluation/banks/clarify-2026-12-26-set and -dev"
+  split: "set: 28 names never the subject of an opened ambiguous question; dev: the 14 others"
+  n_examples: 509
   dvc_path: null           # this repository does not use DVC; leave null
-  hash: null               # md5:... or sha256:... of the dataset artifact
-seeds: []                  # [] means seeds were not recorded — say so in ISSUES.md
+  hash: "sha256:f61531fe990947bb56b1d53535fc1aaa6b575e7aaeae44c64847c127b3c17dc0"   # of the counted set               # md5:... or sha256:... of the dataset artifact
+seeds: [20261226]
 n_runs: 1                  # SYSTEM runs over the question set — grading passes are not runs
 environment:
   python: "3.13"
   lockfile: env/requirements.lock
   container: null
 compute:
-  hardware: "<cpu/gpu, ram>"
+  hardware: "32-core x86_64 host; writers and readers are Claude Code subagents"
   wall_clock_hours: 0.0
   estimated_cost_usd: 0.0
 
 # --- LLM / agentic block (delete entirely if no model was in the loop) ---
 llm:
-  model: "<provider>/<model>@<version-or-date>"
-  temperature: 0.0
-  top_p: 1.0
-  max_tokens: 2048
+  model: "Claude Sonnet 5.6 (claude-sonnet-5-6), medium effort, Claude Code subagents: writer and blind reader"
+  temperature: null
+  top_p: null
+  max_tokens: null
   prompt_files: []
   prompt_hash: null
   tool_schema_hash: null
@@ -61,8 +61,12 @@ llm:
 
 # --- Results block ---
 metrics:
-  primary: <metric name>
-  values: {}               # {metric: {mean: 0.0, std: 0.0, n: 1}} — must be non-empty when status: complete
+  primary: step12_set_gold_differs_from_store
+  values:
+    step12_set_gold_differs_from_store: {mean: 0, std: 0.0, n: 1075}
+    step12_set_questions_counted: {mean: 335, std: 0.0, n: 335}
+    step12_set_questions_dev: {mean: 174, std: 0.0, n: 175}
+    step12_set_dropped_by_blind_reader: {mean: 1, std: 0.0, n: 470}
   withdrawn: {}            # values later retracted by amendment: {metric: {mean, std, n, withdrawn_on, reason, replaced_by}}
 baselines_compared: []
 statistical_test: null

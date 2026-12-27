@@ -1,42 +1,52 @@
-# RESULTS — EXP-2026-12-014 <title>
+# RESULTS — EXP-2026-12-014 A question set for clarification
 
 ## 1. Headline
 
-Two sentences. The number, and whether the hypothesis survived.
+335 counted questions on 28 names (40 of them CAPEC link questions) and 174 development questions on 14 other names.
+All 1,075 stored results agree with the live stores. **The operator's read of 20 questions is still open.**
 
 ## 2. Results table
 
-Generated from `data/metrics.json`, not typed. Mean ± std across seeds — never a
-single run without saying so. If `n_runs: 1`, state that here rather than
-letting a bare number imply a distribution.
+| Check | Result |
+|---|---|
+| Gold asked again of Neo4j and Gremlin | 0 of 1,075 readings differ |
+| Wording rules, first try | 465 of 470 passed; 2 of the 5 were the checker's own mistakes, 3 were reworded once |
+| Blind reader agrees with the intended link and entry | 469 of 470; the other one is dropped (development, P1) |
+| Operator's read | open |
+
+| Part | Counted | Development |
+|---|---|---|
+| S | 93 | 48 |
+| H | 80 | 67 |
+| P1 | 56 | 27 |
+| P2 | 38 | 18 |
+| N | 28 | 14 |
+| L | 40 | 0 |
 
 ## 3. Figures
 
-Each figure embedded with a one-line caption naming the script that produced it.
+None.
 
 ## 4. Interpretation
 
-What this means for the paper's argument. Which claim in `../../CLAIMS.md` it
-moves, and in which direction.
+No claim moves. The set is ready for EXP-2026-12-016 if the operator accepts at least 18 of the 20.
 
 ## 5. Threats to validity
 
-Confounds, leakage, dataset artifacts, cost asymmetries in the comparison. The
-section reviewers read first. Be specific enough that someone could act on it.
+- Writer and blind reader are the same model, and the reader saw what each entry is linked to. Agreement on 469 of 470
+  therefore says that the wording follows its rules, not that every person would read it so.
+- 93 S questions rest on 28 names, so they are not 93 independent cases: intervals are taken over names.
+- P1 on "Detection of ..." names uses analytic numbers ("Analytic 1995"), which few people would type.
 
 ## 6. What surprised us
 
-The section that becomes the discussion. If nothing surprised you, the
-experiment was probably not worth running — say that too.
+Almost nothing was dropped. A shared name with nothing beside it is undecidable by construction, so S is an easy
+reading test.
 
 ## 7. Follow-ups
 
-Each becomes an entry in `../../OPEN_QUESTIONS.md`. Link them.
+None.
 
 ## 8. Reproduction
 
-The exact command that regenerates everything in this folder.
-
-```bash
-# command here
-```
+The commands of `PROTOCOL.md`. Wording and blind readings are stored in `data/answers` and `data/blind`.

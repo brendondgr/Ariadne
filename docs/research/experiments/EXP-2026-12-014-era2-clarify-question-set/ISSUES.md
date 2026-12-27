@@ -1,15 +1,14 @@
 # ISSUES — EXP-2026-12-014
 
-Bugs, anomalies, aborted runs, and gotchas. Also the honest record of anything
-the manifest could not capture: unrecorded seeds, an unknown commit, a dirty
-tree at run time. An empty file is fine; a missing one is not.
+## 2026-12-26 — A blind reader ran another reader's script
+**Impact:** `data/blind/read-02.json` and `read-03.json` were written a second time.
+**Cause:** the readers shared a scratch folder and used the same file name; the script that ran held its author's own answers.
+**Resolution:** the counts equal those their author reported (14 and 22 `cannot_tell`) and all ids match. The files were
+not compared answer by answer with a copy from before, because none exists.
+**Paper implication:** none.
 
-<!-- Entry template — newest first:
-
-## YYYY-MM-DD — <one-line summary>
-**Impact:** what this changes about the reported numbers (e.g. "seed 3 excluded; n=4 not 5 for this cell").
-**Cause:** the mechanism, if known.
-**Resolution:** what was done. "Not resolved" is a valid answer.
-**Paper implication:** what must be stated in the paper because of this.
-
--->
+## 2026-12-26 — The link check was added after the wording
+**Impact:** one development question dropped by it.
+**Cause:** the protocol first asked the blind reader only which entry is meant.
+**Resolution:** added before any blind reading, and said so in `PROTOCOL.md`.
+**Paper implication:** none.
