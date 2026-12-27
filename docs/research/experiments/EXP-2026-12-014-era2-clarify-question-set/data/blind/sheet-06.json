@@ -1,0 +1,1998 @@
+[
+ {
+  "id": "CL-78a6836c0afa",
+  "question": "For the Digital Certificates that belongs to Obtain Capabilities, list every group that uses it.",
+  "links": [
+   "0: asks for every technique that is on the source side of HAS_SUBTECHNIQUE (A Technique contains a SubTechnique.), with \"Digital Certificates\" on the other side",
+   "1: asks for every mitigation that is on the source side of MITIGATES (A Mitigation reduces risk for a Technique.), with \"Digital Certificates\" on the other side",
+   "2: asks for every campaign that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Digital Certificates\" on the other side",
+   "3: asks for every detection strategy that is on the source side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Digital Certificates\" on the other side",
+   "4: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Digital Certificates\" on the other side",
+   "5: asks for every tactic that is on the source side of HAS_TECHNIQUE (A Tactic contains a Technique.), with \"Digital Certificates\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "T1587.003",
+    "name": "Digital Certificates",
+    "kind": "SubTechnique",
+    "description": "Adversaries may create self-signed SSL/TLS certificates that can be used during targeting. SSL/TLS certificates are designed to instill trust. They include information about the key, information about its owner's identity, and the digital signature of an entity that has verified the certificate's contents are correct. If the signature is valid, and the person examining the certificate trusts the signer, then they know they can use that key to communicate with its owner. In the case of self-signing, digital certificates will lack the element of trust associated with the signature of a third-party certificate authority (CA). Adversaries may create self-signed SSL/TLS certificates that can be used to further their operations, such as encrypting C2 traffic (ex: Asymmetric Cryptography with Web Protocols) or even enabling Adversary-in-the-Middle if added to the root of trust (i.e. Install Roo",
+    "linked_to": [
+     "APT29 (G0016)",
+     "ArcaneDoor (C0046)",
+     "C0011 (C0011)",
+     "Detection of Digital Certificates (DET0844)",
+     "Develop Capabilities (T1587)",
+     "Gamaredon Group (G0047)",
+     "J-magic Campaign (C0050)",
+     "PROMETHIUM (G0056)",
+     "Pre-compromise (M1056)",
+     "Resource Development (TA0042)",
+     "Storm-0501 (G1053)"
+    ]
+   },
+   {
+    "id": "T1588.004",
+    "name": "Digital Certificates",
+    "kind": "SubTechnique",
+    "description": "Adversaries may buy and/or steal SSL/TLS certificates that can be used during targeting. SSL/TLS certificates are designed to instill trust. They include information about the key, information about its owner's identity, and the digital signature of an entity that has verified the certificate's contents are correct. If the signature is valid, and the person examining the certificate trusts the signer, then they know they can use that key to communicate with its owner. Adversaries may purchase or steal SSL/TLS certificates to further their operations, such as encrypting C2 traffic (ex: Asymmetric Cryptography with Web Protocols) or even enabling Adversary-in-the-Middle if the certificate is trusted or otherwise added to the root of trust (i.e. Install Root Certificate). The purchase of digital certificates may be done using a front organization or using information stolen from a previousl",
+    "linked_to": [
+     "Obtain Capabilities (T1588)",
+     "BlackTech (G0098)",
+     "Detection of Digital Certificates (DET0848)",
+     "Indian Critical Infrastructure Intrusions (C0043)",
+     "Lazarus Group (G0032)",
+     "LuminousMoth (G1014)",
+     "Mustang Panda (G0129)",
+     "Operation Honeybee (C0006)",
+     "Pre-compromise (M1056)",
+     "RedDelta Modified PlugX Infection Chain Operations (C0047)",
+     "Resource Development (TA0042)",
+     "Sea Turtle (G1041)",
+     "Silent Librarian (G0122)",
+     "UNC3886 (G1048)"
+    ]
+   },
+   {
+    "id": "T1596.003",
+    "name": "Digital Certificates",
+    "kind": "SubTechnique",
+    "description": "Adversaries may search public digital certificate data for information about victims that can be used during targeting. Digital certificates are issued by a certificate authority (CA) in order to cryptographically verify the origin of signed content. These certificates, such as those used for encrypted web traffic (HTTPS SSL/TLS communications), contain information about the registered organization such as name and location. Adversaries may search digital certificate data to gather actionable information. Threat actors can use online resources and lookup tools to harvest information about certificates. Digital certificate data may also be available from artifacts signed by the organization (ex: certificates used from encrypted web traffic are served with content). Information from these sources may reveal opportunities for other forms of reconnaissance (ex: Active Scanning or Phishing fo",
+    "linked_to": [
+     "Detection of Digital Certificates (DET0831)",
+     "Pre-compromise (M1056)",
+     "Reconnaissance (TA0043)",
+     "Search Open Technical Databases (T1596)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-93a14bb4bc44",
+  "question": "What are all the techniques used by Akira?",
+  "links": [
+   "0: asks for every software that is on the target side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Akira\" on the other side",
+   "1: asks for every sub-technique that is on the target side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Akira\" on the other side",
+   "2: asks for every technique that is on the target side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Akira\" on the other side",
+   "3: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Akira\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "S1129",
+    "name": "Akira",
+    "kind": "Software",
+    "description": "Akira ransomware, written in C++, is most prominently (but not exclusively) associated with the ransomware-as-a-service entity Akira. Akira ransomware has been used in attacks across North America, Europe, and Australia, with a focus on critical infrastructure sectors including manufacturing, education, and IT services. Akira ransomware employs hybrid encryption and threading to increase the speed and efficiency of encryption and runtime arguments for tailored attacks. Notable variants include Rust-based Megazord for targeting Windows and Akira _v2 for targeting VMware ESXi servers.",
+    "linked_to": [
+     "Akira (G1024)",
+     "Data Encrypted for Impact (T1486)",
+     "File and Directory Discovery (T1083)",
+     "Inhibit System Recovery (T1490)",
+     "Native API (T1106)",
+     "Network Share Discovery (T1135)",
+     "PowerShell (T1059.001)",
+     "Process Discovery (T1057)",
+     "System Information Discovery (T1082)",
+     "Windows Command Shell (T1059.003)",
+     "Windows Management Instrumentation (T1047)"
+    ]
+   },
+   {
+    "id": "G1024",
+    "name": "Akira",
+    "kind": "Group",
+    "description": "Akira is a ransomware variant and ransomware deployment entity active since at least March 2023. Akira uses compromised credentials to access single-factor external access mechanisms such as VPNs for initial access, then various publicly-available tools and techniques for lateral movement. Akira operations are associated with \"double extortion\" ransomware activity, where data is exfiltrated from victim environments prior to encryption, with threats to publish files if a ransom is not paid. Technical analysis of Akira ransomware indicates variants capable of targeting Windows or VMWare ESXi hypervisors and multiple overlaps with Conti ransomware.",
+    "linked_to": [
+     "Akira (S1129)",
+     "Account Access Removal (T1531)",
+     "AdFind (S0552)",
+     "Akira _v2 (S1194)",
+     "Archive via Utility (T1560.001)",
+     "Binary Padding (T1027.001)",
+     "Data Encrypted for Impact (T1486)",
+     "Disable or Modify Tools (T1685)",
+     "Domain Trust Discovery (T1482)",
+     "Exfiltration to Cloud Storage (T1567.002)",
+     "External Remote Services (T1133)",
+     "Financial Theft (T1657)",
+     "LaZagne (S0349)",
+     "Match Legitimate Resource Name or Location (T1036.005)",
+     "Megazord (S1191)",
+     "Mimikatz (S0002)",
+     "PowerShell (T1059.001)",
+     "PsExec (S0029)",
+     "Rclone (S1040)",
+     "Remote Access Tools (T1219)",
+     "Remote Desktop Protocol (T1021.001)",
+     "Remote System Discovery (T1018)",
+     "Sharepoint (T1213.002)",
+     "Steal or Forge Kerberos Tickets (T1558)",
+     "Valid Accounts (T1078)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-ca8213d3b0e7",
+  "question": "What mitigations reduce the risk of Domains?",
+  "links": [
+   "0: asks for every tactic that is on the source side of HAS_TECHNIQUE (A Tactic contains a Technique.), with \"Domains\" on the other side",
+   "1: asks for every mitigation that is on the source side of MITIGATES (A Mitigation reduces risk for a Technique.), with \"Domains\" on the other side",
+   "2: asks for every campaign that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Domains\" on the other side",
+   "3: asks for every detection strategy that is on the source side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Domains\" on the other side",
+   "4: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Domains\" on the other side",
+   "5: asks for every technique that is on the source side of HAS_SUBTECHNIQUE (A Technique contains a SubTechnique.), with \"Domains\" on the other side",
+   "6: asks for every software that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Domains\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "T1584.001",
+    "name": "Domains",
+    "kind": "SubTechnique",
+    "description": "Adversaries may hijack domains and/or subdomains that can be used during targeting. Domain registration hijacking is the act of changing the registration of a domain name without the permission of the original registrant. Adversaries may gain access to an email account for the person listed as the owner of the domain. The adversary can then claim that they forgot their password in order to make changes to the domain registration. Other possibilities include social engineering a domain registration help desk to gain access to an account, taking advantage of renewal process gaps, or compromising a cloud service that enables managing domains (e.g., AWS Route53). Subdomain hijacking can occur when organizations have DNS entries that point to non-existent or deprovisioned resources. In such cases, an adversary may take control of a subdomain to conduct operations with the benefit of the trust",
+    "linked_to": [
+     "2025 Poland Wiper Attacks (C0063)",
+     "APT1 (G0006)",
+     "C0010 (C0010)",
+     "C0021 (C0021)",
+     "Compromise Infrastructure (T1584)",
+     "Detection of Domains (DET0863)",
+     "Gootloader (S1138)",
+     "Kimsuky (G0094)",
+     "Magic Hound (G0059)",
+     "Mustard Tempest (G1020)",
+     "Operation Dream Job (C0022)",
+     "Pre-compromise (M1056)",
+     "Resource Development (TA0042)",
+     "SideCopy (G1008)",
+     "SolarWinds Compromise (C0024)",
+     "Transparent Tribe (G0134)"
+    ]
+   },
+   {
+    "id": "T1583.001",
+    "name": "Domains",
+    "kind": "SubTechnique",
+    "description": "Adversaries may acquire domains that can be used during targeting. Domain names are the human readable names used to represent one or more IP addresses. They can be purchased or, in some cases, acquired for free. Adversaries may use acquired domains for a variety of purposes, including for Phishing, Drive-by Compromise, and Command and Control. Adversaries may choose domains that are similar to legitimate domains, including through use of homoglyphs or use of a different top-level domain (TLD). Typosquatting may be used to aid in delivery of payloads via Drive-by Compromise. Adversaries may also use internationalized domain names (IDNs) and different character sets (e.g. Cyrillic, Greek, etc.) to execute \"IDN homograph attacks,\" creating visually similar lookalike domains used to deliver malware to victim machines. Different URIs/URLs may also be dynamically generated to uniquely serve m",
+    "linked_to": [
+     "Acquire Infrastructure (T1583)",
+     "DarkGate (S1111)",
+     "Detection of Domains (DET0892)",
+     "Pre-compromise (M1056)",
+     "Raspberry Robin (S1130)",
+     "Resource Development (TA0042)",
+     "XLoader (S1207)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-cf77e0f7d2fb",
+  "question": "Which techniques are parents of the Cloud Account that LAPSUS$ uses?",
+  "links": [
+   "0: asks for every technique that is on the source side of HAS_SUBTECHNIQUE (A Technique contains a SubTechnique.), with \"Cloud Account\" on the other side",
+   "1: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Cloud Account\" on the other side",
+   "2: asks for every campaign that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Cloud Account\" on the other side",
+   "3: asks for every software that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Cloud Account\" on the other side",
+   "4: asks for every tactic that is on the source side of HAS_TECHNIQUE (A Tactic contains a Technique.), with \"Cloud Account\" on the other side",
+   "5: asks for every detection strategy that is on the source side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Cloud Account\" on the other side",
+   "6: asks for every mitigation that is on the source side of MITIGATES (A Mitigation reduces risk for a Technique.), with \"Cloud Account\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "T1136.003",
+    "name": "Cloud Account",
+    "kind": "SubTechnique",
+    "description": "Adversaries may create a cloud account to maintain access to victim systems. With a sufficient level of access, such accounts may be used to establish secondary credentialed access that does not require persistent remote access tools to be deployed on the system. In addition to user accounts, cloud accounts may be associated with services. Cloud providers handle the concept of service accounts in different ways. In Azure, service accounts include service principals and managed identities, which can be linked to various resources such as OAuth applications, serverless functions, and virtual machines in order to grant those resources permissions to perform various activities in the environment. In GCP, service accounts can also be linked to specific resources, as well as be impersonated by other accounts for Temporary Elevated Cloud Access. While AWS has no specific concept of service acco",
+    "linked_to": [
+     "LAPSUS$ (G1004)",
+     "AADInternals (S0677)",
+     "APT29 (G0016)",
+     "Create Account (T1136)",
+     "Detection Strategy for T1136.003 - Cloud Account Creation across IaaS, IdP, SaaS, Office (DET0319)",
+     "Multi-factor Authentication (M1032)",
+     "Network Segmentation (M1030)",
+     "Persistence (TA0003)",
+     "Privileged Account Management (M1026)"
+    ]
+   },
+   {
+    "id": "T1087.004",
+    "name": "Cloud Account",
+    "kind": "SubTechnique",
+    "description": "Adversaries may attempt to get a listing of cloud accounts. Cloud accounts are those created and configured by an organization for use by users, remote support, services, or for administration of resources within a cloud service provider or SaaS application. With authenticated access there are several tools that can be used to find accounts. The Get-MsolRoleMember PowerShell cmdlet can be used to obtain account names given a role or permissions group in Office 365. The Azure CLI (AZ CLI) also provides an interface to obtain user accounts with authenticated access to a domain. The command az ad user list will list all users within a domain. The AWS command aws iam list-users may be used to obtain a list of users in the current account while aws iam list-roles can obtain IAM roles that have a specified path prefix. In GCP, gcloud iam service-accounts list and gcloud projects get-iam-policy",
+    "linked_to": [
+     "AADInternals (S0677)",
+     "APT29 (G0016)",
+     "Account Discovery (T1087)",
+     "Audit (M1047)",
+     "C0027 (C0027)",
+     "Cloud Account Enumeration via API, CLI, and Scripting Interfaces (DET0386)",
+     "Discovery (TA0007)",
+     "Pacu (S1091)",
+     "ROADTools (S0684)",
+     "Storm-0501 (G1053)",
+     "User Account Management (M1018)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-b1d187893246",
+  "question": "For a board briefing next week, what analytics sit under Detection of Web Services?",
+  "links": [
+   "0: asks for every sub-technique that is on the target side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Detection of Web Services\" on the other side",
+   "1: asks for every analytic that is on the target side of HAS_ANALYTIC (A DetectionStrategy is implemented by an Analytic (DetectionStrategy -> Analytic, from x_mitre_analytic_refs).), with \"Detection of Web Services\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "DET0882",
+    "name": "Detection of Web Services",
+    "kind": "DetectionStrategy",
+    "description": "",
+    "linked_to": [
+     "Web Services (T1584.006)",
+     "Analytic 2014 (AN2014)"
+    ]
+   },
+   {
+    "id": "DET0896",
+    "name": "Detection of Web Services",
+    "kind": "DetectionStrategy",
+    "description": "",
+    "linked_to": [
+     "Web Services (T1583.006)",
+     "Analytic 2028 (AN2028)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-d61a791c1711",
+  "question": "List all groups using the Spearphishing Attachment that is meant to coax information out of targets.",
+  "links": [
+   "0: asks for every campaign that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Spearphishing Attachment\" on the other side",
+   "1: asks for every tactic that is on the source side of HAS_TECHNIQUE (A Tactic contains a Technique.), with \"Spearphishing Attachment\" on the other side",
+   "2: asks for every software that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Spearphishing Attachment\" on the other side",
+   "3: asks for every detection strategy that is on the source side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Spearphishing Attachment\" on the other side",
+   "4: asks for every technique that is on the source side of HAS_SUBTECHNIQUE (A Technique contains a SubTechnique.), with \"Spearphishing Attachment\" on the other side",
+   "5: asks for every mitigation that is on the source side of MITIGATES (A Mitigation reduces risk for a Technique.), with \"Spearphishing Attachment\" on the other side",
+   "6: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Spearphishing Attachment\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "T1566.001",
+    "name": "Spearphishing Attachment",
+    "kind": "SubTechnique",
+    "description": "Adversaries may send spearphishing emails with a malicious attachment in an attempt to gain access to victim systems. Spearphishing attachment is a specific variant of spearphishing. Spearphishing attachment is different from other forms of spearphishing in that it employs the use of malware attached to an email. All forms of spearphishing are electronically delivered social engineering targeted at a specific individual, company, or industry. In this scenario, adversaries attach a file to the spearphishing email and usually rely upon User Execution to gain execution. Spearphishing may also involve social engineering techniques, such as posing as a trusted source. There are many options for the attachment such as Microsoft Office documents, executables, PDFs, or archived files. Upon opening the attachment (and potentially clicking past protections), the adversary's payload exploits a vuln",
+    "linked_to": [
+     "2015 Ukraine Electric Power Attack (C0028)",
+     "Antivirus/Antimalware (M1049)",
+     "Audit (M1047)",
+     "C0011 (C0011)",
+     "C0015 (C0015)",
+     "Detection Strategy for Spearphishing Attachment across OS Platforms (DET0236)",
+     "Frankenstein (C0001)",
+     "Initial Access (TA0001)",
+     "Network Intrusion Prevention (M1031)",
+     "Operation AkaiRyū (C0060)",
+     "Operation Dream Job (C0022)",
+     "Operation Dust Storm (C0016)",
+     "Operation Spalax (C0005)",
+     "Phishing (T1566)",
+     "RedDelta Modified PlugX Infection Chain Operations (C0047)",
+     "Restrict Web-Based Content (M1021)",
+     "Software Configuration (M1054)",
+     "User Account Management (M1018)",
+     "User Training (M1017)",
+     "Water Curupira Pikabot Distribution (C0037)"
+    ]
+   },
+   {
+    "id": "T1598.002",
+    "name": "Spearphishing Attachment",
+    "kind": "SubTechnique",
+    "description": "Adversaries may send spearphishing messages with a malicious attachment to elicit sensitive information that can be used during targeting. Spearphishing for information is an attempt to trick targets into divulging information, frequently credentials or other actionable information. Spearphishing for information frequently involves social engineering techniques, such as posing as a source with a reason to collect information (ex: Establish Accounts or Compromise Accounts) and/or sending multiple, seemingly urgent messages. All forms of spearphishing are electronically delivered social engineering targeted at a specific individual, company, or industry. In this scenario, adversaries attach a file to the spearphishing email. In some cases, they may rely upon the recipient populating information, then returning the file. The text of the spearphishing email usually tries to give a plausible ",
+    "linked_to": [
+     "Detection of Spearphishing Attachment (DET0865)",
+     "Dragonfly (G0035)",
+     "Phishing for Information (T1598)",
+     "Reconnaissance (TA0043)",
+     "SideCopy (G1008)",
+     "Sidewinder (G0121)",
+     "Software Configuration (M1054)",
+     "Star Blizzard (G1033)",
+     "User Training (M1017)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-8a47255e8a6e",
+  "question": "What are the sub-techniques that Detection of Botnet (DET0883) detects?",
+  "links": [
+   "0: asks for every analytic that is on the target side of HAS_ANALYTIC (A DetectionStrategy is implemented by an Analytic (DetectionStrategy -> Analytic, from x_mitre_analytic_refs).), with \"Detection of Botnet\" on the other side",
+   "1: asks for every sub-technique that is on the target side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Detection of Botnet\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "DET0837",
+    "name": "Detection of Botnet",
+    "kind": "DetectionStrategy",
+    "description": "",
+    "linked_to": [
+     "Botnet (T1583.005)",
+     "Analytic 1969 (AN1969)"
+    ]
+   },
+   {
+    "id": "DET0883",
+    "name": "Detection of Botnet",
+    "kind": "DetectionStrategy",
+    "description": "",
+    "linked_to": [
+     "Botnet (T1584.005)",
+     "Analytic 2015 (AN2015)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-e0455b48a950",
+  "question": "Which techniques contain the Digital Certificates that Gamaredon Group uses?",
+  "links": [
+   "0: asks for every mitigation that is on the source side of MITIGATES (A Mitigation reduces risk for a Technique.), with \"Digital Certificates\" on the other side",
+   "1: asks for every detection strategy that is on the source side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Digital Certificates\" on the other side",
+   "2: asks for every campaign that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Digital Certificates\" on the other side",
+   "3: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Digital Certificates\" on the other side",
+   "4: asks for every tactic that is on the source side of HAS_TECHNIQUE (A Tactic contains a Technique.), with \"Digital Certificates\" on the other side",
+   "5: asks for every technique that is on the source side of HAS_SUBTECHNIQUE (A Technique contains a SubTechnique.), with \"Digital Certificates\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "T1596.003",
+    "name": "Digital Certificates",
+    "kind": "SubTechnique",
+    "description": "Adversaries may search public digital certificate data for information about victims that can be used during targeting. Digital certificates are issued by a certificate authority (CA) in order to cryptographically verify the origin of signed content. These certificates, such as those used for encrypted web traffic (HTTPS SSL/TLS communications), contain information about the registered organization such as name and location. Adversaries may search digital certificate data to gather actionable information. Threat actors can use online resources and lookup tools to harvest information about certificates. Digital certificate data may also be available from artifacts signed by the organization (ex: certificates used from encrypted web traffic are served with content). Information from these sources may reveal opportunities for other forms of reconnaissance (ex: Active Scanning or Phishing fo",
+    "linked_to": [
+     "Detection of Digital Certificates (DET0831)",
+     "Pre-compromise (M1056)",
+     "Reconnaissance (TA0043)",
+     "Search Open Technical Databases (T1596)"
+    ]
+   },
+   {
+    "id": "T1587.003",
+    "name": "Digital Certificates",
+    "kind": "SubTechnique",
+    "description": "Adversaries may create self-signed SSL/TLS certificates that can be used during targeting. SSL/TLS certificates are designed to instill trust. They include information about the key, information about its owner's identity, and the digital signature of an entity that has verified the certificate's contents are correct. If the signature is valid, and the person examining the certificate trusts the signer, then they know they can use that key to communicate with its owner. In the case of self-signing, digital certificates will lack the element of trust associated with the signature of a third-party certificate authority (CA). Adversaries may create self-signed SSL/TLS certificates that can be used to further their operations, such as encrypting C2 traffic (ex: Asymmetric Cryptography with Web Protocols) or even enabling Adversary-in-the-Middle if added to the root of trust (i.e. Install Roo",
+    "linked_to": [
+     "Gamaredon Group (G0047)",
+     "APT29 (G0016)",
+     "ArcaneDoor (C0046)",
+     "C0011 (C0011)",
+     "Detection of Digital Certificates (DET0844)",
+     "Develop Capabilities (T1587)",
+     "J-magic Campaign (C0050)",
+     "PROMETHIUM (G0056)",
+     "Pre-compromise (M1056)",
+     "Resource Development (TA0042)",
+     "Storm-0501 (G1053)"
+    ]
+   },
+   {
+    "id": "T1588.004",
+    "name": "Digital Certificates",
+    "kind": "SubTechnique",
+    "description": "Adversaries may buy and/or steal SSL/TLS certificates that can be used during targeting. SSL/TLS certificates are designed to instill trust. They include information about the key, information about its owner's identity, and the digital signature of an entity that has verified the certificate's contents are correct. If the signature is valid, and the person examining the certificate trusts the signer, then they know they can use that key to communicate with its owner. Adversaries may purchase or steal SSL/TLS certificates to further their operations, such as encrypting C2 traffic (ex: Asymmetric Cryptography with Web Protocols) or even enabling Adversary-in-the-Middle if the certificate is trusted or otherwise added to the root of trust (i.e. Install Root Certificate). The purchase of digital certificates may be done using a front organization or using information stolen from a previousl",
+    "linked_to": [
+     "BlackTech (G0098)",
+     "Detection of Digital Certificates (DET0848)",
+     "Indian Critical Infrastructure Intrusions (C0043)",
+     "Lazarus Group (G0032)",
+     "LuminousMoth (G1014)",
+     "Mustang Panda (G0129)",
+     "Obtain Capabilities (T1588)",
+     "Operation Honeybee (C0006)",
+     "Pre-compromise (M1056)",
+     "RedDelta Modified PlugX Infection Chain Operations (C0047)",
+     "Resource Development (TA0042)",
+     "Sea Turtle (G1041)",
+     "Silent Librarian (G0122)",
+     "UNC3886 (G1048)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-e09ffdfb5b3d",
+  "question": "For a gap analysis I'm writing, which sub-techniques does Detection of Digital Certificates detect when it is the one with Analytic 1980?",
+  "links": [
+   "0: asks for every analytic that is on the target side of HAS_ANALYTIC (A DetectionStrategy is implemented by an Analytic (DetectionStrategy -> Analytic, from x_mitre_analytic_refs).), with \"Detection of Digital Certificates\" on the other side",
+   "1: asks for every sub-technique that is on the target side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Detection of Digital Certificates\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "DET0831",
+    "name": "Detection of Digital Certificates",
+    "kind": "DetectionStrategy",
+    "description": "",
+    "linked_to": [
+     "Digital Certificates (T1596.003)",
+     "Analytic 1963 (AN1963)"
+    ]
+   },
+   {
+    "id": "DET0848",
+    "name": "Detection of Digital Certificates",
+    "kind": "DetectionStrategy",
+    "description": "",
+    "linked_to": [
+     "Analytic 1980 (AN1980)",
+     "Digital Certificates (T1588.004)"
+    ]
+   },
+   {
+    "id": "DET0844",
+    "name": "Detection of Digital Certificates",
+    "kind": "DetectionStrategy",
+    "description": "",
+    "linked_to": [
+     "Digital Certificates (T1587.003)",
+     "Analytic 1976 (AN1976)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-ed0f38a2495e",
+  "question": "What techniques are used by FunnyDream (S1044)?",
+  "links": [
+   "0: asks for every software that is on the target side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"FunnyDream\" on the other side",
+   "1: asks for every sub-technique that is on the target side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"FunnyDream\" on the other side",
+   "2: asks for every technique that is on the target side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"FunnyDream\" on the other side",
+   "3: asks for every campaign that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"FunnyDream\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "S1044",
+    "name": "FunnyDream",
+    "kind": "Software",
+    "description": "FunnyDream is a backdoor with multiple components that was used during the FunnyDream campaign since at least 2019, primarily for execution and exfiltration.",
+    "linked_to": [
+     "FunnyDream (C0007)"
+    ]
+   },
+   {
+    "id": "C0007",
+    "name": "FunnyDream",
+    "kind": "Campaign",
+    "description": "FunnyDream was a suspected Chinese cyber espionage campaign that targeted government and foreign organizations in Malaysia, the Philippines, Taiwan, Vietnam, and other parts of Southeast Asia. Security researchers linked the FunnyDream campaign to possible Chinese-speaking threat actors through the use of the Chinoxy backdoor and noted infrastructure overlap with the TAG-16 threat group.",
+    "linked_to": [
+     "FunnyDream (S1044)",
+     "Archive via Utility (T1560.001)",
+     "Chinoxy (S1041)",
+     "Domains (T1583.001)",
+     "Email Accounts (T1585.002)",
+     "Ingress Tool Transfer (T1105)",
+     "Malware (T1588.001)",
+     "PcShare (S1050)",
+     "Process Discovery (T1057)",
+     "Remote System Discovery (T1018)",
+     "System Information Discovery (T1082)",
+     "System Network Configuration Discovery (T1016)",
+     "System Network Connections Discovery (T1049)",
+     "Systeminfo (S0096)",
+     "Tasklist (S0057)",
+     "Tool (T1588.002)",
+     "Visual Basic (T1059.005)",
+     "Windows Command Shell (T1059.003)",
+     "Windows Management Instrumentation (T1047)",
+     "ccf32 (S1043)",
+     "ipconfig (S0100)",
+     "netstat (S0104)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-d81f42604413",
+  "question": "What techniques have Spearphishing Attachment beneath them?",
+  "links": [
+   "0: asks for every tactic that is on the source side of HAS_TECHNIQUE (A Tactic contains a Technique.), with \"Spearphishing Attachment\" on the other side",
+   "1: asks for every campaign that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Spearphishing Attachment\" on the other side",
+   "2: asks for every software that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Spearphishing Attachment\" on the other side",
+   "3: asks for every mitigation that is on the source side of MITIGATES (A Mitigation reduces risk for a Technique.), with \"Spearphishing Attachment\" on the other side",
+   "4: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Spearphishing Attachment\" on the other side",
+   "5: asks for every technique that is on the source side of HAS_SUBTECHNIQUE (A Technique contains a SubTechnique.), with \"Spearphishing Attachment\" on the other side",
+   "6: asks for every detection strategy that is on the source side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Spearphishing Attachment\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "T1598.002",
+    "name": "Spearphishing Attachment",
+    "kind": "SubTechnique",
+    "description": "Adversaries may send spearphishing messages with a malicious attachment to elicit sensitive information that can be used during targeting. Spearphishing for information is an attempt to trick targets into divulging information, frequently credentials or other actionable information. Spearphishing for information frequently involves social engineering techniques, such as posing as a source with a reason to collect information (ex: Establish Accounts or Compromise Accounts) and/or sending multiple, seemingly urgent messages. All forms of spearphishing are electronically delivered social engineering targeted at a specific individual, company, or industry. In this scenario, adversaries attach a file to the spearphishing email. In some cases, they may rely upon the recipient populating information, then returning the file. The text of the spearphishing email usually tries to give a plausible ",
+    "linked_to": [
+     "Detection of Spearphishing Attachment (DET0865)",
+     "Dragonfly (G0035)",
+     "Phishing for Information (T1598)",
+     "Reconnaissance (TA0043)",
+     "SideCopy (G1008)",
+     "Sidewinder (G0121)",
+     "Software Configuration (M1054)",
+     "Star Blizzard (G1033)",
+     "User Training (M1017)"
+    ]
+   },
+   {
+    "id": "T1566.001",
+    "name": "Spearphishing Attachment",
+    "kind": "SubTechnique",
+    "description": "Adversaries may send spearphishing emails with a malicious attachment in an attempt to gain access to victim systems. Spearphishing attachment is a specific variant of spearphishing. Spearphishing attachment is different from other forms of spearphishing in that it employs the use of malware attached to an email. All forms of spearphishing are electronically delivered social engineering targeted at a specific individual, company, or industry. In this scenario, adversaries attach a file to the spearphishing email and usually rely upon User Execution to gain execution. Spearphishing may also involve social engineering techniques, such as posing as a trusted source. There are many options for the attachment such as Microsoft Office documents, executables, PDFs, or archived files. Upon opening the attachment (and potentially clicking past protections), the adversary's payload exploits a vuln",
+    "linked_to": [
+     "2015 Ukraine Electric Power Attack (C0028)",
+     "Antivirus/Antimalware (M1049)",
+     "Audit (M1047)",
+     "C0011 (C0011)",
+     "C0015 (C0015)",
+     "Detection Strategy for Spearphishing Attachment across OS Platforms (DET0236)",
+     "Frankenstein (C0001)",
+     "Initial Access (TA0001)",
+     "Network Intrusion Prevention (M1031)",
+     "Operation AkaiRyū (C0060)",
+     "Operation Dream Job (C0022)",
+     "Operation Dust Storm (C0016)",
+     "Operation Spalax (C0005)",
+     "Phishing (T1566)",
+     "RedDelta Modified PlugX Infection Chain Operations (C0047)",
+     "Restrict Web-Based Content (M1021)",
+     "Software Configuration (M1054)",
+     "User Account Management (M1018)",
+     "User Training (M1017)",
+     "Water Curupira Pikabot Distribution (C0037)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-8d5e077f6ef5",
+  "question": "Show all groups that use Digital Certificates.",
+  "links": [
+   "0: asks for every campaign that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Digital Certificates\" on the other side",
+   "1: asks for every mitigation that is on the source side of MITIGATES (A Mitigation reduces risk for a Technique.), with \"Digital Certificates\" on the other side",
+   "2: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Digital Certificates\" on the other side",
+   "3: asks for every technique that is on the source side of HAS_SUBTECHNIQUE (A Technique contains a SubTechnique.), with \"Digital Certificates\" on the other side",
+   "4: asks for every detection strategy that is on the source side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Digital Certificates\" on the other side",
+   "5: asks for every tactic that is on the source side of HAS_TECHNIQUE (A Tactic contains a Technique.), with \"Digital Certificates\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "T1587.003",
+    "name": "Digital Certificates",
+    "kind": "SubTechnique",
+    "description": "Adversaries may create self-signed SSL/TLS certificates that can be used during targeting. SSL/TLS certificates are designed to instill trust. They include information about the key, information about its owner's identity, and the digital signature of an entity that has verified the certificate's contents are correct. If the signature is valid, and the person examining the certificate trusts the signer, then they know they can use that key to communicate with its owner. In the case of self-signing, digital certificates will lack the element of trust associated with the signature of a third-party certificate authority (CA). Adversaries may create self-signed SSL/TLS certificates that can be used to further their operations, such as encrypting C2 traffic (ex: Asymmetric Cryptography with Web Protocols) or even enabling Adversary-in-the-Middle if added to the root of trust (i.e. Install Roo",
+    "linked_to": [
+     "APT29 (G0016)",
+     "ArcaneDoor (C0046)",
+     "C0011 (C0011)",
+     "Detection of Digital Certificates (DET0844)",
+     "Develop Capabilities (T1587)",
+     "Gamaredon Group (G0047)",
+     "J-magic Campaign (C0050)",
+     "PROMETHIUM (G0056)",
+     "Pre-compromise (M1056)",
+     "Resource Development (TA0042)",
+     "Storm-0501 (G1053)"
+    ]
+   },
+   {
+    "id": "T1596.003",
+    "name": "Digital Certificates",
+    "kind": "SubTechnique",
+    "description": "Adversaries may search public digital certificate data for information about victims that can be used during targeting. Digital certificates are issued by a certificate authority (CA) in order to cryptographically verify the origin of signed content. These certificates, such as those used for encrypted web traffic (HTTPS SSL/TLS communications), contain information about the registered organization such as name and location. Adversaries may search digital certificate data to gather actionable information. Threat actors can use online resources and lookup tools to harvest information about certificates. Digital certificate data may also be available from artifacts signed by the organization (ex: certificates used from encrypted web traffic are served with content). Information from these sources may reveal opportunities for other forms of reconnaissance (ex: Active Scanning or Phishing fo",
+    "linked_to": [
+     "Detection of Digital Certificates (DET0831)",
+     "Pre-compromise (M1056)",
+     "Reconnaissance (TA0043)",
+     "Search Open Technical Databases (T1596)"
+    ]
+   },
+   {
+    "id": "T1588.004",
+    "name": "Digital Certificates",
+    "kind": "SubTechnique",
+    "description": "Adversaries may buy and/or steal SSL/TLS certificates that can be used during targeting. SSL/TLS certificates are designed to instill trust. They include information about the key, information about its owner's identity, and the digital signature of an entity that has verified the certificate's contents are correct. If the signature is valid, and the person examining the certificate trusts the signer, then they know they can use that key to communicate with its owner. Adversaries may purchase or steal SSL/TLS certificates to further their operations, such as encrypting C2 traffic (ex: Asymmetric Cryptography with Web Protocols) or even enabling Adversary-in-the-Middle if the certificate is trusted or otherwise added to the root of trust (i.e. Install Root Certificate). The purchase of digital certificates may be done using a front organization or using information stolen from a previousl",
+    "linked_to": [
+     "BlackTech (G0098)",
+     "Detection of Digital Certificates (DET0848)",
+     "Indian Critical Infrastructure Intrusions (C0043)",
+     "Lazarus Group (G0032)",
+     "LuminousMoth (G1014)",
+     "Mustang Panda (G0129)",
+     "Obtain Capabilities (T1588)",
+     "Operation Honeybee (C0006)",
+     "Pre-compromise (M1056)",
+     "RedDelta Modified PlugX Infection Chain Operations (C0047)",
+     "Resource Development (TA0042)",
+     "Sea Turtle (G1041)",
+     "Silent Librarian (G0122)",
+     "UNC3886 (G1048)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-130c623c08b5",
+  "question": "Who has used Exploits (T1587.004)? Show every group.",
+  "links": [
+   "0: asks for every tactic that is on the source side of HAS_TECHNIQUE (A Tactic contains a Technique.), with \"Exploits\" on the other side",
+   "1: asks for every campaign that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Exploits\" on the other side",
+   "2: asks for every detection strategy that is on the source side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Exploits\" on the other side",
+   "3: asks for every technique that is on the source side of HAS_SUBTECHNIQUE (A Technique contains a SubTechnique.), with \"Exploits\" on the other side",
+   "4: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Exploits\" on the other side",
+   "5: asks for every mitigation that is on the source side of MITIGATES (A Mitigation reduces risk for a Technique.), with \"Exploits\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "T1588.005",
+    "name": "Exploits",
+    "kind": "SubTechnique",
+    "description": "Adversaries may buy, steal, or download exploits that can be used during targeting. An exploit takes advantage of a bug or vulnerability in order to cause unintended or unanticipated behavior to occur on computer hardware or software. Rather than developing their own exploits, an adversary may find/modify exploits from online or purchase them from exploit vendors. In addition to downloading free exploits from the internet, adversaries may purchase exploits from third-party entities. Third-party entities can include technology companies that specialize in exploit development, criminal marketplaces (including exploit kits), or from individuals. In addition to purchasing exploits, adversaries may steal and repurpose exploits from third-party entities (including other adversaries). An adversary may monitor exploit provider forums to understand the state of existing, as well as newly discover",
+    "linked_to": [
+     "Detection of Exploits (DET0827)",
+     "Ember Bear (G1003)",
+     "Kimsuky (G0094)",
+     "Obtain Capabilities (T1588)",
+     "Pre-compromise (M1056)",
+     "Resource Development (TA0042)"
+    ]
+   },
+   {
+    "id": "T1587.004",
+    "name": "Exploits",
+    "kind": "SubTechnique",
+    "description": "Adversaries may develop exploits that can be used during targeting. An exploit takes advantage of a bug or vulnerability in order to cause unintended or unanticipated behavior to occur on computer hardware or software. Rather than finding/modifying exploits from online or purchasing them from exploit vendors, an adversary may develop their own exploits. Adversaries may use information acquired via Vulnerabilities to focus exploit development efforts. As part of the exploit development process, adversaries may uncover exploitable vulnerabilities through methods such as fuzzing and patch analysis. As with legitimate development efforts, different skill sets may be required for developing exploits. The skills needed may be located in-house, or may need to be contracted out. Use of a contractor may be considered an extension of that adversary's exploit development capabilities, provided the ",
+    "linked_to": [
+     "Anthropic AI-orchestrated Campaign (C0062)",
+     "Detection of Exploits (DET0894)",
+     "Develop Capabilities (T1587)",
+     "Leviathan (G0065)",
+     "Pre-compromise (M1056)",
+     "Resource Development (TA0042)",
+     "UNC3886 (G1048)",
+     "Volt Typhoon (G1017)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-ffe619ec6177",
+  "question": "Grouped by year, please: the campaigns that used Digital Certificates.",
+  "links": [
+   "0: asks for every detection strategy that is on the source side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Digital Certificates\" on the other side",
+   "1: asks for every campaign that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Digital Certificates\" on the other side",
+   "2: asks for every tactic that is on the source side of HAS_TECHNIQUE (A Tactic contains a Technique.), with \"Digital Certificates\" on the other side",
+   "3: asks for every technique that is on the source side of HAS_SUBTECHNIQUE (A Technique contains a SubTechnique.), with \"Digital Certificates\" on the other side",
+   "4: asks for every mitigation that is on the source side of MITIGATES (A Mitigation reduces risk for a Technique.), with \"Digital Certificates\" on the other side",
+   "5: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Digital Certificates\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "T1587.003",
+    "name": "Digital Certificates",
+    "kind": "SubTechnique",
+    "description": "Adversaries may create self-signed SSL/TLS certificates that can be used during targeting. SSL/TLS certificates are designed to instill trust. They include information about the key, information about its owner's identity, and the digital signature of an entity that has verified the certificate's contents are correct. If the signature is valid, and the person examining the certificate trusts the signer, then they know they can use that key to communicate with its owner. In the case of self-signing, digital certificates will lack the element of trust associated with the signature of a third-party certificate authority (CA). Adversaries may create self-signed SSL/TLS certificates that can be used to further their operations, such as encrypting C2 traffic (ex: Asymmetric Cryptography with Web Protocols) or even enabling Adversary-in-the-Middle if added to the root of trust (i.e. Install Roo",
+    "linked_to": [
+     "APT29 (G0016)",
+     "ArcaneDoor (C0046)",
+     "C0011 (C0011)",
+     "Detection of Digital Certificates (DET0844)",
+     "Develop Capabilities (T1587)",
+     "Gamaredon Group (G0047)",
+     "J-magic Campaign (C0050)",
+     "PROMETHIUM (G0056)",
+     "Pre-compromise (M1056)",
+     "Resource Development (TA0042)",
+     "Storm-0501 (G1053)"
+    ]
+   },
+   {
+    "id": "T1588.004",
+    "name": "Digital Certificates",
+    "kind": "SubTechnique",
+    "description": "Adversaries may buy and/or steal SSL/TLS certificates that can be used during targeting. SSL/TLS certificates are designed to instill trust. They include information about the key, information about its owner's identity, and the digital signature of an entity that has verified the certificate's contents are correct. If the signature is valid, and the person examining the certificate trusts the signer, then they know they can use that key to communicate with its owner. Adversaries may purchase or steal SSL/TLS certificates to further their operations, such as encrypting C2 traffic (ex: Asymmetric Cryptography with Web Protocols) or even enabling Adversary-in-the-Middle if the certificate is trusted or otherwise added to the root of trust (i.e. Install Root Certificate). The purchase of digital certificates may be done using a front organization or using information stolen from a previousl",
+    "linked_to": [
+     "BlackTech (G0098)",
+     "Detection of Digital Certificates (DET0848)",
+     "Indian Critical Infrastructure Intrusions (C0043)",
+     "Lazarus Group (G0032)",
+     "LuminousMoth (G1014)",
+     "Mustang Panda (G0129)",
+     "Obtain Capabilities (T1588)",
+     "Operation Honeybee (C0006)",
+     "Pre-compromise (M1056)",
+     "RedDelta Modified PlugX Infection Chain Operations (C0047)",
+     "Resource Development (TA0042)",
+     "Sea Turtle (G1041)",
+     "Silent Librarian (G0122)",
+     "UNC3886 (G1048)"
+    ]
+   },
+   {
+    "id": "T1596.003",
+    "name": "Digital Certificates",
+    "kind": "SubTechnique",
+    "description": "Adversaries may search public digital certificate data for information about victims that can be used during targeting. Digital certificates are issued by a certificate authority (CA) in order to cryptographically verify the origin of signed content. These certificates, such as those used for encrypted web traffic (HTTPS SSL/TLS communications), contain information about the registered organization such as name and location. Adversaries may search digital certificate data to gather actionable information. Threat actors can use online resources and lookup tools to harvest information about certificates. Digital certificate data may also be available from artifacts signed by the organization (ex: certificates used from encrypted web traffic are served with content). Information from these sources may reveal opportunities for other forms of reconnaissance (ex: Active Scanning or Phishing fo",
+    "linked_to": [
+     "Detection of Digital Certificates (DET0831)",
+     "Pre-compromise (M1056)",
+     "Reconnaissance (TA0043)",
+     "Search Open Technical Databases (T1596)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-2044202b2cd0",
+  "question": "Does Detection of Code Signing Certificates detect any sub-techniques, and which ones?",
+  "links": [
+   "0: asks for every sub-technique that is on the target side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Detection of Code Signing Certificates\" on the other side",
+   "1: asks for every analytic that is on the target side of HAS_ANALYTIC (A DetectionStrategy is implemented by an Analytic (DetectionStrategy -> Analytic, from x_mitre_analytic_refs).), with \"Detection of Code Signing Certificates\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "DET0875",
+    "name": "Detection of Code Signing Certificates",
+    "kind": "DetectionStrategy",
+    "description": "",
+    "linked_to": [
+     "Code Signing Certificates (T1588.003)",
+     "Analytic 2007 (AN2007)"
+    ]
+   },
+   {
+    "id": "DET0833",
+    "name": "Detection of Code Signing Certificates",
+    "kind": "DetectionStrategy",
+    "description": "",
+    "linked_to": [
+     "Code Signing Certificates (T1587.002)",
+     "Analytic 1965 (AN1965)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-f43bd260bcf4",
+  "question": "So I can plan our monitoring coverage, what sub-techniques are detected by Detection of Web Services?",
+  "links": [
+   "0: asks for every sub-technique that is on the target side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Detection of Web Services\" on the other side",
+   "1: asks for every analytic that is on the target side of HAS_ANALYTIC (A DetectionStrategy is implemented by an Analytic (DetectionStrategy -> Analytic, from x_mitre_analytic_refs).), with \"Detection of Web Services\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "DET0882",
+    "name": "Detection of Web Services",
+    "kind": "DetectionStrategy",
+    "description": "",
+    "linked_to": [
+     "Web Services (T1584.006)",
+     "Analytic 2014 (AN2014)"
+    ]
+   },
+   {
+    "id": "DET0896",
+    "name": "Detection of Web Services",
+    "kind": "DetectionStrategy",
+    "description": "",
+    "linked_to": [
+     "Web Services (T1583.006)",
+     "Analytic 2028 (AN2028)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-ae1e32b7e11a",
+  "question": "Which sub-techniques are detected by the Detection of Server that Analytic 2003 implements?",
+  "links": [
+   "0: asks for every sub-technique that is on the target side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Detection of Server\" on the other side",
+   "1: asks for every analytic that is on the target side of HAS_ANALYTIC (A DetectionStrategy is implemented by an Analytic (DetectionStrategy -> Analytic, from x_mitre_analytic_refs).), with \"Detection of Server\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "DET0871",
+    "name": "Detection of Server",
+    "kind": "DetectionStrategy",
+    "description": "",
+    "linked_to": [
+     "Analytic 2003 (AN2003)",
+     "Server (T1583.004)"
+    ]
+   },
+   {
+    "id": "DET0874",
+    "name": "Detection of Server",
+    "kind": "DetectionStrategy",
+    "description": "",
+    "linked_to": [
+     "Server (T1584.004)",
+     "Analytic 2006 (AN2006)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-4c42514d08af",
+  "question": "For the Akira that uses Process Discovery, show every sub-technique it uses.",
+  "links": [
+   "0: asks for every technique that is on the target side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Akira\" on the other side",
+   "1: asks for every sub-technique that is on the target side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Akira\" on the other side",
+   "2: asks for every software that is on the target side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Akira\" on the other side",
+   "3: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Akira\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "G1024",
+    "name": "Akira",
+    "kind": "Group",
+    "description": "Akira is a ransomware variant and ransomware deployment entity active since at least March 2023. Akira uses compromised credentials to access single-factor external access mechanisms such as VPNs for initial access, then various publicly-available tools and techniques for lateral movement. Akira operations are associated with \"double extortion\" ransomware activity, where data is exfiltrated from victim environments prior to encryption, with threats to publish files if a ransom is not paid. Technical analysis of Akira ransomware indicates variants capable of targeting Windows or VMWare ESXi hypervisors and multiple overlaps with Conti ransomware.",
+    "linked_to": [
+     "Akira (S1129)",
+     "Account Access Removal (T1531)",
+     "AdFind (S0552)",
+     "Akira _v2 (S1194)",
+     "Archive via Utility (T1560.001)",
+     "Binary Padding (T1027.001)",
+     "Data Encrypted for Impact (T1486)",
+     "Disable or Modify Tools (T1685)",
+     "Domain Trust Discovery (T1482)",
+     "Exfiltration to Cloud Storage (T1567.002)",
+     "External Remote Services (T1133)",
+     "Financial Theft (T1657)",
+     "LaZagne (S0349)",
+     "Match Legitimate Resource Name or Location (T1036.005)",
+     "Megazord (S1191)",
+     "Mimikatz (S0002)",
+     "PowerShell (T1059.001)",
+     "PsExec (S0029)",
+     "Rclone (S1040)",
+     "Remote Access Tools (T1219)",
+     "Remote Desktop Protocol (T1021.001)",
+     "Remote System Discovery (T1018)",
+     "Sharepoint (T1213.002)",
+     "Steal or Forge Kerberos Tickets (T1558)",
+     "Valid Accounts (T1078)"
+    ]
+   },
+   {
+    "id": "S1129",
+    "name": "Akira",
+    "kind": "Software",
+    "description": "Akira ransomware, written in C++, is most prominently (but not exclusively) associated with the ransomware-as-a-service entity Akira. Akira ransomware has been used in attacks across North America, Europe, and Australia, with a focus on critical infrastructure sectors including manufacturing, education, and IT services. Akira ransomware employs hybrid encryption and threading to increase the speed and efficiency of encryption and runtime arguments for tailored attacks. Notable variants include Rust-based Megazord for targeting Windows and Akira _v2 for targeting VMware ESXi servers.",
+    "linked_to": [
+     "Akira (G1024)",
+     "Process Discovery (T1057)",
+     "Data Encrypted for Impact (T1486)",
+     "File and Directory Discovery (T1083)",
+     "Inhibit System Recovery (T1490)",
+     "Native API (T1106)",
+     "Network Share Discovery (T1135)",
+     "PowerShell (T1059.001)",
+     "System Information Discovery (T1082)",
+     "Windows Command Shell (T1059.003)",
+     "Windows Management Instrumentation (T1047)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-941a36475038",
+  "question": "Are any mitigations recorded against Code Signing Certificates? List them.",
+  "links": [
+   "0: asks for every software that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Code Signing Certificates\" on the other side",
+   "1: asks for every tactic that is on the source side of HAS_TECHNIQUE (A Tactic contains a Technique.), with \"Code Signing Certificates\" on the other side",
+   "2: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Code Signing Certificates\" on the other side",
+   "3: asks for every detection strategy that is on the source side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Code Signing Certificates\" on the other side",
+   "4: asks for every technique that is on the source side of HAS_SUBTECHNIQUE (A Technique contains a SubTechnique.), with \"Code Signing Certificates\" on the other side",
+   "5: asks for every campaign that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Code Signing Certificates\" on the other side",
+   "6: asks for every mitigation that is on the source side of MITIGATES (A Mitigation reduces risk for a Technique.), with \"Code Signing Certificates\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "T1588.003",
+    "name": "Code Signing Certificates",
+    "kind": "SubTechnique",
+    "description": "Adversaries may buy and/or steal code signing certificates that can be used during targeting. Code signing is the process of digitally signing executables and scripts to confirm the software author and guarantee that the code has not been altered or corrupted. Code signing provides a level of authenticity for a program from the developer and a guarantee that the program has not been tampered with. Users and/or security tools may trust a signed piece of code more than an unsigned piece of code even if they don't know who issued the certificate or who the author is. Prior to Code Signing, adversaries may purchase or steal code signing certificates for use in operations. The purchase of code signing certificates may be done using a front organization or using information stolen from a previously compromised entity that allows the adversary to validate to a certificate provider as that entit",
+    "linked_to": [
+     "APT41 DUST (C0040)",
+     "BlackTech (G0098)",
+     "Detection of Code Signing Certificates (DET0875)",
+     "FIN8 (G0061)",
+     "HomeLand Justice (C0038)",
+     "Kimsuky (G0094)",
+     "MegaCortex (S0576)",
+     "Mustang Panda (G0129)",
+     "Obtain Capabilities (T1588)",
+     "OilRig (G0049)",
+     "Operation Dream Job (C0022)",
+     "Pre-compromise (M1056)",
+     "Resource Development (TA0042)",
+     "Threat Group-3390 (G0027)",
+     "Wizard Spider (G0102)"
+    ]
+   },
+   {
+    "id": "T1587.002",
+    "name": "Code Signing Certificates",
+    "kind": "SubTechnique",
+    "description": "Adversaries may create self-signed code signing certificates that can be used during targeting. Code signing is the process of digitally signing executables and scripts to confirm the software author and guarantee that the code has not been altered or corrupted. Code signing provides a level of authenticity for a program from the developer and a guarantee that the program has not been tampered with. Users and/or security tools may trust a signed piece of code more than an unsigned piece of code even if they don't know who issued the certificate or who the author is. Prior to Code Signing, adversaries may develop self-signed code signing certificates for use in operations.",
+    "linked_to": [
+     "Daggerfly (G1034)",
+     "Detection of Code Signing Certificates (DET0833)",
+     "Develop Capabilities (T1587)",
+     "Operation Dream Job (C0022)",
+     "PROMETHIUM (G0056)",
+     "Patchwork (G0040)",
+     "Pre-compromise (M1056)",
+     "Resource Development (TA0042)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-d4b00b14e7aa",
+  "question": "Which analytics implement Detection of Cloud Accounts (DET0879)?",
+  "links": [
+   "0: asks for every analytic that is on the target side of HAS_ANALYTIC (A DetectionStrategy is implemented by an Analytic (DetectionStrategy -> Analytic, from x_mitre_analytic_refs).), with \"Detection of Cloud Accounts\" on the other side",
+   "1: asks for every sub-technique that is on the target side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Detection of Cloud Accounts\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "DET0879",
+    "name": "Detection of Cloud Accounts",
+    "kind": "DetectionStrategy",
+    "description": "",
+    "linked_to": [
+     "Cloud Accounts (T1586.003)",
+     "Analytic 2011 (AN2011)"
+    ]
+   },
+   {
+    "id": "DET0846",
+    "name": "Detection of Cloud Accounts",
+    "kind": "DetectionStrategy",
+    "description": "",
+    "linked_to": [
+     "Cloud Accounts (T1585.003)",
+     "Analytic 1978 (AN1978)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-cb613c10a961",
+  "question": "What tactics include Social Media Accounts?",
+  "links": [
+   "0: asks for every detection strategy that is on the source side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Social Media Accounts\" on the other side",
+   "1: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Social Media Accounts\" on the other side",
+   "2: asks for every mitigation that is on the source side of MITIGATES (A Mitigation reduces risk for a Technique.), with \"Social Media Accounts\" on the other side",
+   "3: asks for every tactic that is on the source side of HAS_TECHNIQUE (A Tactic contains a Technique.), with \"Social Media Accounts\" on the other side",
+   "4: asks for every campaign that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Social Media Accounts\" on the other side",
+   "5: asks for every technique that is on the source side of HAS_SUBTECHNIQUE (A Technique contains a SubTechnique.), with \"Social Media Accounts\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "T1585.001",
+    "name": "Social Media Accounts",
+    "kind": "SubTechnique",
+    "description": "Adversaries may create and cultivate social media accounts that can be used during targeting. Adversaries can create social media accounts that can be used to build a persona to further operations. Persona development consists of the development of public information, presence, history and appropriate affiliations. For operations incorporating social engineering, the utilization of a persona on social media may be important. These personas may be fictitious or impersonate real people. The persona may exist on a single social media site or across multiple sites (ex: Facebook, LinkedIn, Twitter, etc.). Establishing a persona on social media may require development of additional documentation to make them seem real. This could include filling out profile information, developing social networks, or incorporating photos. Once a persona has been developed an adversary can use it to create conn",
+    "linked_to": [
+     "Detection of Social Media Accounts (DET0851)",
+     "Establish Accounts (T1585)",
+     "Operation Dream Job (C0022)",
+     "Operation Ghost (C0023)",
+     "Pre-compromise (M1056)",
+     "Resource Development (TA0042)"
+    ]
+   },
+   {
+    "id": "T1586.001",
+    "name": "Social Media Accounts",
+    "kind": "SubTechnique",
+    "description": "Adversaries may compromise social media accounts that can be used during targeting. For operations incorporating social engineering, the utilization of an online persona may be important. Rather than creating and cultivating social media profiles (i.e. Social Media Accounts), adversaries may compromise existing social media accounts. Utilizing an existing persona may engender a level of trust in a potential victim if they have a relationship, or knowledge of, the compromised persona. A variety of methods exist for compromising social media accounts, such as gathering credentials via Phishing for Information, purchasing credentials from third-party sites, or by brute forcing credentials (ex: password reuse from breach credential dumps). Prior to compromising social media accounts, adversaries may conduct Reconnaissance to inform decisions about which accounts to compromise to further thei",
+    "linked_to": [
+     "Compromise Accounts (T1586)",
+     "Detection of Social Media Accounts (DET0870)",
+     "Leviathan (G0065)",
+     "Pre-compromise (M1056)",
+     "Resource Development (TA0042)",
+     "Sandworm Team (G0034)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-ca3bd3250bed",
+  "question": "Ahead of the SIEM migration, what detection strategies detect Serverless?",
+  "links": [
+   "0: asks for every technique that is on the source side of HAS_SUBTECHNIQUE (A Technique contains a SubTechnique.), with \"Serverless\" on the other side",
+   "1: asks for every campaign that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Serverless\" on the other side",
+   "2: asks for every detection strategy that is on the source side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Serverless\" on the other side",
+   "3: asks for every mitigation that is on the source side of MITIGATES (A Mitigation reduces risk for a Technique.), with \"Serverless\" on the other side",
+   "4: asks for every tactic that is on the source side of HAS_TECHNIQUE (A Tactic contains a Technique.), with \"Serverless\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "T1584.007",
+    "name": "Serverless",
+    "kind": "SubTechnique",
+    "description": "Adversaries may compromise serverless cloud infrastructure, such as Cloudflare Workers, AWS Lambda functions, or Google Apps Scripts, that can be used during targeting. By utilizing serverless infrastructure, adversaries can make it more difficult to attribute infrastructure used during operations back to them. Once compromised, the serverless runtime environment can be leveraged to either respond directly to infected machines or to Proxy traffic to an adversary-owned command and control server. As traffic generated by these functions will appear to come from subdomains of common cloud providers, it may be difficult to distinguish from ordinary traffic to these providers - making it easier to Hide Infrastructure.",
+    "linked_to": [
+     "Compromise Infrastructure (T1584)",
+     "Detection of Serverless (DET0864)",
+     "Pre-compromise (M1056)",
+     "Resource Development (TA0042)"
+    ]
+   },
+   {
+    "id": "T1583.007",
+    "name": "Serverless",
+    "kind": "SubTechnique",
+    "description": "Adversaries may purchase and configure serverless cloud infrastructure, such as Cloudflare Workers, AWS Lambda functions, or Google Apps Scripts, that can be used during targeting. By utilizing serverless infrastructure, adversaries can make it more difficult to attribute infrastructure used during operations back to them. Once acquired, the serverless runtime environment can be leveraged to either respond directly to infected machines or to Proxy traffic to an adversary-owned command and control server. As traffic generated by these functions will appear to come from subdomains of common cloud providers, it may be difficult to distinguish from ordinary traffic to these providers - making it easier to Hide Infrastructure.",
+    "linked_to": [
+     "APT41 DUST (C0040)",
+     "Acquire Infrastructure (T1583)",
+     "Detection of Serverless (DET0829)",
+     "Pre-compromise (M1056)",
+     "Resource Development (TA0042)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-82fc56f1241f",
+  "question": "I need a list of every group that uses Evilnum.",
+  "links": [
+   "0: asks for every sub-technique that is on the target side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Evilnum\" on the other side",
+   "1: asks for every technique that is on the target side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Evilnum\" on the other side",
+   "2: asks for every software that is on the target side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Evilnum\" on the other side",
+   "3: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Evilnum\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "S0568",
+    "name": "Evilnum",
+    "kind": "Software",
+    "description": "EVILNUM is fully capable backdoor that was first identified in 2018. EVILNUM is used by the APT group Evilnum which has the same name.",
+    "linked_to": [
+     "Evilnum (G0120)",
+     "Exfiltration Over C2 Channel (T1041)",
+     "Indicator Removal (T1070)",
+     "Ingress Tool Transfer (T1105)",
+     "Modify Registry (T1112)",
+     "One-Way Communication (T1102.003)",
+     "Registry Run Keys / Startup Folder (T1547.001)",
+     "Regsvr32 (T1218.010)",
+     "Rundll32 (T1218.011)",
+     "Security Software Discovery (T1518.001)",
+     "Steal Web Session Cookie (T1539)",
+     "System Information Discovery (T1082)",
+     "System Owner/User Discovery (T1033)",
+     "Timestomp (T1070.006)",
+     "Windows Management Instrumentation (T1047)"
+    ]
+   },
+   {
+    "id": "G0120",
+    "name": "Evilnum",
+    "kind": "Group",
+    "description": "Evilnum is a financially motivated threat group that has been active since at least 2018.",
+    "linked_to": [
+     "Bypass User Account Control (T1548.002)",
+     "Credentials from Password Stores (T1555)",
+     "DLL (T1574.001)",
+     "EVILNUM (S0568)",
+     "File Deletion (T1070.004)",
+     "Ingress Tool Transfer (T1105)",
+     "JavaScript (T1059.007)",
+     "LaZagne (S0349)",
+     "Malicious Link (T1204.001)",
+     "More_eggs (S0284)",
+     "Remote Desktop Software (T1219.002)",
+     "Spearphishing Link (T1566.002)",
+     "Steal Web Session Cookie (T1539)",
+     "System Checks (T1497.001)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-4885f56e3440",
+  "question": "What sub-techniques are used by the Machete that also uses Drive-by Compromise?",
+  "links": [
+   "0: asks for every sub-technique that is on the target side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Machete\" on the other side",
+   "1: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Machete\" on the other side",
+   "2: asks for every technique that is on the target side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Machete\" on the other side",
+   "3: asks for every software that is on the target side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Machete\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "G0095",
+    "name": "Machete",
+    "kind": "Group",
+    "description": "Machete is a suspected Spanish-speaking cyber espionage group that has been active since at least 2010. It has primarily focused its operations within Latin America, with a particular emphasis on Venezuela, but also in the US, Europe, Russia, and parts of Asia. Machete generally targets high-profile organizations such as government institutions, intelligence services, and military units, as well as telecommunications and power companies.",
+    "linked_to": [
+     "Drive-by Compromise (T1189)",
+     "Machete (S0409)",
+     "Malicious File (T1204.002)",
+     "Malicious Link (T1204.001)",
+     "Match Legitimate Resource Name or Location (T1036.005)",
+     "Msiexec (T1218.007)",
+     "Python (T1059.006)",
+     "Scheduled Task (T1053.005)",
+     "Spearphishing Attachment (T1566.001)",
+     "Spearphishing Link (T1566.002)",
+     "Visual Basic (T1059.005)",
+     "Windows Command Shell (T1059.003)"
+    ]
+   },
+   {
+    "id": "S0409",
+    "name": "Machete",
+    "kind": "Software",
+    "description": "Machete is a cyber espionage toolset used by Machete. It is a Python-based backdoor targeting Windows machines that was first observed in 2010.",
+    "linked_to": [
+     "Machete (G0095)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-afd83fbfe072",
+  "question": "Has any campaign used the Cloud Accounts that falls under Valid Accounts? Show me which campaigns.",
+  "links": [
+   "0: asks for every detection strategy that is on the source side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Cloud Accounts\" on the other side",
+   "1: asks for every campaign that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Cloud Accounts\" on the other side",
+   "2: asks for every tactic that is on the source side of HAS_TECHNIQUE (A Tactic contains a Technique.), with \"Cloud Accounts\" on the other side",
+   "3: asks for every software that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Cloud Accounts\" on the other side",
+   "4: asks for every technique that is on the source side of HAS_SUBTECHNIQUE (A Technique contains a SubTechnique.), with \"Cloud Accounts\" on the other side",
+   "5: asks for every mitigation that is on the source side of MITIGATES (A Mitigation reduces risk for a Technique.), with \"Cloud Accounts\" on the other side",
+   "6: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Cloud Accounts\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "T1586.003",
+    "name": "Cloud Accounts",
+    "kind": "SubTechnique",
+    "description": "Adversaries may compromise cloud accounts that can be used during targeting. Adversaries can use compromised cloud accounts to further their operations, including leveraging cloud storage services such as Dropbox, Microsoft OneDrive, or AWS S3 buckets for Exfiltration to Cloud Storage or to Upload Tools. Cloud accounts can also be used in the acquisition of infrastructure, such as Virtual Private Servers or Serverless infrastructure. Additionally, cloud-based messaging services such as Twilio, SendGrid, AWS End User Messaging, AWS SNS (Simple Notification Service), or AWS SES (Simple Email Service) may be leveraged for spam or Phishing. Compromising cloud accounts may allow adversaries to develop sophisticated capabilities without managing their own servers. A variety of methods exist for compromising cloud accounts, such as gathering credentials via Phishing for Information, purchasing ",
+    "linked_to": [
+     "APT-C-36 (G0099)",
+     "APT29 (G0016)",
+     "APT41 DUST (C0040)",
+     "Compromise Accounts (T1586)",
+     "Detection of Cloud Accounts (DET0879)",
+     "Pre-compromise (M1056)",
+     "Resource Development (TA0042)"
+    ]
+   },
+   {
+    "id": "T1585.003",
+    "name": "Cloud Accounts",
+    "kind": "SubTechnique",
+    "description": "Adversaries may create accounts with cloud providers that can be used during targeting. Adversaries can use cloud accounts to further their operations, including leveraging cloud storage services such as Dropbox, MEGA, Microsoft OneDrive, or AWS S3 buckets for Exfiltration to Cloud Storage or to Upload Tools. Cloud accounts can also be used in the acquisition of infrastructure, such as Virtual Private Servers or Serverless infrastructure. Establishing cloud accounts may allow adversaries to develop sophisticated capabilities without managing their own servers. Creating Cloud Accounts may also require adversaries to establish Email Accounts to register with the cloud provider.",
+    "linked_to": [
+     "Detection of Cloud Accounts (DET0846)",
+     "Establish Accounts (T1585)",
+     "Operation AkaiRyū (C0060)",
+     "Outer Space (C0042)",
+     "Pre-compromise (M1056)",
+     "Resource Development (TA0042)",
+     "Storm-1811 (G1046)"
+    ]
+   },
+   {
+    "id": "T1078.004",
+    "name": "Cloud Accounts",
+    "kind": "SubTechnique",
+    "description": "Valid accounts in cloud environments may allow adversaries to perform actions to achieve Initial Access, Persistence, Privilege Escalation, or Defense Evasion. Cloud accounts are those created and configured by an organization for use by users, remote support, services, or for administration of resources within a cloud service provider or SaaS application. Cloud Accounts can exist solely in the cloud; alternatively, they may be hybrid-joined between on-premises systems and the cloud through syncing or federation with other identity sources such as Windows Active Directory. Service or user accounts may be targeted by adversaries through Brute Force, Phishing, or various other means to gain access to the environment. Federated or synced accounts may be a pathway for the adversary to affect both on-premises systems and cloud environments - for example, by leveraging shared credentials to lo",
+    "linked_to": [
+     "Valid Accounts (T1078)",
+     "2025 Poland Wiper Attacks (C0063)",
+     "APT28 (G0007)",
+     "APT29 (G0016)",
+     "APT33 (G0064)",
+     "APT5 (G1023)",
+     "Account Use Policies (M1036)",
+     "Active Directory Configuration (M1015)",
+     "C0027 (C0027)",
+     "Detection of Abused or Compromised Cloud Accounts for Access and Persistence (DET0546)",
+     "HAFNIUM (G0125)",
+     "Initial Access (TA0001)",
+     "Ke3chang (G0004)",
+     "LAPSUS$ (G1004)",
+     "Multi-factor Authentication (M1032)",
+     "Pacu (S1091)",
+     "Password Policies (M1027)",
+     "Peirates (S0683)",
+     "Persistence (TA0003)",
+     "Privilege Escalation (TA0004)",
+     "Privileged Account Management (M1026)",
+     "ROADTools (S0684)",
+     "Scattered Spider (G1015)",
+     "Shai-Hulud (S9008)",
+     "SolarWinds Compromise (C0024)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-683a1bf8513c",
+  "question": "Which sub-techniques does Detection of Serverless detect?",
+  "links": [
+   "0: asks for every sub-technique that is on the target side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Detection of Serverless\" on the other side",
+   "1: asks for every analytic that is on the target side of HAS_ANALYTIC (A DetectionStrategy is implemented by an Analytic (DetectionStrategy -> Analytic, from x_mitre_analytic_refs).), with \"Detection of Serverless\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "DET0864",
+    "name": "Detection of Serverless",
+    "kind": "DetectionStrategy",
+    "description": "",
+    "linked_to": [
+     "Serverless (T1584.007)",
+     "Analytic 1996 (AN1996)"
+    ]
+   },
+   {
+    "id": "DET0829",
+    "name": "Detection of Serverless",
+    "kind": "DetectionStrategy",
+    "description": "",
+    "linked_to": [
+     "Serverless (T1583.007)",
+     "Analytic 1961 (AN1961)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-1da9e17136ee",
+  "question": "What campaigns have used Malware (T1587.001)?",
+  "links": [
+   "0: asks for every mitigation that is on the source side of MITIGATES (A Mitigation reduces risk for a Technique.), with \"Malware\" on the other side",
+   "1: asks for every tactic that is on the source side of HAS_TECHNIQUE (A Tactic contains a Technique.), with \"Malware\" on the other side",
+   "2: asks for every campaign that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Malware\" on the other side",
+   "3: asks for every technique that is on the source side of HAS_SUBTECHNIQUE (A Technique contains a SubTechnique.), with \"Malware\" on the other side",
+   "4: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Malware\" on the other side",
+   "5: asks for every detection strategy that is on the source side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Malware\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "T1587.001",
+    "name": "Malware",
+    "kind": "SubTechnique",
+    "description": "Adversaries may develop malware and malware components that can be used during targeting. Building malicious software can include the development of payloads, droppers, post-compromise tools, backdoors (including backdoored images), packers, C2 protocols, and the creation of infected removable media. Adversaries may develop malware to support their operations, creating a means for maintaining control of remote machines, evading defenses, and executing post-compromise behaviors. During malware development, adversaries may intentionally include indicators aligned with other known actors in order to mislead attribution by defenders. As with legitimate development efforts, different skill sets may be required for developing malware. The skills needed may be located in-house, or may need to be contracted out. Use of a contractor may be considered an extension of that adversary's malware devel",
+    "linked_to": [
+     "Detection of Malware (DET0872)",
+     "Develop Capabilities (T1587)",
+     "Pre-compromise (M1056)",
+     "Resource Development (TA0042)"
+    ]
+   },
+   {
+    "id": "T1588.001",
+    "name": "Malware",
+    "kind": "SubTechnique",
+    "description": "Adversaries may buy, steal, or download malware that can be used during targeting. Malicious software can include payloads, droppers, post-compromise tools, backdoors, packers, and C2 protocols. Adversaries may acquire malware to support their operations, obtaining a means for maintaining control of remote machines, evading defenses, and executing post-compromise behaviors. In addition to downloading free malware from the internet, adversaries may purchase these capabilities from third-party entities. Third-party entities can include technology companies that specialize in malware development, criminal marketplaces (including Malware-as-a-Service, or MaaS), or from individuals. In addition to purchasing malware, adversaries may steal and repurpose malware from third-party entities (including other adversaries).",
+    "linked_to": [
+     "C0015 (C0015)",
+     "Detection of Malware (DET0845)",
+     "FunnyDream (C0007)",
+     "J-magic Campaign (C0050)",
+     "Night Dragon (C0002)",
+     "Obtain Capabilities (T1588)",
+     "Operation Spalax (C0005)",
+     "Pre-compromise (M1056)",
+     "Resource Development (TA0042)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-6b1b18d0f496",
+  "question": "List the techniques used by the Evilnum that also uses Bypass User Account Control.",
+  "links": [
+   "0: asks for every software that is on the target side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Evilnum\" on the other side",
+   "1: asks for every technique that is on the target side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Evilnum\" on the other side",
+   "2: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Evilnum\" on the other side",
+   "3: asks for every sub-technique that is on the target side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Evilnum\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "G0120",
+    "name": "Evilnum",
+    "kind": "Group",
+    "description": "Evilnum is a financially motivated threat group that has been active since at least 2018.",
+    "linked_to": [
+     "Bypass User Account Control (T1548.002)",
+     "Credentials from Password Stores (T1555)",
+     "DLL (T1574.001)",
+     "EVILNUM (S0568)",
+     "File Deletion (T1070.004)",
+     "Ingress Tool Transfer (T1105)",
+     "JavaScript (T1059.007)",
+     "LaZagne (S0349)",
+     "Malicious Link (T1204.001)",
+     "More_eggs (S0284)",
+     "Remote Desktop Software (T1219.002)",
+     "Spearphishing Link (T1566.002)",
+     "Steal Web Session Cookie (T1539)",
+     "System Checks (T1497.001)"
+    ]
+   },
+   {
+    "id": "S0568",
+    "name": "Evilnum",
+    "kind": "Software",
+    "description": "EVILNUM is fully capable backdoor that was first identified in 2018. EVILNUM is used by the APT group Evilnum which has the same name.",
+    "linked_to": [
+     "Evilnum (G0120)",
+     "Exfiltration Over C2 Channel (T1041)",
+     "Indicator Removal (T1070)",
+     "Ingress Tool Transfer (T1105)",
+     "Modify Registry (T1112)",
+     "One-Way Communication (T1102.003)",
+     "Registry Run Keys / Startup Folder (T1547.001)",
+     "Regsvr32 (T1218.010)",
+     "Rundll32 (T1218.011)",
+     "Security Software Discovery (T1518.001)",
+     "Steal Web Session Cookie (T1539)",
+     "System Information Discovery (T1082)",
+     "System Owner/User Discovery (T1033)",
+     "Timestomp (T1070.006)",
+     "Windows Management Instrumentation (T1047)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-2e27c79e89bc",
+  "question": "Sorted alphabetically please, give me the analytics implementing Detection of DNS Server.",
+  "links": [
+   "0: asks for every sub-technique that is on the target side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Detection of DNS Server\" on the other side",
+   "1: asks for every analytic that is on the target side of HAS_ANALYTIC (A DetectionStrategy is implemented by an Analytic (DetectionStrategy -> Analytic, from x_mitre_analytic_refs).), with \"Detection of DNS Server\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "DET0891",
+    "name": "Detection of DNS Server",
+    "kind": "DetectionStrategy",
+    "description": "",
+    "linked_to": [
+     "DNS Server (T1584.002)",
+     "Analytic 2023 (AN2023)"
+    ]
+   },
+   {
+    "id": "DET0862",
+    "name": "Detection of DNS Server",
+    "kind": "DetectionStrategy",
+    "description": "",
+    "linked_to": [
+     "DNS Server (T1583.002)",
+     "Analytic 1994 (AN1994)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-ddeeef15173a",
+  "question": "Digital Certificates belongs to which techniques?",
+  "links": [
+   "0: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Digital Certificates\" on the other side",
+   "1: asks for every technique that is on the source side of HAS_SUBTECHNIQUE (A Technique contains a SubTechnique.), with \"Digital Certificates\" on the other side",
+   "2: asks for every campaign that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Digital Certificates\" on the other side",
+   "3: asks for every tactic that is on the source side of HAS_TECHNIQUE (A Tactic contains a Technique.), with \"Digital Certificates\" on the other side",
+   "4: asks for every detection strategy that is on the source side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Digital Certificates\" on the other side",
+   "5: asks for every mitigation that is on the source side of MITIGATES (A Mitigation reduces risk for a Technique.), with \"Digital Certificates\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "T1587.003",
+    "name": "Digital Certificates",
+    "kind": "SubTechnique",
+    "description": "Adversaries may create self-signed SSL/TLS certificates that can be used during targeting. SSL/TLS certificates are designed to instill trust. They include information about the key, information about its owner's identity, and the digital signature of an entity that has verified the certificate's contents are correct. If the signature is valid, and the person examining the certificate trusts the signer, then they know they can use that key to communicate with its owner. In the case of self-signing, digital certificates will lack the element of trust associated with the signature of a third-party certificate authority (CA). Adversaries may create self-signed SSL/TLS certificates that can be used to further their operations, such as encrypting C2 traffic (ex: Asymmetric Cryptography with Web Protocols) or even enabling Adversary-in-the-Middle if added to the root of trust (i.e. Install Roo",
+    "linked_to": [
+     "APT29 (G0016)",
+     "ArcaneDoor (C0046)",
+     "C0011 (C0011)",
+     "Detection of Digital Certificates (DET0844)",
+     "Develop Capabilities (T1587)",
+     "Gamaredon Group (G0047)",
+     "J-magic Campaign (C0050)",
+     "PROMETHIUM (G0056)",
+     "Pre-compromise (M1056)",
+     "Resource Development (TA0042)",
+     "Storm-0501 (G1053)"
+    ]
+   },
+   {
+    "id": "T1596.003",
+    "name": "Digital Certificates",
+    "kind": "SubTechnique",
+    "description": "Adversaries may search public digital certificate data for information about victims that can be used during targeting. Digital certificates are issued by a certificate authority (CA) in order to cryptographically verify the origin of signed content. These certificates, such as those used for encrypted web traffic (HTTPS SSL/TLS communications), contain information about the registered organization such as name and location. Adversaries may search digital certificate data to gather actionable information. Threat actors can use online resources and lookup tools to harvest information about certificates. Digital certificate data may also be available from artifacts signed by the organization (ex: certificates used from encrypted web traffic are served with content). Information from these sources may reveal opportunities for other forms of reconnaissance (ex: Active Scanning or Phishing fo",
+    "linked_to": [
+     "Detection of Digital Certificates (DET0831)",
+     "Pre-compromise (M1056)",
+     "Reconnaissance (TA0043)",
+     "Search Open Technical Databases (T1596)"
+    ]
+   },
+   {
+    "id": "T1588.004",
+    "name": "Digital Certificates",
+    "kind": "SubTechnique",
+    "description": "Adversaries may buy and/or steal SSL/TLS certificates that can be used during targeting. SSL/TLS certificates are designed to instill trust. They include information about the key, information about its owner's identity, and the digital signature of an entity that has verified the certificate's contents are correct. If the signature is valid, and the person examining the certificate trusts the signer, then they know they can use that key to communicate with its owner. Adversaries may purchase or steal SSL/TLS certificates to further their operations, such as encrypting C2 traffic (ex: Asymmetric Cryptography with Web Protocols) or even enabling Adversary-in-the-Middle if the certificate is trusted or otherwise added to the root of trust (i.e. Install Root Certificate). The purchase of digital certificates may be done using a front organization or using information stolen from a previousl",
+    "linked_to": [
+     "BlackTech (G0098)",
+     "Detection of Digital Certificates (DET0848)",
+     "Indian Critical Infrastructure Intrusions (C0043)",
+     "Lazarus Group (G0032)",
+     "LuminousMoth (G1014)",
+     "Mustang Panda (G0129)",
+     "Obtain Capabilities (T1588)",
+     "Operation Honeybee (C0006)",
+     "Pre-compromise (M1056)",
+     "RedDelta Modified PlugX Infection Chain Operations (C0047)",
+     "Resource Development (TA0042)",
+     "Sea Turtle (G1041)",
+     "Silent Librarian (G0122)",
+     "UNC3886 (G1048)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-d30f6385466e",
+  "question": "Find the detection strategies that detect Spearphishing Attachment (T1566.001).",
+  "links": [
+   "0: asks for every software that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Spearphishing Attachment\" on the other side",
+   "1: asks for every campaign that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Spearphishing Attachment\" on the other side",
+   "2: asks for every technique that is on the source side of HAS_SUBTECHNIQUE (A Technique contains a SubTechnique.), with \"Spearphishing Attachment\" on the other side",
+   "3: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Spearphishing Attachment\" on the other side",
+   "4: asks for every tactic that is on the source side of HAS_TECHNIQUE (A Tactic contains a Technique.), with \"Spearphishing Attachment\" on the other side",
+   "5: asks for every mitigation that is on the source side of MITIGATES (A Mitigation reduces risk for a Technique.), with \"Spearphishing Attachment\" on the other side",
+   "6: asks for every detection strategy that is on the source side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Spearphishing Attachment\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "T1598.002",
+    "name": "Spearphishing Attachment",
+    "kind": "SubTechnique",
+    "description": "Adversaries may send spearphishing messages with a malicious attachment to elicit sensitive information that can be used during targeting. Spearphishing for information is an attempt to trick targets into divulging information, frequently credentials or other actionable information. Spearphishing for information frequently involves social engineering techniques, such as posing as a source with a reason to collect information (ex: Establish Accounts or Compromise Accounts) and/or sending multiple, seemingly urgent messages. All forms of spearphishing are electronically delivered social engineering targeted at a specific individual, company, or industry. In this scenario, adversaries attach a file to the spearphishing email. In some cases, they may rely upon the recipient populating information, then returning the file. The text of the spearphishing email usually tries to give a plausible ",
+    "linked_to": [
+     "Detection of Spearphishing Attachment (DET0865)",
+     "Dragonfly (G0035)",
+     "Phishing for Information (T1598)",
+     "Reconnaissance (TA0043)",
+     "SideCopy (G1008)",
+     "Sidewinder (G0121)",
+     "Software Configuration (M1054)",
+     "Star Blizzard (G1033)",
+     "User Training (M1017)"
+    ]
+   },
+   {
+    "id": "T1566.001",
+    "name": "Spearphishing Attachment",
+    "kind": "SubTechnique",
+    "description": "Adversaries may send spearphishing emails with a malicious attachment in an attempt to gain access to victim systems. Spearphishing attachment is a specific variant of spearphishing. Spearphishing attachment is different from other forms of spearphishing in that it employs the use of malware attached to an email. All forms of spearphishing are electronically delivered social engineering targeted at a specific individual, company, or industry. In this scenario, adversaries attach a file to the spearphishing email and usually rely upon User Execution to gain execution. Spearphishing may also involve social engineering techniques, such as posing as a trusted source. There are many options for the attachment such as Microsoft Office documents, executables, PDFs, or archived files. Upon opening the attachment (and potentially clicking past protections), the adversary's payload exploits a vuln",
+    "linked_to": [
+     "2015 Ukraine Electric Power Attack (C0028)",
+     "Antivirus/Antimalware (M1049)",
+     "Audit (M1047)",
+     "C0011 (C0011)",
+     "C0015 (C0015)",
+     "Detection Strategy for Spearphishing Attachment across OS Platforms (DET0236)",
+     "Frankenstein (C0001)",
+     "Initial Access (TA0001)",
+     "Network Intrusion Prevention (M1031)",
+     "Operation AkaiRyū (C0060)",
+     "Operation Dream Job (C0022)",
+     "Operation Dust Storm (C0016)",
+     "Operation Spalax (C0005)",
+     "Phishing (T1566)",
+     "RedDelta Modified PlugX Infection Chain Operations (C0047)",
+     "Restrict Web-Based Content (M1021)",
+     "Software Configuration (M1054)",
+     "User Account Management (M1018)",
+     "User Training (M1017)",
+     "Water Curupira Pikabot Distribution (C0037)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-0b5bceac6afe",
+  "question": "What techniques are used by the AppleJeus that steals to fund the North Korean regime?",
+  "links": [
+   "0: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"AppleJeus\" on the other side",
+   "1: asks for every campaign that is on the source side of ATTRIBUTED_TO (A Campaign is attributed to a Group.), with \"AppleJeus\" on the other side",
+   "2: asks for every technique that is on the target side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"AppleJeus\" on the other side",
+   "3: asks for every sub-technique that is on the target side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"AppleJeus\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "G1049",
+    "name": "AppleJeus",
+    "kind": "Group",
+    "description": "AppleJeus is a North Korean state-sponsored threat group attributed to the Reconnaissance General Bureau. Associated with the broader Lazarus Group umbrella of actors, AppleJeus has been active since at least 2018 and is closely aligned in resources with TEMP.hermit, another DPRK-affiliated group under the same umbrella. The group’s primary mission is to generate and launder revenue to provide financial support to the government. AppleJeus primarily targets the cryptocurrency industry and is most notably responsible for the 3CX Supply Chain Attack. The group traditionally deploys malicious cryptocurrency software in combination with Phishing. From these compromised environments, it selectively deploys additional backdoors to enable extended operations against high-value financial targets.",
+    "linked_to": [
+     "3CX Supply Chain Attack (C0057)",
+     "Financial Theft (T1657)",
+     "Phishing (T1566)"
+    ]
+   },
+   {
+    "id": "S0584",
+    "name": "AppleJeus",
+    "kind": "Software",
+    "description": "AppleJeus is a family of downloaders initially discovered in 2018 embedded within trojanized cryptocurrency applications. AppleJeus has been used by Lazarus Group, targeting companies in the energy, finance, government, industry, technology, and telecommunications sectors, and several countries including the United States, United Kingdom, South Korea, Australia, Brazil, New Zealand, and Russia. AppleJeus has been used to distribute the FALLCHILL RAT.",
+    "linked_to": [
+     "Deobfuscate/Decode Files or Information (T1140)",
+     "Exfiltration Over C2 Channel (T1041)",
+     "Lazarus Group (G0032)",
+     "Obfuscated Files or Information (T1027)",
+     "System Information Discovery (T1082)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-e20520148644",
+  "question": "While triaging today's alert queue, what software uses Domain Account?",
+  "links": [
+   "0: asks for every campaign that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Domain Account\" on the other side",
+   "1: asks for every mitigation that is on the source side of MITIGATES (A Mitigation reduces risk for a Technique.), with \"Domain Account\" on the other side",
+   "2: asks for every detection strategy that is on the source side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Domain Account\" on the other side",
+   "3: asks for every software that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Domain Account\" on the other side",
+   "4: asks for every technique that is on the source side of HAS_SUBTECHNIQUE (A Technique contains a SubTechnique.), with \"Domain Account\" on the other side",
+   "5: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Domain Account\" on the other side",
+   "6: asks for every tactic that is on the source side of HAS_TECHNIQUE (A Tactic contains a Technique.), with \"Domain Account\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "T1136.002",
+    "name": "Domain Account",
+    "kind": "SubTechnique",
+    "description": "Adversaries may create a domain account to maintain access to victim systems. Domain accounts are those managed by Active Directory Domain Services where access and permissions are configured across systems and services that are part of that domain. Domain accounts can cover user, administrator, and service accounts. With a sufficient level of access, the net user /add /domain command can be used to create a domain account. Such accounts may be used to establish secondary credentialed access that do not require persistent remote access tools to be deployed on the system.",
+    "linked_to": [
+     "2015 Ukraine Electric Power Attack (C0028)",
+     "2016 Ukraine Electric Power Attack (C0025)",
+     "BlackByte (G1043)",
+     "Create Account (T1136)",
+     "Empire (S0363)",
+     "GALLIUM (G0093)",
+     "HAFNIUM (G0125)",
+     "Medusa Group (G1051)",
+     "Multi-factor Authentication (M1032)",
+     "Net (S0039)",
+     "Network Segmentation (M1030)",
+     "Operating System Configuration (M1028)",
+     "Persistence (TA0003)",
+     "Privileged Account Management (M1026)",
+     "PsExec (S0029)",
+     "Pupy (S0192)",
+     "T1136.002 Detection Strategy - Domain Account Creation Across Platforms (DET0003)",
+     "Wizard Spider (G0102)"
+    ]
+   },
+   {
+    "id": "T1087.002",
+    "name": "Domain Account",
+    "kind": "SubTechnique",
+    "description": "Adversaries may attempt to get a listing of domain accounts. This information can help adversaries determine which domain accounts exist to aid in follow-on behavior such as targeting specific accounts which possess particular privileges. Commands such as net user /domain and net group /domain of the Net utility, dscacheutil -q group on macOS, and ldapsearch on Linux can list domain users and groups. PowerShell cmdlets including Get-ADUser and Get-ADGroupMember may enumerate members of Active Directory groups.",
+    "linked_to": [
+     "Account Discovery (T1087)",
+     "Discovery (TA0007)",
+     "Domain Account Enumeration Across Platforms (DET0129)",
+     "Operating System Configuration (M1028)",
+     "Operation CuckooBees (C0012)",
+     "Operation Dream Job (C0022)",
+     "Operation Wocao (C0014)",
+     "SolarWinds Compromise (C0024)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-b1ebf9577ddb",
+  "question": "Find the tactics containing Local Account.",
+  "links": [
+   "0: asks for every software that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Local Account\" on the other side",
+   "1: asks for every mitigation that is on the source side of MITIGATES (A Mitigation reduces risk for a Technique.), with \"Local Account\" on the other side",
+   "2: asks for every technique that is on the source side of HAS_SUBTECHNIQUE (A Technique contains a SubTechnique.), with \"Local Account\" on the other side",
+   "3: asks for every tactic that is on the source side of HAS_TECHNIQUE (A Tactic contains a Technique.), with \"Local Account\" on the other side",
+   "4: asks for every campaign that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Local Account\" on the other side",
+   "5: asks for every detection strategy that is on the source side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Local Account\" on the other side",
+   "6: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Local Account\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "T1087.001",
+    "name": "Local Account",
+    "kind": "SubTechnique",
+    "description": "Adversaries may attempt to get a listing of local system accounts. This information can help adversaries determine which local accounts exist on a system to aid in follow-on behavior. Commands such as net user and net localgroup of the Net utility and id and groups on macOS and Linux can list local users and groups. On Linux, local users can also be enumerated through the use of the /etc/passwd file. On macOS, the dscl . list /Users command can be used to enumerate local accounts. On ESXi servers, the `esxcli system account list` command can list local user accounts.",
+    "linked_to": [
+     "Account Discovery (T1087)",
+     "Discovery (TA0007)",
+     "Local Account Enumeration Across Host Platforms (DET0303)",
+     "Operating System Configuration (M1028)",
+     "Operation CuckooBees (C0012)",
+     "Operation Digital Eye (C0061)"
+    ]
+   },
+   {
+    "id": "T1136.001",
+    "name": "Local Account",
+    "kind": "SubTechnique",
+    "description": "Adversaries may create a local account to maintain access to victim systems. Local accounts are those configured by an organization for use by users, remote support, services, or for administration on a single system or service. For example, with a sufficient level of access, the Windows net user /add command can be used to create a local account. In Linux, the `useradd` command can be used, while on macOS systems, the dscl -create command can be used. Local accounts may also be added to network devices, often via common Network Device CLI commands such as username, to ESXi servers via `esxcli system account add`, or to Kubernetes clusters using the `kubectl` utility. Adversaries may also create new local accounts on network firewall management consoles – for example, by exploiting a vulnerable firewall management system, threat actors may be able to establish super-admin accounts that c",
+    "linked_to": [
+     "Anthropic AI-orchestrated Campaign (C0062)",
+     "Create Account (T1136)",
+     "Multi-factor Authentication (M1032)",
+     "Persistence (TA0003)",
+     "Privileged Account Management (M1026)",
+     "T1136.001 Detection Strategy - Local Account Creation Across Platforms (DET0447)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-ce2d77bfcdf0",
+  "question": "What sub-techniques are detected by the Detection of Digital Certificates that Analytic 1976 implements?",
+  "links": [
+   "0: asks for every analytic that is on the target side of HAS_ANALYTIC (A DetectionStrategy is implemented by an Analytic (DetectionStrategy -> Analytic, from x_mitre_analytic_refs).), with \"Detection of Digital Certificates\" on the other side",
+   "1: asks for every sub-technique that is on the target side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Detection of Digital Certificates\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "DET0848",
+    "name": "Detection of Digital Certificates",
+    "kind": "DetectionStrategy",
+    "description": "",
+    "linked_to": [
+     "Digital Certificates (T1588.004)",
+     "Analytic 1980 (AN1980)"
+    ]
+   },
+   {
+    "id": "DET0831",
+    "name": "Detection of Digital Certificates",
+    "kind": "DetectionStrategy",
+    "description": "",
+    "linked_to": [
+     "Digital Certificates (T1596.003)",
+     "Analytic 1963 (AN1963)"
+    ]
+   },
+   {
+    "id": "DET0844",
+    "name": "Detection of Digital Certificates",
+    "kind": "DetectionStrategy",
+    "description": "",
+    "linked_to": [
+     "Analytic 1976 (AN1976)",
+     "Digital Certificates (T1587.003)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-8a42a4781df3",
+  "question": "What detection strategies detect Spearphishing Attachment, meaning emailed files meant to break into a victim's machine?",
+  "links": [
+   "0: asks for every detection strategy that is on the source side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Spearphishing Attachment\" on the other side",
+   "1: asks for every mitigation that is on the source side of MITIGATES (A Mitigation reduces risk for a Technique.), with \"Spearphishing Attachment\" on the other side",
+   "2: asks for every software that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Spearphishing Attachment\" on the other side",
+   "3: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Spearphishing Attachment\" on the other side",
+   "4: asks for every campaign that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Spearphishing Attachment\" on the other side",
+   "5: asks for every tactic that is on the source side of HAS_TECHNIQUE (A Tactic contains a Technique.), with \"Spearphishing Attachment\" on the other side",
+   "6: asks for every technique that is on the source side of HAS_SUBTECHNIQUE (A Technique contains a SubTechnique.), with \"Spearphishing Attachment\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "T1566.001",
+    "name": "Spearphishing Attachment",
+    "kind": "SubTechnique",
+    "description": "Adversaries may send spearphishing emails with a malicious attachment in an attempt to gain access to victim systems. Spearphishing attachment is a specific variant of spearphishing. Spearphishing attachment is different from other forms of spearphishing in that it employs the use of malware attached to an email. All forms of spearphishing are electronically delivered social engineering targeted at a specific individual, company, or industry. In this scenario, adversaries attach a file to the spearphishing email and usually rely upon User Execution to gain execution. Spearphishing may also involve social engineering techniques, such as posing as a trusted source. There are many options for the attachment such as Microsoft Office documents, executables, PDFs, or archived files. Upon opening the attachment (and potentially clicking past protections), the adversary's payload exploits a vuln",
+    "linked_to": [
+     "2015 Ukraine Electric Power Attack (C0028)",
+     "Antivirus/Antimalware (M1049)",
+     "Audit (M1047)",
+     "C0011 (C0011)",
+     "C0015 (C0015)",
+     "Detection Strategy for Spearphishing Attachment across OS Platforms (DET0236)",
+     "Frankenstein (C0001)",
+     "Initial Access (TA0001)",
+     "Network Intrusion Prevention (M1031)",
+     "Operation AkaiRyū (C0060)",
+     "Operation Dream Job (C0022)",
+     "Operation Dust Storm (C0016)",
+     "Operation Spalax (C0005)",
+     "Phishing (T1566)",
+     "RedDelta Modified PlugX Infection Chain Operations (C0047)",
+     "Restrict Web-Based Content (M1021)",
+     "Software Configuration (M1054)",
+     "User Account Management (M1018)",
+     "User Training (M1017)",
+     "Water Curupira Pikabot Distribution (C0037)"
+    ]
+   },
+   {
+    "id": "T1598.002",
+    "name": "Spearphishing Attachment",
+    "kind": "SubTechnique",
+    "description": "Adversaries may send spearphishing messages with a malicious attachment to elicit sensitive information that can be used during targeting. Spearphishing for information is an attempt to trick targets into divulging information, frequently credentials or other actionable information. Spearphishing for information frequently involves social engineering techniques, such as posing as a source with a reason to collect information (ex: Establish Accounts or Compromise Accounts) and/or sending multiple, seemingly urgent messages. All forms of spearphishing are electronically delivered social engineering targeted at a specific individual, company, or industry. In this scenario, adversaries attach a file to the spearphishing email. In some cases, they may rely upon the recipient populating information, then returning the file. The text of the spearphishing email usually tries to give a plausible ",
+    "linked_to": [
+     "Detection of Spearphishing Attachment (DET0865)",
+     "Dragonfly (G0035)",
+     "Phishing for Information (T1598)",
+     "Reconnaissance (TA0043)",
+     "SideCopy (G1008)",
+     "Sidewinder (G0121)",
+     "Software Configuration (M1054)",
+     "Star Blizzard (G1033)",
+     "User Training (M1017)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-cfa80c07d526",
+  "question": "Tell me which software makes use of Domains (T1584.001).",
+  "links": [
+   "0: asks for every mitigation that is on the source side of MITIGATES (A Mitigation reduces risk for a Technique.), with \"Domains\" on the other side",
+   "1: asks for every technique that is on the source side of HAS_SUBTECHNIQUE (A Technique contains a SubTechnique.), with \"Domains\" on the other side",
+   "2: asks for every software that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Domains\" on the other side",
+   "3: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Domains\" on the other side",
+   "4: asks for every tactic that is on the source side of HAS_TECHNIQUE (A Tactic contains a Technique.), with \"Domains\" on the other side",
+   "5: asks for every detection strategy that is on the source side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Domains\" on the other side",
+   "6: asks for every campaign that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Domains\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "T1584.001",
+    "name": "Domains",
+    "kind": "SubTechnique",
+    "description": "Adversaries may hijack domains and/or subdomains that can be used during targeting. Domain registration hijacking is the act of changing the registration of a domain name without the permission of the original registrant. Adversaries may gain access to an email account for the person listed as the owner of the domain. The adversary can then claim that they forgot their password in order to make changes to the domain registration. Other possibilities include social engineering a domain registration help desk to gain access to an account, taking advantage of renewal process gaps, or compromising a cloud service that enables managing domains (e.g., AWS Route53). Subdomain hijacking can occur when organizations have DNS entries that point to non-existent or deprovisioned resources. In such cases, an adversary may take control of a subdomain to conduct operations with the benefit of the trust",
+    "linked_to": [
+     "2025 Poland Wiper Attacks (C0063)",
+     "APT1 (G0006)",
+     "C0010 (C0010)",
+     "C0021 (C0021)",
+     "Compromise Infrastructure (T1584)",
+     "Detection of Domains (DET0863)",
+     "Gootloader (S1138)",
+     "Kimsuky (G0094)",
+     "Magic Hound (G0059)",
+     "Mustard Tempest (G1020)",
+     "Operation Dream Job (C0022)",
+     "Pre-compromise (M1056)",
+     "Resource Development (TA0042)",
+     "SideCopy (G1008)",
+     "SolarWinds Compromise (C0024)",
+     "Transparent Tribe (G0134)"
+    ]
+   },
+   {
+    "id": "T1583.001",
+    "name": "Domains",
+    "kind": "SubTechnique",
+    "description": "Adversaries may acquire domains that can be used during targeting. Domain names are the human readable names used to represent one or more IP addresses. They can be purchased or, in some cases, acquired for free. Adversaries may use acquired domains for a variety of purposes, including for Phishing, Drive-by Compromise, and Command and Control. Adversaries may choose domains that are similar to legitimate domains, including through use of homoglyphs or use of a different top-level domain (TLD). Typosquatting may be used to aid in delivery of payloads via Drive-by Compromise. Adversaries may also use internationalized domain names (IDNs) and different character sets (e.g. Cyrillic, Greek, etc.) to execute \"IDN homograph attacks,\" creating visually similar lookalike domains used to deliver malware to victim machines. Different URIs/URLs may also be dynamically generated to uniquely serve m",
+    "linked_to": [
+     "Acquire Infrastructure (T1583)",
+     "DarkGate (S1111)",
+     "Detection of Domains (DET0892)",
+     "Pre-compromise (M1056)",
+     "Raspberry Robin (S1130)",
+     "Resource Development (TA0042)",
+     "XLoader (S1207)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-cadbc89fad91",
+  "question": "Mitigations for Spearphishing Attachment, please, as input to next quarter's hardening plan.",
+  "links": [
+   "0: asks for every software that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Spearphishing Attachment\" on the other side",
+   "1: asks for every detection strategy that is on the source side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Spearphishing Attachment\" on the other side",
+   "2: asks for every mitigation that is on the source side of MITIGATES (A Mitigation reduces risk for a Technique.), with \"Spearphishing Attachment\" on the other side",
+   "3: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Spearphishing Attachment\" on the other side",
+   "4: asks for every tactic that is on the source side of HAS_TECHNIQUE (A Tactic contains a Technique.), with \"Spearphishing Attachment\" on the other side",
+   "5: asks for every campaign that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Spearphishing Attachment\" on the other side",
+   "6: asks for every technique that is on the source side of HAS_SUBTECHNIQUE (A Technique contains a SubTechnique.), with \"Spearphishing Attachment\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "T1598.002",
+    "name": "Spearphishing Attachment",
+    "kind": "SubTechnique",
+    "description": "Adversaries may send spearphishing messages with a malicious attachment to elicit sensitive information that can be used during targeting. Spearphishing for information is an attempt to trick targets into divulging information, frequently credentials or other actionable information. Spearphishing for information frequently involves social engineering techniques, such as posing as a source with a reason to collect information (ex: Establish Accounts or Compromise Accounts) and/or sending multiple, seemingly urgent messages. All forms of spearphishing are electronically delivered social engineering targeted at a specific individual, company, or industry. In this scenario, adversaries attach a file to the spearphishing email. In some cases, they may rely upon the recipient populating information, then returning the file. The text of the spearphishing email usually tries to give a plausible ",
+    "linked_to": [
+     "Detection of Spearphishing Attachment (DET0865)",
+     "Dragonfly (G0035)",
+     "Phishing for Information (T1598)",
+     "Reconnaissance (TA0043)",
+     "SideCopy (G1008)",
+     "Sidewinder (G0121)",
+     "Software Configuration (M1054)",
+     "Star Blizzard (G1033)",
+     "User Training (M1017)"
+    ]
+   },
+   {
+    "id": "T1566.001",
+    "name": "Spearphishing Attachment",
+    "kind": "SubTechnique",
+    "description": "Adversaries may send spearphishing emails with a malicious attachment in an attempt to gain access to victim systems. Spearphishing attachment is a specific variant of spearphishing. Spearphishing attachment is different from other forms of spearphishing in that it employs the use of malware attached to an email. All forms of spearphishing are electronically delivered social engineering targeted at a specific individual, company, or industry. In this scenario, adversaries attach a file to the spearphishing email and usually rely upon User Execution to gain execution. Spearphishing may also involve social engineering techniques, such as posing as a trusted source. There are many options for the attachment such as Microsoft Office documents, executables, PDFs, or archived files. Upon opening the attachment (and potentially clicking past protections), the adversary's payload exploits a vuln",
+    "linked_to": [
+     "2015 Ukraine Electric Power Attack (C0028)",
+     "Antivirus/Antimalware (M1049)",
+     "Audit (M1047)",
+     "C0011 (C0011)",
+     "C0015 (C0015)",
+     "Detection Strategy for Spearphishing Attachment across OS Platforms (DET0236)",
+     "Frankenstein (C0001)",
+     "Initial Access (TA0001)",
+     "Network Intrusion Prevention (M1031)",
+     "Operation AkaiRyū (C0060)",
+     "Operation Dream Job (C0022)",
+     "Operation Dust Storm (C0016)",
+     "Operation Spalax (C0005)",
+     "Phishing (T1566)",
+     "RedDelta Modified PlugX Infection Chain Operations (C0047)",
+     "Restrict Web-Based Content (M1021)",
+     "Software Configuration (M1054)",
+     "User Account Management (M1018)",
+     "User Training (M1017)",
+     "Water Curupira Pikabot Distribution (C0037)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-c30308e9bc05",
+  "question": "Which sub-techniques are used by the Evilnum made up of money-driven intruders rather than their tooling?",
+  "links": [
+   "0: asks for every software that is on the target side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Evilnum\" on the other side",
+   "1: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Evilnum\" on the other side",
+   "2: asks for every technique that is on the target side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Evilnum\" on the other side",
+   "3: asks for every sub-technique that is on the target side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Evilnum\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "S0568",
+    "name": "Evilnum",
+    "kind": "Software",
+    "description": "EVILNUM is fully capable backdoor that was first identified in 2018. EVILNUM is used by the APT group Evilnum which has the same name.",
+    "linked_to": [
+     "Evilnum (G0120)",
+     "Exfiltration Over C2 Channel (T1041)",
+     "Indicator Removal (T1070)",
+     "Ingress Tool Transfer (T1105)",
+     "Modify Registry (T1112)",
+     "One-Way Communication (T1102.003)",
+     "Registry Run Keys / Startup Folder (T1547.001)",
+     "Regsvr32 (T1218.010)",
+     "Rundll32 (T1218.011)",
+     "Security Software Discovery (T1518.001)",
+     "Steal Web Session Cookie (T1539)",
+     "System Information Discovery (T1082)",
+     "System Owner/User Discovery (T1033)",
+     "Timestomp (T1070.006)",
+     "Windows Management Instrumentation (T1047)"
+    ]
+   },
+   {
+    "id": "G0120",
+    "name": "Evilnum",
+    "kind": "Group",
+    "description": "Evilnum is a financially motivated threat group that has been active since at least 2018.",
+    "linked_to": [
+     "Bypass User Account Control (T1548.002)",
+     "Credentials from Password Stores (T1555)",
+     "DLL (T1574.001)",
+     "EVILNUM (S0568)",
+     "File Deletion (T1070.004)",
+     "Ingress Tool Transfer (T1105)",
+     "JavaScript (T1059.007)",
+     "LaZagne (S0349)",
+     "Malicious Link (T1204.001)",
+     "More_eggs (S0284)",
+     "Remote Desktop Software (T1219.002)",
+     "Spearphishing Link (T1566.002)",
+     "Steal Web Session Cookie (T1539)",
+     "System Checks (T1497.001)"
+    ]
+   }
+  ]
+ },
+ {
+  "id": "CL-a5007df5020c",
+  "question": "Which techniques include Spearphishing Link?",
+  "links": [
+   "0: asks for every mitigation that is on the source side of MITIGATES (A Mitigation reduces risk for a Technique.), with \"Spearphishing Link\" on the other side",
+   "1: asks for every group that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Spearphishing Link\" on the other side",
+   "2: asks for every tactic that is on the source side of HAS_TECHNIQUE (A Tactic contains a Technique.), with \"Spearphishing Link\" on the other side",
+   "3: asks for every detection strategy that is on the source side of DETECTS (A DetectionStrategy detects a Technique or SubTechnique.), with \"Spearphishing Link\" on the other side",
+   "4: asks for every software that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Spearphishing Link\" on the other side",
+   "5: asks for every campaign that is on the source side of USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.), with \"Spearphishing Link\" on the other side",
+   "6: asks for every technique that is on the source side of HAS_SUBTECHNIQUE (A Technique contains a SubTechnique.), with \"Spearphishing Link\" on the other side"
+  ],
+  "entries": [
+   {
+    "id": "T1598.003",
+    "name": "Spearphishing Link",
+    "kind": "SubTechnique",
+    "description": "Adversaries may send spearphishing messages with a malicious link to elicit sensitive information that can be used during targeting. Spearphishing for information is an attempt to trick targets into divulging information, frequently credentials or other actionable information. Spearphishing for information frequently involves social engineering techniques, such as posing as a source with a reason to collect information (ex: Establish Accounts or Compromise Accounts) and/or sending multiple, seemingly urgent messages. All forms of spearphishing are electronically delivered social engineering targeted at a specific individual, company, or industry. In this scenario, the malicious emails contain links generally accompanied by social engineering text to coax the user to actively click or copy and paste a URL into a browser. The given website may be a clone of a legitimate site (such as an on",
+    "linked_to": [
+     "AADInternals (S0677)",
+     "Detection of Spearphishing Link (DET0878)",
+     "Phishing for Information (T1598)",
+     "Reconnaissance (TA0043)",
+     "SMOKEDHAM (S0649)",
+     "Software Configuration (M1054)",
+     "User Training (M1017)",
+     "evilginx2 (S9003)"
+    ]
+   },
+   {
+    "id": "T1566.002",
+    "name": "Spearphishing Link",
+    "kind": "SubTechnique",
+    "description": "Adversaries may send spearphishing emails with a malicious link in an attempt to gain access to victim systems. Spearphishing with a link is a specific variant of spearphishing. It is different from other forms of spearphishing in that it employs the use of links to download malware contained in email, instead of attaching malicious files to the email itself, to avoid defenses that may inspect email attachments. Spearphishing may also involve social engineering techniques, such as posing as a trusted source. All forms of spearphishing are electronically delivered social engineering targeted at a specific individual, company, or industry. In this case, the malicious emails contain links. Generally, the links will be accompanied by social engineering text and require the user to actively click or copy and paste a URL into a browser, leveraging User Execution. The visited website may compro",
+    "linked_to": [
+     "Audit (M1047)",
+     "C0011 (C0011)",
+     "C0021 (C0021)",
+     "Detection Strategy for Spearphishing Links (DET0107)",
+     "Initial Access (TA0001)",
+     "Night Dragon (C0002)",
+     "Operation AkaiRyū (C0060)",
+     "Operation Dream Job (C0022)",
+     "Operation Dust Storm (C0016)",
+     "Operation Spalax (C0005)",
+     "Phishing (T1566)",
+     "Pikabot Distribution February 2024 (C0036)",
+     "RedDelta Modified PlugX Infection Chain Operations (C0047)",
+     "Restrict Web-Based Content (M1021)",
+     "Software Configuration (M1054)",
+     "User Account Management (M1018)",
+     "User Training (M1017)"
+    ]
+   }
+  ]
+ }
+]

@@ -282,7 +282,8 @@ def problems_of(q: dict[str, Any], text: str, g: Graph, by_pid: dict[str, str]) 
     s, out = q["slot"], []
     if q["name"] not in text:
         out.append(f"the name '{q['name']}' is not written exactly")
-    ids = _ID.findall(text)
+    # an entity may be called by an identifier (the campaign C0015): that is its name
+    ids = _ID.findall(text.replace(q["clue"]["name"], " ") if q["part"] == "P1" else text)
     want = [q["intended"]] if q.get("why") == "identifier" else []
     if ids != want:
         out.append(f"identifiers written: {ids}, allowed: {want}")
@@ -299,7 +300,7 @@ def problems_of(q: dict[str, Any], text: str, g: Graph, by_pid: dict[str, str]) 
                     out.append(f"says the known entity is a {form}")
     if not any(_has(f, rest.replace("subtechnique", "sub-technique")) for f in (CG.plain_label(s["target"]), CG.plural(CG.plain_label(s["target"])))):
         out.append(f"does not name the kind asked for ({CG.plain_label(s['target'])})")
-    if s["target"] == "Technique" and re.search(r"sub-?techniques?", rest, re.I):
+    if s["target"] == "Technique" and re.search(r"sub-?techniques?", re.sub(r"as (a|its|their) sub-?techniques?", "", rest), re.I):
         out.append("asks for sub-techniques, not techniques")
     if q["part"] == "P2":
         source, words = _key(g.about(by_pid[q["intended"]])).split(), _key(rest).split()
@@ -371,6 +372,18 @@ def cmd_verify(data: Path) -> int:
     return bool(bad)
 
 
+def link_choices(q: dict[str, Any], card: dict[str, Any], g: Graph, by_pid: dict[str, str]) -> tuple[list[str], int]:
+    """What a question about this name could ask, in words, and which of them the gold answers."""
+    from utils.specialists.evalset import card_generator as CG
+
+    slots = sorted({s for r in q["readings"] for s in g.links[by_pid[r]]})
+    _rng("links", q["id"]).shuffle(slots)
+    said = [f"asks for every {CG.plain_label(t)} that is on the {'target' if d == 'out' else 'source'} side of {rel} "
+            f"({CG.relation_gloss(card, rel)}), with \"{q['name']}\" on the other side" for rel, d, t in slots]
+    s = q["slot"]
+    return said, slots.index((s["rel"], s["direction"], s["target"]))
+
+
 def cmd_check(data: Path) -> int:
     """The wording checks, a retry job for what fails, and the sheets for the blind reader."""
     g = Graph("attack")
@@ -391,12 +404,14 @@ def cmd_check(data: Path) -> int:
     for r in retry[:12]:
         print("  ", r["id"], r["problems"], "|", r["last_attempt"])
     _dump(data / "jobs" / "retry.json", retry)
-    sheet = [{"id": q["id"], "question": t, "entries": [
+    sheet = [{"id": q["id"], "question": t, "links": [f"{n}: {x}" for n, x in enumerate(link_choices(q, card, g, by_pid)[0])],
+              "entries": [
         {"id": r, "name": q["name"], "kind": lab, "description": g.about(by_pid[r])[:900],
          "linked_to": sorted({f"{g.name(x)} ({g.pid(x)})" for (rel, _, _), xs in g.links[by_pid[r]].items() for x in xs
-                              if len(xs) <= 12 or rel == "HAS_SUBTECHNIQUE" or g.name(x) in t})[:25]}
+                              if len(xs) <= 12 or rel == "HAS_SUBTECHNIQUE" or g.name(x) in t},
+                             key=lambda x: (x.rsplit(" (", 1)[0] not in t, x))[:25]}
         for r, lab in _rng("blind", q["id"]).sample(sorted(q["labels"].items()), len(q["labels"]))]}
-        for q, t in fine if q["part"] in ("S", "P1", "P2", "N")]
+        for q, t in fine]
     _rng("sheet").shuffle(sheet)
     for f in (data / "blind").glob("sheet-*.json"):
         f.unlink()
@@ -410,12 +425,16 @@ def cmd_assemble(data: Path, banks: Path) -> int:
     by_pid = {g.pid(i): i for i in g.nodes}
     texts = {**_read(data / "answers", "write-*.json"), **_read(data / "answers", "retry-*.json")}
     blind = _read(data / "blind", "read-*.json")
+    card = json.loads((REPO / "data/source_cards/attack.json").read_text())
     kept: dict[str, list[dict[str, Any]]] = collections.defaultdict(list)
     dropped: list[dict[str, Any]] = []
     for q in json.loads((data / "specs.json").read_text()):
         if q["part"] != "L":
             q["question"], q["writer"] = " ".join(str((texts.get(q["id"]) or {}).get("question") or "").split()), WRITER
             why = "; ".join(problems_of(q, q["question"], g, by_pid))
+            link = link_choices(q, card, g, by_pid)[1]
+            if not why and (blind.get(q["id"]) or {}).get("link") != link:
+                why = f"the blind reader took it to ask about another link ({(blind.get(q['id']) or {}).get('link')}, not {link})"
             if not why and q["part"] in ("S", "N", "P1", "P2"):
                 said = str((blind.get(q["id"]) or {}).get("reading") or "missing")
                 q["blind_reading"] = said

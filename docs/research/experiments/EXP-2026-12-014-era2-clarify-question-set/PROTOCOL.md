@@ -45,7 +45,8 @@ None; this experiment makes a data set. It succeeds or fails on the checks under
 1. **Gold agrees with the live stores:** every reading's result asked again of Neo4j and Gremlin in their own query
    language; all must be identical.
 2. **Blind reading:** S and N must come back `cannot_tell`, P1 and P2 must come back as the intended entry. A question
-   that does not is dropped and counted. No system output is used to choose questions.
+   that does not is dropped and counted. The reader also says which link each question asks about, H included; one that
+   does not match the gold's link is dropped. (The link check was added after the wording and before any blind reading.) No system output is used to choose questions.
 3. **Operator's read:** 20 questions (10 S, 10 from P2 and N); at least 18 fluent and right about whether one can tell.
 
 ## Baselines
