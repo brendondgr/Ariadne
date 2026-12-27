@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AgentReply } from "@/components/center/AgentReply";
 import { ClarifyCard, toAnswer } from "@/components/center/ClarifyCard";
 import { InspectorContent } from "@/components/inspector/InspectorContent";
-import { howRead, progress, youChose } from "../agent";
+import { howRead, kindWords, progress, shownText, youChose } from "../agent";
 import { buildChatExport } from "../export";
 import { buildRunFromStoredTurn } from "../rehydrate";
 import { agentStarting, applyConversationEvent, emptyAccumulator, runInputsFromAccumulator } from "../runMachine";
@@ -161,5 +161,40 @@ describe("the inspector", () => {
     expect(html).toContain("Replay");
     expect(html).toContain("Join Index");
     expect(html).not.toContain("agent answer");
+  });
+});
+
+describe("kind names on the page", () => {
+  const set = (kind: string, n: number, complete = true) =>
+    ({ handle: "set:1", kind, total: n, complete, ids: Array.from({ length: n }, (_, i) => `X${i}`) });
+
+  it("are put in words by a rule that knows no graph", () => {
+    expect(["DetectionStrategy", "SubTechnique", "HTTPServer", "attack_pattern", "Group"].map(kindWords)).toEqual([
+      "detection strategy", "sub technique", "http server", "attack pattern", "group",
+    ]);
+  });
+
+  it("change in the heading of each list, whole or not", () => {
+    expect(shownText("One.\n\nDetectionStrategy (1):\n- DET0837 Detection of Botnet", [set("DetectionStrategy", 1)])).toBe(
+      "One.\n\nDetection strategy (1):\n- DET0837 Detection of Botnet");
+    expect(shownText("Technique (0): none", [set("Technique", 0)])).toBe("Technique (0): none");
+    expect(shownText("SubTechnique|Technique (2):\n- X0", [set("SubTechnique|Technique", 2)])).toBe("Sub technique or technique (2):\n- X0");
+    expect(shownText("DataComponent (1,200), incomplete: 1,200 of at least 3,000 held:\n- X0", [set("DataComponent", 1200, false)])).toBe(
+      "Data component (1,200), incomplete: 1,200 of at least 3,000 held:\n- X0");
+  });
+
+  it("never change a name, a sentence or anything that is not a heading of this answer", () => {
+    const text = "DetectionStrategy (1): is what I searched.\n\nDetectionStrategy (1):\n- A1 SubTechnique (1):\nDetectionStrategy (1):\n\nDataComponent (4):";
+    expect(shownText(text, [set("DetectionStrategy", 1)])).toBe(text.replace("\n\nDetectionStrategy (1):", "\n\nDetection strategy (1):"));
+  });
+
+  it("stay as stored in the run, and are in words on the page", () => {
+    const text = "One strategy: DET0837.\n\nDetectionStrategy (1):\n- DET0837 Detection of Botnet";
+    const env = { ...DONE.envelope!, answer: { text, sets: [set("DetectionStrategy", 1)] } };
+    const run = turn({ ...DONE, envelope: env });
+    const html = renderToStaticMarkup(<AgentReply run={run} live={false} />);
+    expect(html).toContain("Detection strategy (1):");
+    expect(html).not.toContain("DetectionStrategy");
+    expect(run.agent!.envelope!.answer!.text).toBe(text);
   });
 });

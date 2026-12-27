@@ -1,19 +1,42 @@
 /** Words for agent turns (Era 2, Step 12). The command line says the same (`utils/agent/cli.py`). */
 
-import type { AgentInterpretation, AgentSnapshot } from "./types";
+import type { AgentAnswerSet, AgentInterpretation, AgentSnapshot } from "./types";
 
 /** `1 result`, `4 results`. */
 export function resultCount(n: number): string {
   return `${n} result${n === 1 ? "" : "s"}`;
 }
 
-/** A schema label in words: `SubTechnique` -> `sub technique`. */
+/** A schema label in words: `SubTechnique` -> `sub technique`. A rule and no list, so it holds for any graph;
+ *  the same one as `words` in `utils/agent/catalog.py`, which writes the kinds inside sentences. */
 export function kindWords(kind: string): string {
   return kind
     .replace(/([a-z0-9])([A-Z])/g, "$1 $2")
+    .replace(/([A-Z]+)([A-Z][a-z])/g, "$1 $2")
     .replace(/[^0-9A-Za-z]+/g, " ")
     .trim()
     .toLowerCase();
+}
+
+/** An agent answer as the page shows it: the heading of each list says its kind in words
+ *  (`DetectionStrategy (1):` -> `Detection strategy (1):`). Only a line that is exactly the heading of one of
+ *  the answer's own sets is touched, so names and sentences stay as they are. The stored text keeps its label.
+ *  The heading is written by `compose_from_sets` in `utils/synthesis/composer.py`. */
+export function shownText(text: string, sets: AgentAnswerSet[]): string {
+  const heads = sets
+    .filter((s) => s.kind)
+    .map((s) => {
+      const said = s.kind.split("|").map(kindWords).join(" or ");
+      return { from: `${s.kind} (${s.ids.length.toLocaleString("en-US")})`, to: said.charAt(0).toUpperCase() + said.slice(1), kind: s.kind };
+    });
+  return text
+    .split("\n")
+    .map((line, i, all) => {
+      if (i && all[i - 1].trim()) return line; // a heading opens its block
+      const head = heads.find((h) => line.startsWith(h.from) && /^(: none|:|, incomplete: [\d,]+ of at least [\d,]+ held(: none|:))$/.test(line.slice(h.from.length)));
+      return head ? head.to + line.slice(head.kind.length) : line;
+    })
+    .join("\n");
 }
 
 /** How a shared name was read, as one sentence. */

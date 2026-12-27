@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import type { AgentEnvelope, AgentInterpretation, AgentSnapshot, WorkbenchRun } from "@/lib/types";
 import { SHADOW } from "@/lib/ui";
-import { howRead, progress, resultCount, youChose } from "@/lib/agent";
+import { howRead, progress, resultCount, shownText, youChose } from "@/lib/agent";
 import { Pill } from "@/components/ui/Pill";
 import { useWorkbench } from "@/components/workbench/WorkbenchContext";
 import { ClarifyCard } from "./ClarifyCard";
@@ -92,7 +92,7 @@ function Result({
     <div className="flex flex-col gap-3">
       {env.answer ? (
         <>
-          <AnswerText text={env.answer.text} />
+          <AnswerText text={shownText(env.answer.text, env.answer.sets)} />
           {env.status === "partial" ? (
             <p className="m-0 text-[13px] text-secondary">This list is not complete: a limit cut it short.</p>
           ) : null}
