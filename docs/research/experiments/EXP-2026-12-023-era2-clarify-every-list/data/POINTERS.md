@@ -10,3 +10,4 @@
 | scores per question | docs/research/experiments/EXP-2026-12-023-era2-clarify-every-list/data/scores.json.gz | 246349 | sha256:b7a4c7f66517ae1c05c077207af1822aaabc3c0ba8e884404b27ce809afc437b | what gates.json was worked out from (unpack first) |
 | gates | docs/research/experiments/EXP-2026-12-023-era2-clarify-every-list/data/gates.json | 66314 | sha256:c171c8d935575cb2779a082f2b4adb180cad4f25473c3ebaede22f65bd8f2497 | gates, intervals, times |
 | wrong runs | docs/research/experiments/EXP-2026-12-023-era2-clarify-every-list/data/wrong-e.json | 104269 | sha256:b2198655033d42c3d7a4a70d2d2b17a8842803d2c65148fa6e0f70f99a04322d | every run of E counted as wrong, all parts |
+| live check, run logs | data/step12-logs/EXP-2026-12-023-live-check.tar.gz | 383939 | sha256:75e2c929913fe87f899519c8babc993bb52e0c91942a9de2734662e6a9ed8a3c | logs of three runs of E; not in git, on the maintainer's machine only |

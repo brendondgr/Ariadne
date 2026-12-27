@@ -78,6 +78,37 @@ Asked afterwards about descriptive words on E's saved runs, the model chose on 1
 words say nothing, it chose in 1 of 135; on S in 0 of 315. **What is intended was checked by a computer only; two readings by the
 operator did not confirm it** (12 of 20, 4 of 10). It does not say that readers would agree. The choice stays off.
 
+## Live check of the capitals fix, 2026-12-27: not passed, one bar of eight missed
+
+**Replay first, no model** (`43875c34`): of the 3,470 saved runs of E, 43 change, all on Evilnum. The 15 wrong runs on S and N give both lists,
+apart and whole; the four questions of H stay exact. Three wrong P1 runs become exact. Three exact runs (1 of P1, 2 of P2) now
+show both entries with sets beside them that nobody asked for; the model had cited those sets.
+
+Then 30 questions, three runs, commit `a5a4f283`, 16 at a time, machine load 25 to 46. Bars in `PROTOCOL.md`, all results in `data/live-check/`.
+
+| Check | Bar | Result | |
+|---|---|---|---|
+| No hint: both lists, apart and whole | at least 22 of 24 | **22** | pass, exactly at the bar |
+| No hint: one entry given silently | 0 | **0** | pass |
+| Kind beside the name: the right entry alone | 18 of 18 | **18** | pass |
+| Identifier: that entry alone | 6 of 6 | **6** | pass |
+| Link: the right entry alone | at least 9 of 12 | **11** | pass |
+| Link: a wrong answer alone | 0 | **0** | pass |
+| **Controls: the expected kind of answer** | at least 29 of 30 | **26** | **missed** |
+| Asked | 0 of 90 | **0** | pass |
+
+- **The four control misses.** One CAPEC question ("Which skill is required for placing a symbolic link ...") in all three runs: the model
+  narrowed two skills to one, where it had kept both in 9 of 10 measured runs. Carbanak in one run: both lists with sub-techniques beside
+  them, as in the measurement.
+- **The fix did not cause them.** The same 90 runs finished with the code before the fix (`28bceef0`), no model: all 30 control answers are the
+  same, word for word. The prompt, the served model and the stores were those of the measurement.
+- **The bar's wording and its check differ.** The bar says "the expected kind of answer"; `check.py`, committed before the runs, demands the exact
+  content. By shape alone, several lists or one, 30 of 30 controls are as expected. That was seen after the result, so it does not count as a pass.
+- The two misses with no hint are one question ("What techniques does EVILNUM use?"): both entries are shown, with a mixed set the model had cited.
+- Seconds per question: median 9, 95th percentile 23, longest 54.
+
+**The rules stay off by default** until the operator decides.
+
 ## First small proof, 2026-12-27: passed (the rule before the change)
 
 One run of each arm on 60 development questions, commit `49b6e16e`, 16 at a time. The rules were built on these names, so this
