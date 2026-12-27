@@ -5,6 +5,7 @@
     uv run python scripts/new_graph.py run <graph> --from card --to lint
     uv run python scripts/new_graph.py up <graph>                      # its two containers (and: down)
     uv run python scripts/new_graph.py report                          # one line per registered graph
+    uv run python scripts/new_graph.py repeat <graph>                  # ask again what a busy machine cut off
     uv run python scripts/new_graph.py sheet <graph>                   # 20 answers for a person to check
     uv run python scripts/new_graph.py agree <graph>                   # how often they and the computer agree
 
@@ -89,7 +90,7 @@ def cmd_run(a: argparse.Namespace) -> int:
         writer = writer_for(spec)
     stores = LiveStores(reg, DATA)
     try:
-        report = Run(reg, DATA, stores, writer=writer, model=model, provenance=code, workers=a.workers,
+        report = Run(reg, DATA, stores, writer=writer, model=model, judge=model, provenance=code, workers=a.workers,
                      limit=a.limit, slots=slots).run(a.first, a.last)
     finally:
         stores.close()
@@ -98,6 +99,29 @@ def cmd_run(a: argparse.Namespace) -> int:
         if e:
             print(f"{s:10} {'ok' if e['ok'] else 'FAILED: ' + e['failed']}")
     return 0 if all((report["steps"].get(s) or {}).get("ok") for s in span) else 1
+
+
+def cmd_repeat(a: argparse.Namespace) -> int:
+    """Ask again, one at a time, the probes that ended on their time budget while the machine was busy."""
+    from utils.agent.runner import RegistryModel
+    from utils.config import load_env
+    from utils.graph_loader.protocol.registration import load
+    from utils.graph_loader.protocol.steps import LiveStores, Run
+    from utils.llm import registry
+
+    load_env()
+    code = provenance()
+    if code["dirty"] or not os.environ.get("ARIADNE_MODEL_SLOTS"):
+        raise SystemExit("commit the code first, and run this under model_slots.py")
+    reg = load(registration_file(a.graph))
+    spec = registry.load()[MODEL]
+    model = RegistryModel(spec, reasoning=spec.reasoning_default)
+    stores = LiveStores(reg, DATA)
+    try:
+        print(json.dumps(Run(reg, DATA, stores, model=model, judge=model, provenance=code).repeat()))
+    finally:
+        stores.close()
+    return 0
 
 
 def _docker(*args: str) -> str:
@@ -249,7 +273,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--limit", type=int, default=None, help="only this many probes in the loop (a try, not a pass)")
     r.add_argument("--draft", action="store_true")
     r.set_defaults(fn=cmd_run)
-    for name, fn in (("up", cmd_up), ("down", cmd_down), ("sheet", cmd_sheet), ("agree", cmd_agree)):
+    for name, fn in (("up", cmd_up), ("down", cmd_down), ("repeat", cmd_repeat), ("sheet", cmd_sheet), ("agree", cmd_agree)):
         c = sub.add_parser(name)
         c.add_argument("graph")
         c.set_defaults(fn=fn)

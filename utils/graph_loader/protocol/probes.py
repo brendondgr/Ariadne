@@ -8,7 +8,19 @@ chooses what it may use and which of its questions are kept:
   passed to the generator as excluded, so no question about it is written;
 * link kinds are drawn evenly, one link type after another;
 * a question that names its entity, or rewords its name, is kept only if the entity has a name of its own
-  (not its id) and, for the exact name, no other node has it.
+  (not its id) and, for the exact name, no other node has it;
+* a name is reworded only when the node has a description to reword. From a bare name the writer
+  can only paraphrase what it knows of the world ("the South American nation" for one team of several). The
+  other kinds of question fill the 40;
+* no question is asked twice;
+* a question that names another kind than the one its known answer holds is dropped. A model is asked
+  which kind the question wants, twice with the card's kinds in opposite order, as rule V5 asks it;
+  both replies must name the known answer's kind.
+
+The last four were added on 2026-12-26 after the first two passes on known graphs and before any new
+graph was opened. They read the question, the card and the known answer, never what Ariadne answered.
+Every question dropped by them is listed with its reason. **One dependence:** the same model writes the
+questions, checks their kind and later answers them.
 """
 
 from __future__ import annotations
@@ -28,6 +40,10 @@ TIERS = ("identifier", "name", "reworded_name", "synonym_relation", "paraphrased
 EXITS = {"insufficient": 8, "out_of_coverage": 6, "ambiguous": 6}
 #: Drawn before the per-tier choice, so a dropped wording leaves something to choose from.
 DRAWS = 2 * PER_TIER
+#: Changed when a rule here changes: questions already made are kept while this and the graph stay the same.
+RULES = "2026-12-26.2"
+#: ``kind_of(question, kinds)``: one reply, a listed kind or anything else.
+KindOf = Callable[[str, list[str]], str]
 _WORD = re.compile(r"[a-z0-9]+")
 
 
@@ -67,13 +83,23 @@ def rare_words(names: list[str]) -> Callable[[str], bool]:
     return lambda w: df.get(w.lower(), 0) <= top
 
 
+def wrong_kind(q: dict[str, Any], kinds: list[str], kind_of: KindOf) -> str | None:
+    """Why a question does not ask for the kind its known answer holds, or ``None``."""
+    want = q["card_gen"]["slot"]["target"]
+    said = [kind_of(q["question"], sorted(kinds)), kind_of(q["question"], sorted(kinds, reverse=True))]
+    return None if said == [want, want] else f"asks for another kind: wants {want}, read as {said[0]} and {said[1]}"
+
+
 def make(card: dict[str, Any], registry: Any, backend: Any, writer: CG.Writer, nodes: list[dict[str, Any]], *,
-         split_as: str | None = None, workers: int = 16) -> dict[str, Any]:
+         kind_of: KindOf, split_as: str | None = None, workers: int = 16) -> dict[str, Any]:
     """The probes of one graph, and what could not be made."""
+    from concurrent.futures import ThreadPoolExecutor
+
     ds = card["dataset"]
     reserved = frozenset(n["id"] for n in nodes if CG.split_of(split_as or ds, n["id"]) == "heldout")
     names = Counter(str(n["name"]).strip().lower() for n in nodes if n.get("name"))
     name_of = {n["id"]: str(n.get("name") or "").strip().lower() for n in nodes}
+    described = {n["id"] for n in nodes if str((n.get("properties") or {}).get("description") or "").strip()}
     slots = draw_slots(card, registry)
     if not slots:
         raise ValueError(f"{ds} has no links to ask about")
@@ -82,11 +108,22 @@ def make(card: dict[str, Any], registry: Any, backend: Any, writer: CG.Writer, n
     drawn = {(s.label, s.rel, s.direction, s.target) for s in slots}
     got = CG.generate(card, _Drawn(registry, drawn), backend, writer, cfg, rare=rare_words(list(names)))
 
+    refused: list[dict[str, str]] = []
+
+    def drop(q: dict[str, Any], why: str) -> None:
+        cg = q["card_gen"]
+        refused.append({"id": q["id"], "part": cg["tier"] if cg["kind"] == "answerable" else cg["kind"],
+                        "question": q["question"], "reason": why})
+
     pools: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    asked: set[str] = set()
     for q in got.questions:
         cg = q["card_gen"]
         if CG.anchors_of(q) & reserved:
             raise RuntimeError(f"{q['id']} uses a node kept for Step 15")
+        if cg["tier"] == "reworded_name" and cg["anchor"] not in described:
+            drop(q, "rewords a name with no description to reword")
+            continue
         if cg["kind"] != "answerable":
             pools[cg["kind"]].append(q)
         elif cg["tier"] in ("name", "reworded_name") and name_of[cg["anchor"]] == cg["anchor"].lower():
@@ -95,14 +132,40 @@ def make(card: dict[str, Any], registry: Any, backend: Any, writer: CG.Writer, n
             pools[cg["tier"]].append(q)
     rng = random.Random(f"{SEED}|{ds}|choice")
     want = {**{t: PER_TIER for t in TIERS}, **EXITS}
-    kept: list[dict[str, Any]] = []
-    for kind, n in want.items():
-        pool = sorted(pools[kind], key=lambda q: q["id"])
-        rng.shuffle(pool)
-        kept += pool[:n]
+    for kind in want:
+        pool, seen = sorted(pools[kind], key=lambda q: q["id"]), []
+        for q in pool:
+            text = " ".join(q["question"].lower().split())
+            if text in asked:
+                drop(q, "the same question twice")
+            else:
+                asked.add(text)
+                seen.append(q)
+        pools[kind] = seen
+    # the kinds a question may be read as asking for: the card's
+    to_read = [q for kind in want for q in pools[kind] if q["card_gen"].get("slot")]
+    with ThreadPoolExecutor(workers) as ex:
+        why = dict(zip([id(q) for q in to_read],
+                       ex.map(lambda q: wrong_kind(q, list(card["node_labels"]), kind_of), to_read), strict=True))
+    for kind in want:
+        for q in pools[kind]:
+            if why.get(id(q)):
+                drop(q, str(why[id(q)]))
+        pools[kind] = [q for q in pools[kind] if not why.get(id(q))]
+        rng.shuffle(pools[kind])
+    # what cannot be reworded, or fell short, is made up by the other kinds, one after another
+    take = {k: min(n, len(pools[k])) for k, n in want.items()}
+    spare = [t for t in TIERS if t != "reworded_name"]
+    while sum(take[t] for t in TIERS) < PER_TIER * len(TIERS) and any(take[t] < len(pools[t]) for t in spare):
+        for t in spare:
+            if take[t] < len(pools[t]) and sum(take[x] for x in TIERS) < PER_TIER * len(TIERS):
+                take[t] += 1
+    kept = [q for k in want for q in pools[k][: take[k]]]
     made = Counter(q["card_gen"]["tier"] if q["card_gen"]["kind"] == "answerable" else q["card_gen"]["kind"]
                    for q in kept)
     return {"questions": kept, "made": dict(made), "short": {k: n - made[k] for k, n in want.items() if made[k] < n},
+            "refused": refused, "refused_by_reason": dict(Counter(r["reason"].split(":")[0] for r in refused)),
+            "described_nodes": len(described),
             "answerable": sum(made[t] for t in TIERS), "reserved_nodes": len(reserved), "dropped": dict(got.dropped),
             "notes": got.notes, "link_kinds": [s.key() for s in slots]}
 
@@ -179,5 +242,5 @@ def scripted(questions: list[dict[str, Any]], catalog: Any, backend: Any, log_pa
     return out
 
 
-__all__ = ["DRAWS", "EXITS", "PER_TIER", "SEED", "TIERS", "draw_slots", "hops", "items_of", "known_answers_again", "make",
-           "rare_words", "scripted"]
+__all__ = ["DRAWS", "EXITS", "PER_TIER", "RULES", "SEED", "TIERS", "draw_slots", "hops", "items_of", "known_answers_again", "make",
+           "rare_words", "scripted", "wrong_kind"]

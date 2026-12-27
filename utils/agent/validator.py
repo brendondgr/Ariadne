@@ -271,6 +271,10 @@ class Validator:
                 return _kind_said(text, kinds), n
         return LOST, KIND_TRIES
 
+    def kind_asked(self, question: str, kinds: list[str]) -> str:
+        """One reply to V5's question about any question and kinds, for whoever needs it read the same way."""
+        return self._ask_kind(question, kinds)[0]
+
     def _kind_is_wanted(self, question: str, asked: set[str], got: set[str], facts: "_Facts") -> bool:
         """Does the run's model, asked twice with the kinds in opposite order, name a cited kind both times?
 

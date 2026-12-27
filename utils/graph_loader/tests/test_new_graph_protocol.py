@@ -12,6 +12,7 @@ import hashlib
 import json
 import re
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -138,7 +139,22 @@ def writer(system: str, user: str) -> str:
         return f"the one called {_letters(i)}"
     ref = re.search(r"Refer to the known entity exactly as: (.+)", user).group(1)
     # One wording per question, so the scripted model can tell two questions about one entity apart.
-    return f"What goes with {ref}, case {_letters(user)}?"
+    text = f"What goes with {ref}, case {_letters(user)}?"
+    WANTED[text] = re.search(r"the question asks for the (.+?) entries on the other side", user).group(1)
+    return text
+
+
+#: What each written question was meant to ask for: the scripted judge reads kinds from here.
+WANTED: dict[str, str] = {}
+
+
+def judge(messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Any:
+    assert tools == []
+    user = messages[-1]["content"]
+    question = re.search(r"Question: (.+)", user).group(1)
+    kinds = re.findall(r"^- ([^:\n]+)", user, re.MULTILINE)
+    said = WANTED.get(question) or next((k for k in kinds if k.lower() in question.lower()), "cannot tell")
+    return SimpleNamespace(text=said, status="ok")
 
 
 def _letters(text: str) -> str:
@@ -191,7 +207,7 @@ def run(tmp_path, monkeypatch):
     data = tmp_path / "new"
     r = S.Run(parse(REG), data, MemoryStores(data / "graphs" / "toy-boats" / "canonical"), writer=writer,
               provenance={"commit": "c", "code": "x", "dirty": False}, lookup_root=tmp_path, workers=4)
-    r.model = Oracle(r.work / "probes.json")
+    r.model, r.judge = Oracle(r.work / "probes.json"), judge
     return r
 
 
@@ -238,6 +254,113 @@ def test_a_second_run_gives_the_same_files(run):
     assert first["register"]["hashes"] == again["register"]["hashes"]
     assert first["card"]["sha256"] == again["card"]["sha256"]
     assert first["questions"]["sha256"] == again["questions"]["sha256"]
+
+
+def _made(run: S.Run) -> tuple[list[dict[str, Any]], dict[str, Any]]:
+    entry = run.run(last="questions")["steps"]["questions"]
+    return json.loads((run.work / "probes.json").read_text()), entry
+
+
+def test_only_a_described_node_has_its_name_reworded_and_the_other_kinds_fill_the_forty(run):
+    qs, entry = _made(run)
+    tiers = [q["card_gen"]["tier"] for q in qs if q["card_gen"]["kind"] == "answerable"]
+    assert entry["described_nodes"] == 0 and "reworded_name" not in tiers and len(tiers) == 40
+    assert max(tiers.count(t) for t in set(tiers)) - min(tiers.count(t) for t in set(tiers)) <= 1
+    assert entry["refused_by_reason"]["rewords a name with no description to reword"] > 0
+    held = json.loads((run.work / "questions-made.json").read_text())
+    assert all(set(r) == {"id", "part", "question", "reason"} for r in held["refused"])
+
+
+def test_a_described_node_may_have_its_name_reworded(run, monkeypatch):
+    monkeypatch.setitem(property_graph.READERS, "made-up", lambda location, **_: X.SourceGraph(
+        [X.SourceNode(n.key, n.labels, {**n.properties, "description": f"A thing numbered {n.key}."})
+         for n in source().nodes], source().links))
+    qs, entry = _made(run)
+    assert sum(q["card_gen"]["tier"] == "reworded_name" for q in qs) == 8 and entry["described_nodes"] > 100
+
+
+def test_a_question_that_asks_for_another_kind_is_dropped_with_its_reason(run):
+    wrong: set[str] = set()
+
+    def careless(messages, tools):
+        question = re.search(r"Question: (.+)", messages[-1]["content"]).group(1)
+        r = judge(messages, tools)
+        if _letters(question)[0] in "ab":                              # some are read as asking for something else
+            wrong.add(question)
+            r.text = "Boat" if r.text != "Boat" else "Port"
+        return r
+
+    run.judge = careless
+    qs, entry = _made(run)
+    assert wrong and not wrong & {q["question"] for q in qs}
+    held = json.loads((run.work / "questions-made.json").read_text())
+    said = [r for r in held["refused"] if r["reason"].startswith("asks for another kind")]
+    assert {r["question"] for r in said} == wrong and entry["refused_by_reason"]["asks for another kind"] == len(said)
+    assert re.search(r"wants \w.*, read as \w+ and \w+", said[0]["reason"])
+
+
+def test_wrong_kind_needs_both_replies():
+    q = {"question": "Which people sail?", "card_gen": {"slot": {"target": "Person"}}}
+    order: list[list[str]] = []
+
+    def says(*replies):
+        left = list(replies)
+        return lambda question, kinds: (order.append(kinds), left.pop(0))[1]
+
+    assert P.wrong_kind(q, ["Boat", "Person"], says("Person", "Person")) is None
+    assert order == [["Boat", "Person"], ["Person", "Boat"]]
+    assert "read as Person and Boat" in P.wrong_kind(q, ["Boat", "Person"], says("Person", "Boat"))
+    assert "read as lost and Person" in P.wrong_kind(q, ["Boat", "Person"], says("lost", "Person"))
+
+
+def test_no_question_is_asked_twice(run, monkeypatch):
+    real = CG.generate
+
+    def doubled(*a, **kw):
+        got = real(*a, **kw)
+        got.questions += [copy.deepcopy(q) | {"question": q["question"].upper()} for q in got.questions
+                          if q["card_gen"]["kind"] == "out_of_coverage"]
+        return got
+
+    monkeypatch.setattr(CG, "generate", doubled)
+    qs, entry = _made(run)
+    texts = [q["question"].lower() for q in qs]
+    assert len(set(texts)) == len(texts) and len({q["id"] for q in qs}) == len(qs)
+    assert entry["refused_by_reason"]["the same question twice"] > 0
+
+
+def test_questions_once_made_are_kept_until_the_graph_or_a_rule_changes(run, monkeypatch):
+    first, entry = _made(run)
+    assert entry["kept_from_before"] is False
+    run.writer = run.judge = None                                      # nothing is written or read again
+    second, entry = _made(run)
+    assert second == first and entry["kept_from_before"] is True
+    monkeypatch.setattr(P, "RULES", "another")
+    assert "no writer model" in run.run(last="questions")["steps"]["questions"]["failed"]
+
+
+def test_only_a_probe_cut_off_on_a_busy_machine_is_asked_again(run, monkeypatch):
+    busy = {"reason": "time budget of 600 s spent without an accepted exit", "load": [90.0, 20.0]}
+    assert S.overloaded(busy) and not S.overloaded({**busy, "load": [32.0, 30.0]})
+    assert not S.overloaded({**busy, "reason": "step budget of 16 model calls spent"})
+    monkeypatch.setattr(S.os, "getloadavg", lambda: (3.0, 3.0, 3.0))
+    run.run()
+    path = run.work / "loop-neo4j.json"
+    held = json.loads(path.read_text())
+    cut = held["rows"][0]["case_id"]
+    held["rows"][0] |= {**busy, "status": "insufficient", "ids": [], "sets": []}
+    path.write_text(json.dumps(held))
+    others = held["rows"][1:]
+    monkeypatch.setattr(S.os, "getloadavg", lambda: (90.0, 3.0, 3.0))
+    with pytest.raises(S.StepFailed, match="the load is 90"):
+        run.repeat()
+    monkeypatch.setattr(S.os, "getloadavg", lambda: (3.0, 3.0, 3.0))
+    assert run.repeat() == {"neo4j": [cut]}
+    rows = json.loads(path.read_text())["rows"]
+    assert rows[0]["first_try"]["reason"] == busy["reason"] and rows[0]["status"] == "answered" and rows[1:] == others
+    scored = json.loads((run.work / "loop-neo4j.scored.json").read_text())["per_question"]
+    assert next(p for p in scored if p["case_id"] == cut)["outcome"] == "right"
+    assert run.repeat() == {}                                          # once only
 
 
 def test_no_probe_touches_the_half_kept_for_step_15(run):
@@ -493,7 +616,7 @@ def test_links_as_objects_answer_the_same_questions_and_turn_back(run, tmp_path)
 
     def graph(name: str, fmt: str, **more: Any) -> S.Run:
         r = S.Run(parse({**REG, "name": name, "source": {"format": fmt, "location": str(made)}, **more}), run.data_dir,
-                  MemoryStores(run.data_dir / "graphs" / name / "canonical"), writer=writer, provenance=run.provenance,
+                  MemoryStores(run.data_dir / "graphs" / name / "canonical"), writer=writer, judge=judge, provenance=run.provenance,
                   lookup_root=tmp_path, workers=4)
         r.run(last="scripted")
         return r

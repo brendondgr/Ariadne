@@ -15,6 +15,7 @@ from __future__ import annotations
 import contextlib
 import dataclasses
 import json
+import os
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -34,9 +35,19 @@ ARIADNE_STEPS = ("scripted", "loop")
 #: Model calls and seconds for one probe: what Step 11 measured the default loop with (EXP-2026-12-009).
 #: A request that names no budget gets far less, 6 calls and 60 s, which no Step 11 figure was taken with.
 PROBE_STEPS, PROBE_SECONDS = 16, 600.0
+#: A probe that ended on its time budget while the machine's one-minute load was above this, at its start or
+#: at its end, says nothing about Ariadne. It is listed, and asked again (``repeat``) once the load is at or
+#: below it. The second answer then stands, whatever it is, and the first stays beside it. No other probe is
+#: ever asked again. Written on 2026-12-26, before any run it applies to.
+CALM_LOAD = 32.0
 BACKENDS = ("neo4j", "gremlin")
 MIN_ANSWERABLE = 30
 MAX_LOST = 0.05
+
+
+def overloaded(row: dict[str, Any]) -> bool:
+    """Did this probe end on its time budget on a machine too busy to blame Ariadne for it?"""
+    return "time budget" in str(row.get("reason") or "") and max(row.get("load") or [0]) > CALM_LOAD
 
 
 class StepFailed(Exception):
@@ -162,6 +173,8 @@ class Run:
     stores: Stores
     writer: Callable[[str, str], str] | None = None
     model: Any = None
+    #: ``judge(messages, tools) -> reply``: reads which kind a question wants, for rule V5 and for the probes
+    judge: Any = None
     provenance: dict[str, Any] = dataclasses.field(default_factory=dict)
     source_kw: dict[str, Any] = dataclasses.field(default_factory=dict)
     lookup_root: Path = REPO
@@ -309,6 +322,7 @@ class Run:
         return out
 
     def _questions(self, report: dict[str, Any]) -> dict[str, Any]:
+        from utils.agent.validator import Validator
         from utils.specialists.schema.build import build_dataset_schema
         from utils.specialists.schema.registry import SchemaRegistry
 
@@ -317,14 +331,24 @@ class Run:
         ds = self.reg.name
         if self.reg.probes_from:
             return self._questions_of_another(nodes)
-        if self.writer is None:
-            raise StepFailed("no writer model was given")
-        registry = SchemaRegistry(datasets={ds: build_dataset_schema(
-            ds, self.canonical / "nodes.jsonl", self.canonical / "relationships.jsonl")})
         exact = {b: self.stores.exact(b, self.catalog(b)) for b in BACKENDS}
-        got = P.make(json.loads(self.card_path.read_text()), registry, exact["neo4j"], self.writer, nodes,
-                     split_as=self.reg.split_as, workers=self.workers)
-        qs = got.pop("questions")
+        # questions once made are kept: every later run of this graph is asked the same ones
+        made_from = {"rules": P.RULES, "seed": P.SEED, "graph": report["steps"]["register"]["hashes"],
+                     "card": report["steps"]["card"]["sha256"], "split_as": self.reg.split_as}
+        keep = self.work / "questions-made.json"
+        held = json.loads(keep.read_text()) if keep.exists() else {}
+        kept = held.get("made_from") == made_from
+        if not kept:
+            if self.writer is None or self.judge is None:
+                raise StepFailed("no writer model was given")
+            registry = SchemaRegistry(datasets={ds: build_dataset_schema(
+                ds, self.canonical / "nodes.jsonl", self.canonical / "relationships.jsonl")})
+            held = {"made_from": made_from, **P.make(
+                json.loads(self.card_path.read_text()), registry, exact["neo4j"], self.writer, nodes,
+                kind_of=Validator(self.catalog("neo4j"), judge=self.judge).kind_asked, split_as=self.reg.split_as, workers=self.workers)}
+            write_json(keep, held)
+        got = {k: v for k, v in held.items() if k not in ("made_from", "questions", "refused")} | {"kept_from_before": kept}
+        qs = held["questions"]
         write_json(self.work / "probes.json", qs)
         again = {b: P.known_answers_again(qs, exact[b]) for b in BACKENDS}
         out = {**got, "sha256": file_sha256(self.work / "probes.json"), "known_answers_that_disagree": again}
@@ -400,9 +424,15 @@ class Run:
                 write_json(self.work / f"loop-{b}.scored.json", scored)
                 rows_by[b] = {r["case_id"]: r for r in rows}
                 s = scored["summary"]
+                loads = [x for r in rows for x in r.get("load") or []]
                 out[b] = {k: s[k] for k in ("n", "outcomes", "by_part", "status", "model_less", "budget_exits",
                                             "mean_wall_s")}
                 out[b]["harness_errors"] = s["status"].get("harness_error", 0)
+                calls = sum(r.get("model_calls") or 0 for r in rows)
+                out[b] |= {"seconds_per_call": round(sum(r.get("model_s") or 0 for r in rows) / max(1, calls), 2),
+                           "kind_calls": sum(r.get("kind_calls") or 0 for r in rows),
+                           "load": [min(loads, default=0), max(loads, default=0)],
+                           "to_repeat": [r["case_id"] for r in rows if overloaded(r)]}
         out["same_status_and_ids"] = sum(
             rows_by["neo4j"][i["id"]].get("ids") == rows_by["gremlin"][i["id"]].get("ids")
             and rows_by["neo4j"][i["id"]]["status"] == rows_by["gremlin"][i["id"]]["status"] for i in items)
@@ -411,6 +441,30 @@ class Run:
         if any(out[b]["model_less"] > MAX_LOST * len(items) for b in BACKENDS):
             raise self._fail("more than 5% of the runs lost the model", **out)
         return out
+
+    def repeat(self) -> dict[str, list[str]]:
+        """Ask the overloaded probes again, now that the machine is calm. The first answers stay on record."""
+        from scripts.era2_step11 import score_run
+
+        if (load := os.getloadavg()[0]) > CALM_LOAD:
+            raise StepFailed(f"the load is {load:.0f}; probes are asked again at {CALM_LOAD:.0f} or below")
+        items = {i["id"]: i for i in P.items_of(self._probes(), self.reg.name)}
+        done: dict[str, list[str]] = {}
+        with name_lookup(self.data_dir, self.reg.name, root=self.lookup_root):
+            for b in BACKENDS:
+                path = self.work / f"loop-{b}.json"
+                held = json.loads(path.read_text())
+                cat = self.catalog(b)
+                exact = self.stores.exact(b, cat)
+                (self.work / f"loop-{b}-repeat").mkdir(exist_ok=True)
+                for n, old in enumerate(held["rows"]):
+                    if overloaded(old) and "first_try" not in old:
+                        new = self._one(items[old["case_id"]], cat, exact, self.work / f"loop-{b}-repeat")
+                        held["rows"][n] = {**new, "first_try": old}
+                        done.setdefault(b, []).append(old["case_id"])
+                write_json(path, held)
+                write_json(self.work / f"loop-{b}.scored.json", score_run(path, items))
+        return done
 
     def _one(self, item: dict[str, Any], catalog: Any, exact: Any, logs: Path) -> dict[str, Any]:
         """One probe through the default loop. A fault is a row, never an exception."""
@@ -422,9 +476,10 @@ class Run:
         from utils.agent.contracts import AgentRequest, Budget
         from utils.agent.handles import HandleStore
         from utils.agent.log import RunLog
+        from utils.agent.validator import judged
 
         row: dict[str, Any] = {"case_id": item["id"], "part": item["part"], "exit_kind": item["exit_kind"]}
-        t0 = time.monotonic()
+        t0, load = time.monotonic(), os.getloadavg()[0]
         try:
             path = _fresh(logs / f"{item['id']}.sqlite")
             with RunLog(path) as log:
@@ -432,11 +487,18 @@ class Run:
                                                 budget=Budget(steps=PROBE_STEPS, seconds=PROBE_SECONDS)))
                 handles = HandleStore(path, rid)
                 try:
-                    session, _ = open_session(catalog, exact, handles)
+                    session, _ = open_session(catalog, exact, handles, judge=self.judge)
                     env = L.drive(log, rid, self.model, session)
                     touched = {i for h in handles.handles() for i in handles.get(h).ids}
                     row["path"] = env.path
-                    return _fill_row(row, env, log.events(rid), touched, {}, round(time.monotonic() - t0, 2))
+                    row = _fill_row(row, env, log.events(rid), touched, {}, round(time.monotonic() - t0, 2))
+                    row["load"] = [round(load, 1), round(os.getloadavg()[0], 1)]
+                    # what V5 asked the model counts as model calls too
+                    asked = [j for v in row.get("verdicts") or [] if (j := judged(v.get("detail") or ""))]
+                    row["kind_calls"] = sum(j["calls"] for j in asked)
+                    row["model_calls"] += row["kind_calls"]
+                    row["model_s"] = round(row["model_s"] + sum(j["seconds"] for j in asked), 2)
+                    return row
                 finally:
                     handles.close()
         except Exception as exc:  # noqa: BLE001 - counted, not hidden
