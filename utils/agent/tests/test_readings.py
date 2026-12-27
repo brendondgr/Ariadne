@@ -46,6 +46,8 @@ _ROWS = {
     **{f"HC{i}": ("Herb", "Many Basil", "") for i in range(1, 6)},
     "DS1": ("Dish", "Lamb Roast", ""), "DS2": ("Dish", "Green Tea", ""), "DS3": ("Dish", "Fruit Salad", ""),
     "DS4": ("Dish", "Egg Pie", ""),
+    "HB8": ("Herb", "Pepperleaf", "A climbing plant."), "TL2": ("Tool", "PEPPERLEAF", "A brand of grinder."),
+    "HB9": ("Herb", "Bayleaf", ""), "HB0": ("Herb", "BAYLEAF", ""),
     "RG1": ("Region", "North Valley", ""), "RG2": ("Region", "South Coast", ""), "RG3": ("Region", "High Plain", ""),
 }
 _EDGES = [("HB1", "seasons", "DS1"), ("HB2", "seasons", "DS2"), ("HB2", "seasons", "DS3"),
@@ -53,7 +55,8 @@ _EDGES = [("HB1", "seasons", "DS1"), ("HB2", "seasons", "DS2"), ("HB2", "seasons
           ("HB3", "seasons", "DS1"), ("TL1", "makes", "DS4"), ("HB3", "seasons", "DS4"),
           ("HB4", "seasons", "DS1"), ("HB5", "seasons", "DS1"), ("HB6", "seasons", "DS1"),
           *[(f"HC{i}", "seasons", f"DS{min(i, 4)}") for i in range(1, 6)], ("HC5", "seasons", "DS1"),
-          ("HC4", "seasons", "DS1"), ("HC4", "seasons", "DS2")]
+          ("HC4", "seasons", "DS1"), ("HC4", "seasons", "DS2"),
+          ("HB8", "seasons", "DS1"), ("HB8", "growsIn", "RG1"), ("TL2", "makes", "DS1"), ("HB9", "seasons", "DS1"), ("HB0", "seasons", "DS2")]
 CAT = catalog_for(CARD)
 
 
@@ -202,6 +205,32 @@ def test_a_silent_pick_of_one_twin_is_caught(go):
 def test_a_silent_pick_after_trying_both_is_caught(go):
     env, _, _ = go(Q, [dishes("HB1") + dishes("HB2"), finish("set:1")])
     assert lists(env) == {"HB1": [["DS1"]], "HB2": [["DS2", "DS3"]]}
+
+
+SEASONS = [[("expand", {"from": "set:1", "relation": "seasons", "direction": "out"})], finish("set:2")]
+PEPPER = [look("Pepperleaf"), *SEASONS]
+
+
+def test_a_twin_in_other_capitals_is_shared(go):
+    """The look-up takes the one-word name with the capitals as written, and says nothing of the other."""
+    for n, (name, entry) in enumerate([("Bayleaf", "HB9"), ("BAYLEAF", "HB0")]):        # capitals alone decide nothing
+        env, _, _ = go(f"What does {name} season?", [look(name), *SEASONS], p=f"{go.path}{n}")
+        with RunLog(f"{go.path}{n}", commit="c") as log:
+            found = next(e.payload["content"] for e in log.events(env.run_id) if e.type == "tool_result")
+        assert found["status"] == "found" and found["ids"] == [entry] and "also" not in found
+        assert lists(env) == {"HB0": [["DS2"]], "HB9": [["DS1"]]}
+
+
+@pytest.mark.parametrize("question, by", [("What does the herb Pepperleaf season?", "kind"),
+                                          ("What does Pepperleaf (HB8) season?", "identifier")])
+def test_a_kind_or_an_identifier_decides_between_capitals(go, question, by):
+    env, _, _ = go(question, PEPPER)
+    assert ids(env) == [["DS1"]] and [(i.by, i.chosen.id) for i in env.interpretations] == [(by, "HB8")]
+
+
+def test_an_entity_found_by_its_identifier_has_no_twin(go):
+    env, rows, _ = go("What does HB8 season?", [look("HB8"), *SEASONS])
+    assert ids(env) == [["DS1"]] and rows == [] and env.interpretations == []
 
 
 # -- A3 ------------------------------------------------------------------------ #

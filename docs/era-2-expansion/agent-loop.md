@@ -134,7 +134,9 @@ rules run when a `finish` has passed the validator and before the run ends, and 
 `ARIADNE_AGENT_CLARIFY` on. They change nothing the model is shown.
 
 **A1. The trigger is evidence.** The look-up of this run reported the name as shared: it refused with
-`ambiguous_anchor`, or found one entity and named another of exactly the same name beside it. A property
+`ambiguous_anchor`, or found one entity and named another of exactly the same name beside it. The look-up reads
+the capitals of a one-word name, so when it found one entity by its name, every entity with that name in other
+capitals counts too. Capitals alone do not decide which is meant. A property
 value that several entities hold is refused the same way and is not a name. A name is also shared
 when the question writes it in full, every entity the run's steps started from by identifier carries it,
 and the name index holds more than one: the model then chose one, or tried several and cited one, without
@@ -385,10 +387,10 @@ The files arrive with their phases:
 | C5 | `test_labels_are_made_distinct` |
 | C6 | `test_an_answer_at_the_step_cap_leaves_four_calls`, `test_an_answer_at_the_time_budget_leaves_time`, `test_waiting_time_is_not_charged` |
 | C7 | `test_accept_opens_no_store_and_no_model` |
-| A1 | `test_a_name_found_beside_its_twin_is_shared`, `test_a_value_several_entities_have_is_not_a_shared_name`, `test_a_silent_pick_of_one_twin_is_caught`, `test_a_silent_pick_after_trying_both_is_caught`, `test_no_shared_name_changes_nothing` |
+| A1 | `test_a_name_found_beside_its_twin_is_shared`, `test_a_value_several_entities_have_is_not_a_shared_name`, `test_a_silent_pick_of_one_twin_is_caught`, `test_a_silent_pick_after_trying_both_is_caught`, `test_a_twin_in_other_capitals_is_shared`, `test_an_entity_found_by_its_identifier_has_no_twin`, `test_no_shared_name_changes_nothing` |
 | A2 | `test_an_unused_shared_name_is_not_relevant` |
 | A3 | `test_each_reading_is_run_alone`, `test_same_results_need_no_choice`, `test_a_filter_and_a_set_operation_are_repeated`, `test_a_step_that_cannot_be_repeated_leaves_the_answer`, `test_a_store_that_fails_during_the_review_leaves_the_answer`, `test_the_twin_that_was_not_tried_is_found` |
-| A4 | `test_a_written_identifier_decides`, `test_a_kind_beside_the_name_decides`, `test_only_one_reading_finds_anything`, `test_a_linked_entity_decides`, `test_a_link_to_both_decides_nothing` |
+| A4 | `test_a_written_identifier_decides`, `test_a_kind_beside_the_name_decides`, `test_a_kind_or_an_identifier_decides_between_capitals`, `test_only_one_reading_finds_anything`, `test_a_linked_entity_decides`, `test_a_link_to_both_decides_nothing` |
 | A5 | `test_descriptive_words_decide_nothing_by_default`, `test_the_model_is_not_asked_without_extra_words`, `test_two_agreeing_replies_with_quotations_decide`, `test_a_reply_that_does_not_count` |
 | A6 | `test_every_list_is_shown_and_nobody_is_asked`, `test_an_entry_that_finds_nothing_is_named`, `test_two_shared_names_multiply`, `test_a_set_that_is_not_about_the_name_is_given_once`, `test_an_incomplete_list_makes_the_answer_partial`, `test_each_entry_has_its_own_value` |
 | A7 | `test_above_the_limit_the_caller_is_asked`, `test_the_caller_is_asked_and_the_choice_is_the_answer`, `test_five_readings_show_four`, `test_labels_and_details_come_from_the_graph`, `test_a_caller_who_cannot_answer_gets_every_reading`, `test_the_likelier_reading_is_marked_not_given`, `test_a_run_that_stops_names_the_entries_it_never_tried`, `test_a_stop_that_is_not_about_the_name_stays_as_it_is` |
@@ -468,3 +470,6 @@ The files arrive with their phases:
 10. **2026-12-27, A1 (Step 12), after the second small proof.** In one of its 60 development runs the model started from
    both entries of a name, found through a ranked list, and cited one without a word about the other. A1 looked only at
    runs that started from one entity.
+11. **2026-12-27, A1 (Step 12), after the counted measurement (EXP-2026-12-023), before its code.** "Evilnum" is a group and "EVILNUM" a
+   software. The look-up found the one with the capitals written and named no other, so one entry was given silently in 15 of the
+   23 wrong runs. It is the only such name in the two graphs.

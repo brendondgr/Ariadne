@@ -202,10 +202,12 @@ class Readings:
                 continue
             cands = [x for x in c.get("candidates") or [] if isinstance(x, dict)]
             if c.get("code") != "ambiguous_anchor":
-                if c.get("status") != "found" or len(cands) != 1 or not c.get("also"):
+                if c.get("status") != "found" or len(cands) != 1:
                     continue
                 own = _toks(cands[0].get("name") or "")
-                cands += [x for x in c["also"] if _toks(x.get("name") or "") == own]
+                cands += [x for x in c.get("also") or [] if _toks(x.get("name") or "") == own]
+                if cands[0].get("how") == "name":   # the look-up reads the capitals of a one-word name
+                    cands += [{"id": e.entity_id, "label": e.label, "name": e.name} for e in self._names() if list(e.words) == own]
             text = str((asked.get(e.payload["id"]) or {}).get("text") or "")
             names = {" ".join(_toks(x.get("matched") or x.get("name") or "")) for x in cands}
             if len(names) != 1:         # one value several entities have, or several names: not a shared name
@@ -225,23 +227,27 @@ class Readings:
         gs = list(out.values())
         return [g for g in gs if not any(g is not h and g.store_ids < h.store_ids for h in gs)]
 
+    def _names(self) -> list[Any]:
+        """Every entity's own name in the name index; none for a graph without one."""
+        from utils.specialists.resolve import ladder as L
+
+        try:
+            return [e for e in L.exact_index(self.tools.name_dataset).entries if e.how == "name"]
+        except Exception:  # noqa: BLE001 - no name index for this graph: no twin is known
+            return []
+
     def _started_from(self, events: list[Event]) -> list[Shared]:
         """A name the question writes in full, when every entity the run's steps started from by id carries it
         and more than one does: the model took one of them, or tried several and cited one, from a ranked list
         say, and was told of no twin. A run that started from other entities too read the question as a
         description, not as this name."""
-        from utils.specialists.resolve import ladder as L
-
         question = _toks(events[0].payload.get("question") or "")
         ids = {str(i).upper() for e in events if e.type == "tool_call" and e.payload.get("name") == "expand"
                for x in [(e.payload.get("arguments") or {}).get("from")] for i in (x if isinstance(x, list) else [x])
                if i is not None and not str(i).startswith("set:")}
         if not ids:
             return []
-        try:
-            names = [e for e in L.exact_index(self.tools.name_dataset).entries if e.how == "name"]
-        except Exception:  # noqa: BLE001 - no name index for this graph: no twin is known
-            return []
+        names = self._names()
         written = {e.words for e in names if e.entity_id.upper() in ids and _has(list(e.words), question)}
         out = []
         for w in sorted(written):

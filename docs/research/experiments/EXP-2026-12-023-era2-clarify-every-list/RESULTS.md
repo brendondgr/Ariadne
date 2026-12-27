@@ -35,9 +35,10 @@ Every run of E counted as wrong is in `data/wrong-e.json` (140 runs of 3,470).
 
 - **"Evilnum", 15 runs: 3 questions, each in all 5 runs. One entry is given without a word about the other.** The graph holds the group
   "Evilnum" (G0120) and the software "EVILNUM" (S0568). The look-up takes the one written with the same capitals as the only match and
-  reports no twin, so rule A1 has nothing to act on. It is a gap in the rule, not chance. Three names in ATT&CK differ only by capitals: Evilnum,
-  "Multi-Factor Authentication" (T1556.006, M1032) and "At" (T1053.002, S0110). CAPEC was not checked. Nothing was
-  changed after seeing this. Without Evilnum, E is apart on 578 of 590 and wrong on 8 (A: 43 and 45); that is a look back, not a result.
+  reports no twin, so rule A1 has nothing to act on. It is a gap in the rule, not chance. **Corrected the
+  same day:** Evilnum is the only name affected. Two more names in ATT&CK differ only by capitals, but the look-up ignores capitals in names of
+  several words ("Multi-Factor Authentication") and finds neither entry of a name as short as "At". In CAPEC no two
+  entries the look-up can find share a name. The measured code was not changed. Without Evilnum, E is apart on 578 of 590 and wrong on 8 (A: 43 and 45); that is a look back, not a result.
 - **Lists nobody asked for, 8 runs** (Carbanak 4, Machete 2, Akira 1, Detection of Server 1): both entries' own lists are there and rightly
   labelled, with further sets beside them, mostly sub-techniques where techniques were asked for.
 
