@@ -99,9 +99,9 @@ def neo4j_snapshot(driver: Any, *, id_prop: str = "id", where: str = "") -> Snap
     return out
 
 
-def gremlin_snapshot(client: Any, *, id_prop: str = "id", list_props: frozenset[str] = frozenset(),
+def gremlin_snapshot(client: Any, *, id_prop: str = "id", list_props: frozenset[tuple[str, str]] = frozenset(),
                      labels: Iterable[str] | None = None, timeout_s: float = 300.0) -> Snapshot:
-    """Everything the server holds. ``list_props`` are the names that hold lists in the canonical graph:
+    """Everything the server holds. ``list_props`` are the kinds and names that hold lists in the canonical graph:
     a list of one and a single value look alike in Gremlin's reply, so the reader has to be told."""
     out = Snapshot()
     names = sorted(labels) if labels is not None else None
@@ -112,13 +112,13 @@ def gremlin_snapshot(client: Any, *, id_prop: str = "id", list_props: frozenset[
         return client.submit(q, bindings=bind, request_options={"evaluationTimeout": int(timeout_s * 1000)}).all().result(
             timeout=timeout_s)
 
-    def value(k: str, vs: list[Any]) -> Any:
-        if k in list_props:
+    def value(kind: str, k: str, vs: list[Any]) -> Any:
+        if (kind, k) in list_props:
             return [x for v in vs for x in (v if isinstance(v, list) else [v])]
         return vs[0] if len(vs) == 1 else vs
 
     for r in ask(f"{start}.project('l', 'p').by(label()).by(valueMap())"):
-        p = {k: value(k, v) for k, v in r["p"].items()}
+        p = {k: value(r["l"], k, v) for k, v in r["p"].items()}
         out.add(p.pop(id_prop, None), [r["l"]], p)
     for r in ask(f"{start}.outE().project('t', 'a', 'b', 'p').by(label()).by(outV().values('{id_prop}'))"
                  f".by(inV().values('{id_prop}')).by(valueMap())"):
@@ -149,8 +149,9 @@ def differences(want: Snapshot, got: Snapshot) -> dict[str, Any]:
             "counts": counts, "examples": {k: v[:SHOWN] for k, v in found.items() if v}}
 
 
-def list_properties(nodes: Iterable[dict[str, Any]]) -> frozenset[str]:
-    return frozenset(k for n in nodes for k, v in stored_properties(n["properties"]).items() if isinstance(v, list))
+def list_properties(nodes: Iterable[dict[str, Any]]) -> frozenset[tuple[str, str]]:
+    """``(kind, property)`` for every property that holds a list on a node of the kind."""
+    return frozenset((n["label"], k) for n in nodes for k, v in stored_properties(n["properties"]).items() if isinstance(v, list))
 
 
 __all__ = ["Snapshot", "canonical_snapshot", "differences", "gremlin_snapshot", "list_properties", "neo4j_snapshot"]

@@ -62,7 +62,7 @@ class Stores(Protocol):
     """The graph's two stores. The live ones are :class:`LiveStores`; tests give their own."""
 
     def load(self, backend: str) -> dict[str, Any]: ...
-    def snapshot(self, backend: str, list_props: frozenset[str]) -> C.Snapshot: ...
+    def snapshot(self, backend: str, list_props: frozenset[tuple[str, str]]) -> C.Snapshot: ...
     def exact(self, backend: str, catalog: Any) -> Any: ...
     def close(self) -> None: ...
 
@@ -118,7 +118,7 @@ class LiveStores:
         write(self._client(backend), list(read_jsonl(target.nodes_path)), list(read_jsonl(target.relationships_path)))
         return {"loaded": True, "seconds": round(time.monotonic() - t0, 1)}
 
-    def snapshot(self, backend: str, list_props: frozenset[str]) -> C.Snapshot:
+    def snapshot(self, backend: str, list_props: frozenset[tuple[str, str]]) -> C.Snapshot:
         c = self._client(backend)
         return C.neo4j_snapshot(c) if backend == "neo4j" else C.gremlin_snapshot(c, list_props=list_props)
 

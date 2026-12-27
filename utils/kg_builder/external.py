@@ -26,6 +26,13 @@ The rules:
   real one is dropped. A source in Ariadne's own format states its kinds, and they are kept (``kinds_stated``).
 * **Values:** dates and times as ISO text; map points dropped, and counted; the rest by
   :mod:`utils.kg_builder.property_encoding`.
+* **A property that is a list on some nodes of a kind and one value on others** is stored as a list on all
+  of that kind that have it. Gremlin returns one value and a list of one alike, so nobody could tell them
+  apart there, and a filter would work differently on the two databases. It is decided kind by kind, as the
+  card gives every kind its own property types: a property that is one value on all of a kind stays one,
+  whatever another kind does. No text changes, and a node without the property gets none. Counted in the notes.
+  In such a property a list that holds lists, maps or several types gets its odd parts as JSON text: the
+  stores would otherwise keep that whole list as one text (:mod:`utils.kg_builder.property_encoding`).
 * **A node's name** is the value of its label's key property: ``name``, ``title`` or ``<label>Name``; else
   a text property ending in ``name`` if most nodes have their own value (an order's ``shipName`` is its
   customer's name, not its own); else a property that is different on every node of the label. A node left without one is named by its
@@ -46,7 +53,7 @@ from typing import Any
 from .exporters.gremlin import export_gremlin_artifacts
 from .exporters.neo4j_csv import export_neo4j_csv_artifacts
 from .io import file_sha256, write_json, write_jsonl, write_text
-from .property_encoding import stored_properties
+from .property_encoding import is_json_encoded, stored_properties
 
 RESERVED = ("id", "eid", "attack_id", "stix_type", "properties_json")
 _SAFE = re.compile(r"^[A-Za-z][A-Za-z0-9_]*$")
@@ -125,6 +132,12 @@ def _value(v: Any) -> Any:
     if isinstance(v, (list, tuple)):
         return [x for x in (_value(i) for i in v) if x is not None]
     return v
+
+
+def _as_list(v: Any) -> list[Any]:
+    """``v`` as a list both stores hold as a list: of one type, anything but a plain value as its JSON text."""
+    items = v if isinstance(v, list) else [v]
+    return [x if isinstance(x, str) else json.dumps(x, sort_keys=True) for x in items] if is_json_encoded(items) else items
 
 
 def key_property(label: str, rows: list[dict[str, Any]]) -> str | None:
@@ -254,6 +267,15 @@ def normalise(src: SourceGraph) -> Canonical:
         rows[n.labels[0]].append(clean[n.key])
     keys = {lab: key_property(labels[lab], rows[lab]) for lab in props}
 
+    forms: dict[tuple[str, str], set[str]] = defaultdict(set)
+    for n in nodes:
+        for p, v in clean[n.key].items():
+            if v != []:
+                forms[n.labels[0], p].add("one" if not isinstance(v, list) else "text" if is_json_encoded(v) else "list")
+    lists = {k for k, f in forms.items() if len(f) > 1}
+    mixed: set[tuple[str, str]] = set()
+    changed: set[str] = set()
+
     order = sorted(nodes, key=lambda n: (n.labels[0], n.key))
     public = [n.public_id for n in order if n.public_id is not None]
     if len(set(public)) != len(public) or any(not _PUBLIC.match(p) for p in public):
@@ -266,6 +288,11 @@ def normalise(src: SourceGraph) -> Canonical:
         name = p.get(k) if k else None
         if k == "name":
             p.pop("name", None)
+        for q in p:
+            if (n.labels[0], q) in lists and p[q] != (new := _as_list(p[q])):
+                p[q] = new
+                mixed.add((n.labels[0], q))
+                changed.add(n.key)
         own = [labels[x] for x in n.labels]
         if others and n.labels[1:]:
             p[others] = list(n.labels[1:])
@@ -284,7 +311,10 @@ def normalise(src: SourceGraph) -> Canonical:
                (("labels", labels), ("link_types", types), *((f"{lab} properties", m) for lab, m in props.items()),
                 *((f"{t} properties", m) for t, m in eprops.items()))}
     notes = {"renamed": {k: v for k, v in renamed.items() if v}, "tool_labels_left_out": dict(skipped),
-             "links_left_out_with_them": len(src.links) - len(links), "values_dropped": dict(sorted(dropped.items())), **unlabelled, **several}
+             "links_left_out_with_them": len(src.links) - len(links), "values_dropped": dict(sorted(dropped.items())),
+             **unlabelled, **several}
+    if mixed:
+        notes["made_lists"] = {"properties": len(mixed), "entities": len(changed)}
     return Canonical(recs, edges, {ids[k]: k for k in ids}, {labels[lab]: k for lab, k in keys.items()}, notes)
 
 

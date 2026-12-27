@@ -157,6 +157,65 @@ def test_the_card_offers_the_other_labels_as_a_property_to_filter(tmp_path: Path
     assert "King" not in card["node_labels"]
 
 
+# -- a property that is a list on some nodes only ----------------------------- #
+
+def mixed() -> X.SourceGraph:
+    nodes = [node("a", "Paper", name="A", topic=["red", "blue"], year=1), node("b", "Paper", name="B", topic="red", year=2),
+             node("c", "Paper", name="C", year=3), node("d", "Paper", name="D", topic=[], year=4),
+             node("i", "Paper", name="I", topic=["odd", ["in", "side"]], year=5),
+             node("e", "Talk", name="E", topic="red"), node("f", "Talk", name="F", topic="green"),
+             node("g", "Book", title=["Ga", "Gb"]), node("h", "Book", title="Ha")]
+    return X.SourceGraph(nodes, [X.SourceLink("CITES", "a", "b", {}, "1")])
+
+
+def test_a_property_that_is_a_list_once_is_a_list_on_every_node_of_the_kind_that_has_it() -> None:
+    g = X.normalise(mixed())
+    got = by_key(g)
+    assert [got[k]["properties"].get("topic") for k in "abcd"] == [["red", "blue"], ["red"], None, []]
+    assert "topic" not in got["c"]["properties"]
+    assert [got[k]["properties"]["year"] for k in "abcd"] == [1, 2, 3, 4]
+    assert g.notes["made_lists"] == {"properties": 2, "entities": 3}
+
+
+@pytest.mark.parametrize(("values", "want"), [
+    ([["a"], ["b", ["c", 1]]], [["a"], ["b", '["c", 1]']]), (["a", [["b"]]], [["a"], ['["b"]']]), ([["a"], [1, "b"]], [["a"], ["1", "b"]]),
+    ([1, [2, 3]], [[1], [2, 3]])])
+def test_every_form_beside_a_list_becomes_a_list_the_stores_can_hold(values: list, want: list) -> None:
+    g = X.normalise(X.SourceGraph([node(str(i), "Paper", name=f"P{i}", x=v) for i, v in enumerate(values)], []))
+    got = [by_key(g)[str(i)]["properties"]["x"] for i in range(len(values))]
+    assert got == want
+    assert all(isinstance(X.stored_view({"x": v})["x"], list) for v in got)
+
+
+@pytest.mark.parametrize("values", [[[["a"]], [["b"], "c"]], [["a"], ["b", "c"]], [["a"], []], ["a", "b"], [{"m": 1}, {"m": 2}]])
+def test_a_property_with_one_form_on_a_kind_is_left_as_it_is(values: list) -> None:
+    g = X.normalise(X.SourceGraph([node(str(i), "Paper", name=f"P{i}", x=v) for i, v in enumerate(values)], []))
+    assert [by_key(g)[str(i)]["properties"]["x"] for i in range(len(values))] == values
+    assert "made_lists" not in g.notes
+
+
+def test_another_kind_keeps_its_single_values() -> None:
+    got = by_key(X.normalise(mixed()))
+    assert [got[k]["properties"]["topic"] for k in "ef"] == ["red", "green"]
+
+
+def test_a_name_is_still_the_text_it_was() -> None:
+    got = by_key(X.normalise(mixed()))
+    assert (got["h"]["name"], got["h"]["properties"]["title"]) == ("Ha", ["Ha"])
+    assert got["b"]["name"] == "B"
+
+
+def test_the_card_says_list_for_that_kind_only(tmp_path: Path) -> None:
+    from utils.kg_builder.card import build_card
+
+    props = build_card(X.write_canonical(X.normalise(mixed()), tmp_path, "made-up"))["node_properties"]
+    assert (props["Paper"]["topic"]["type"], props["Talk"]["topic"]["type"]) == ("array", "string")
+
+
+def test_a_graph_without_such_a_property_says_nothing_of_it() -> None:
+    assert "made_lists" not in X.normalise(people()).notes
+
+
 # -- both real databases ------------------------------------------------------ #
 
 @pytest.mark.integration
@@ -174,6 +233,9 @@ def test_both_databases_hold_the_same_and_filter_the_same(tmp_path: Path) -> Non
     src = people()
     src.nodes += [node("empty"), node("told", name="Una"), node("own", "Being", "Unlabelled", name="Taken")]
     src.links.append(X.SourceLink("OWNS", "told", "d1", {}, "2"))
+    more = mixed()
+    src.nodes += [X.SourceNode(n.key, ("Being", *n.labels), n.properties) for n in more.nodes]
+    src.links += more.links
     neo, gre = os.environ["ARIADNE_EMPTY_STORES"].split(",")
     reg = parse({"name": "made-up", "group": "unseen", "source": {"format": "simplekg", "location": "none"},
                  "stores": {"neo4j": neo, "gremlin": gre}, "licence": "none", "publish": False})
@@ -199,5 +261,9 @@ def test_both_databases_hold_the_same_and_filter_the_same(tmp_path: Path) -> Non
             assert set(tools.handles.get(got["handle"]).ids) == kings
             got = tools.call("filter", {"set": persons.handle, "property": "seen", "op": "<=", "value": "2020-04-11T20:00:40"})
             assert [n["name"] for n in nodes if n["id"] in tools.handles.get(got["handle"]).ids] == ["Ann"]
+            for kind, op, names in (("Paper", "contains", ["A", "B"]), ("Talk", "=", ["E"])):
+                some = tools.handles.put(kind, [n["id"] for n in nodes if n["label"] == kind], query="test", origin={"tool": "test"})
+                got = tools.call("filter", {"set": some.handle, "property": "topic", "op": op, "value": "red"})
+                assert sorted(n["name"] for n in nodes if n["id"] in tools.handles.get(got["handle"]).ids) == names
     finally:
         stores.close()
