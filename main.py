@@ -31,7 +31,7 @@ from utils.yolo import YoloRunner
 logger = logging.getLogger("ariadne.main")
 
 
-def setup_logging(job_type: str) -> Path:
+def setup_logging(job_type: str, console_level: int = logging.INFO) -> Path:
     """Set up logging to console and a sequential log file.
 
     Format: logs/<sequence_number>-<job_type>.log
@@ -77,6 +77,7 @@ def setup_logging(job_type: str) -> Path:
     # Console Handler
     console_handler = logging.StreamHandler(sys.stdout)
     console_handler.setFormatter(formatter)
+    console_handler.setLevel(console_level)
     root_logger.addHandler(console_handler)
 
     # File Handler
@@ -328,6 +329,32 @@ VERSION OVERRIDES (--docker start only)
         help="Use the OpenAI-compatible LLM drafter when planning for --query",
     )
 
+    agent = parser.add_argument_group(
+        "Agent (one question, one graph)",
+        "Let the agent loop answer. When a name in the question belongs to several entries and the "
+        "question does not say which is meant, it asks you (with ARIADNE_AGENT_CLARIFY on).",
+    )
+    agent.add_argument("--ask", metavar="QUESTION", help="Put a question to the agent loop")
+    agent.add_argument("--source", metavar="GRAPH", help="With --ask, the graph to ask (e.g. attack, capec)")
+    agent.add_argument(
+        "--answer",
+        nargs="+",
+        metavar=("RUN_ID", "CHOICE"),
+        help="Answer a waiting run: a number, 'a' for all, or a name or identifier; "
+        "without a choice, show its question again",
+    )
+    agent.add_argument(
+        "--switch",
+        nargs=2,
+        metavar=("RUN_ID", "ID"),
+        help="Show the answer for another entry of the same name, as a new run",
+    )
+    agent.add_argument(
+        "--readings",
+        action="store_true",
+        help="List every shared name the runs met and how each was read",
+    )
+
     evaluation = parser.add_argument_group(
         "Evaluation (Wk 11-13)",
         "Score the planner and the two specialists against snapshot-derived gold "
@@ -405,6 +432,8 @@ VERSION OVERRIDES (--docker start only)
         job_type = "plan"
     elif args.query:
         job_type = "query"
+    elif args.ask or args.answer or args.switch or args.readings:
+        job_type = "agent"
     elif args.component_eval:
         job_type = "component-eval"
     elif args.e2e_eval:
@@ -419,7 +448,8 @@ VERSION OVERRIDES (--docker start only)
         sys.exit(0)
 
     # Set up logging for the selected job
-    log_file = setup_logging(job_type)
+    # The agent commands hold a conversation, so only warnings interrupt it.
+    log_file = setup_logging(job_type, logging.WARNING if job_type == "agent" else logging.INFO)
 
     logger.info(f"Starting job: {job_type}")
     logger.info(f"Log file: {log_file}")
@@ -510,6 +540,19 @@ VERSION OVERRIDES (--docker start only)
             if code == 2:
                 sys.exit(2)
             logger.info("Job completed successfully.")
+        elif job_type == "agent":
+            from utils.agent import cli as agent_cli
+
+            if args.ask:
+                code = agent_cli.run_ask(args.ask, args.source)
+            elif args.answer:
+                code = agent_cli.run_answer(args.answer[0], args.answer[1:])
+            elif args.switch:
+                code = agent_cli.run_switch(*args.switch)
+            else:
+                code = agent_cli.run_readings()
+            if code:
+                sys.exit(code)
         elif args.component_eval:
             from utils.evaluation.run_component_eval import main as run_component_eval
             run_component_eval(["--no-live"] if args.no_live else [])

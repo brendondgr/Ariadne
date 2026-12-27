@@ -1,4 +1,4 @@
-"""Shared names: decide, or ask (docs/era-2-expansion/agent-loop.md: A1-A9).
+"""Shared names: decide, or ask (docs/era-2-expansion/agent-loop.md: A1-A10).
 
 Era 2 Step 12, Phase B. An invented graph of herbs, dishes and regions behind the real tools, a
 scripted model, a real run log and handle store. No model server and no database.
@@ -15,6 +15,7 @@ import pytest
 
 from utils.agent import clarify as C
 from utils.agent import loop as L
+from utils.agent import switch as S
 from utils.agent.agent import open_session
 from utils.agent.catalog import catalog_for
 from utils.agent.contracts import AgentRequest, Budget
@@ -495,3 +496,55 @@ def test_a_crash_during_the_review_changes_nothing(go, question, judge):
         if p.exitcode == 0:
             return
     raise AssertionError("the run never finished")
+
+
+# -- A10 ----------------------------------------------------------------------- #
+
+
+def _switch(go, rid, reading):
+    with RunLog(go.path, commit="c") as log:
+        before = [e.as_dict() for e in log.events(rid)]
+        env = S.switch(log, rid, reading)
+        assert [e.as_dict() for e in log.events(rid)] == before     # the first run is never changed
+        return env, log.run(env.run_id), log.events(env.run_id)
+
+
+def test_another_reading_is_a_new_linked_run(go):
+    env, _, _ = go("Which dishes does HB1 Garden Mint season?", MINT)
+    assert ids(env) == [["DS1"]]
+    other, run, events = _switch(go, env.run_id, "hb2")
+    assert ids(other) == [["DS2", "DS3"]] and other.status == "answered"
+    assert (run["parent_id"], run["state"]) == (env.run_id, "done")
+    shown = other.interpretations[0]
+    assert (shown.chosen.id, shown.by, [r.id for r in shown.others]) == ("HB2", "caller", ["HB1"])
+    assert shown.chosen == env.interpretations[0].others[0]          # described as before
+    assert not [e for e in events if e.type == "model_call"]
+    back, run, _ = _switch(go, other.run_id, "HB1")                  # and back again
+    assert ids(back) == [["DS1"]] and run["parent_id"] == other.run_id
+    with RunLog(go.path) as log:                                     # the new run is finished: driving it does nothing
+        assert L._final_envelope(log, back.run_id, log.events(back.run_id)) == back
+
+
+def test_a_reading_is_taken_from_an_unanswered_question(go):
+    env, _, _ = go(Q, MINT)
+    assert env.status == "insufficient" and len(env.alternatives) == 2
+    taken, _, _ = _switch(go, env.run_id, "HB1")
+    assert ids(taken) == [["DS1"]] and taken.interpretations[0].chosen.detail == env.alternatives[0].detail
+
+
+def test_a_switch_that_cannot_be_made_writes_nothing(go):
+    paused, _, _ = go(Q, MINT, interactive=True)
+    env, _, _ = go("Which dishes does HB1 Garden Mint season?", MINT)
+    plain, _, _ = go("Which dishes does HB3 season?", [dishes("HB3"), finish("set:1")])
+    with RunLog(go.path) as log:
+        runs = len(log.runs())
+        for rid, reading, code in (("r_none", "HB1", "unknown_run"), (paused.run_id, "HB1", "not_finished"),
+                                   (env.run_id, "HB3", "no_reading"), (plain.run_id, "HB1", "no_reading")):
+            with pytest.raises(S.SwitchError) as exc:
+                S.switch(log, rid, reading)
+            assert exc.value.code == code
+        row = next(e.payload for e in log.events(env.run_id) if e.type == "clarification")
+        log.append(env.run_id, "clarification", {**row, "key": "x", "name": "x"})
+        with pytest.raises(S.SwitchError) as exc:
+            S.switch(log, env.run_id, "HB2")
+        assert exc.value.code == "several_names" and len(log.runs()) == runs

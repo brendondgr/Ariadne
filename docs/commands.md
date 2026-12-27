@@ -74,6 +74,16 @@ stale-state (backup + rebuild), transient (retry with backoff), or needs-human
 | `uv run main.py --query "…"` | Plan, then run the specialists over the live graphs and print normalized evidence |
 | `uv run main.py --query "…" --query-llm` | Same, with the LLM drafter for the planning stage |
 
+| `uv run main.py --ask "…" --source attack` | Put the question to the agent loop on one graph, with the local model (16 model calls and 600 seconds at most) |
+| `uv run main.py --answer <run_id> <choice>` | Answer a run that is waiting: a number, `a` for all, or a name or identifier. Without a choice, show its question again |
+| `uv run main.py --switch <run_id> <id>` | Show the answer for another entry of the same name, as a new run. No model is called |
+| `uv run main.py --readings` | Every shared name the runs met, and how each was read, with the reasons |
+
+`--ask` shows its choice when a name in the question belongs to several entries, and asks when the question
+does not say which is meant. This needs `ARIADNE_AGENT_CLARIFY=on`; it is off by default, and `--ask` then never
+asks. When the input is not a terminal (a pipe, a scheduled job) it never waits: it gives every reading's result
+instead. Runs are kept in `data/agent_runs.sqlite3` (`ARIADNE_AGENT_RUNS` names another file).
+
 Without `--plan-llm` / `--query-llm`, and with `ARIADNE_LLM_ENABLED` unset, the
 whole path is deterministic. The specialists compile card-validated templates
 and schema-derived primitives; the only way a model writes a query is the

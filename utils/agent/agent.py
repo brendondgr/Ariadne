@@ -35,17 +35,19 @@ def _needs_handle(spec: dict[str, Any]) -> bool:
 def open_session(catalog: Catalog, backend: Any, handles: HandleStore, *, interactive: bool = False,
                  stop_rule: str = "validator", result_form: str = "views",
                  decide: Callable[..., bool | None] | None = None, name_dataset: str | None = None,
-                 parallel: int = L.PARALLEL, judge: Judge | None = None) -> tuple[L.Session, Tools]:
+                 parallel: int = L.PARALLEL, judge: Judge | None = None,
+                 clarify: bool | None = None) -> tuple[L.Session, Tools]:
     """The session for one run. Only the tools that run are offered: one that would only refuse
     teaches the model nothing, and a question that needs it should end ``not_expressible``.
 
     With ``ARIADNE_AGENT_CLARIFY`` on, shared names are read by rule (A1-A9) with ``judge``, the run's
-    model, and the model is shown the same tools and prompt whether or not the caller can be asked."""
+    model, and the model is shown the same tools and prompt whether or not the caller can be asked.
+    ``clarify`` overrides the switch."""
     if result_form not in L.RESULT_FORMS:
         raise ValueError(f"result_form must be one of {L.RESULT_FORMS}")
     tools = Tools(catalog, backend, handles, name_dataset=name_dataset, for_loop=True)
     rows = result_form != "views"
-    clarify = clarify_on() and not rows and backend is not None
+    clarify = (clarify_on() if clarify is None else clarify) and not rows and backend is not None
     interactive = interactive and not clarify
     box = ToolBox()
     for name, tool in tools.toolbox().tools.items():
@@ -124,6 +126,8 @@ def ask(request: AgentRequest, model: Any, catalogs: dict[str, Catalog], clients
         if len(names) == 1:
             g = names[0]
             handles = HandleStore(log_path, rid)
+            if any(e.type == "clarification" and e.payload.get("by") == "rule" for e in log.events(rid)):
+                session_kw["clarify"] = True        # a run the rules paused is finished by them, whatever the switch says now
             try:
                 session, _ = open_session(catalogs[g], backend_for(catalogs[g], clients[g]), handles,
                                           interactive=request.interactive, judge=model, **session_kw)

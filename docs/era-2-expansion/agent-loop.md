@@ -179,6 +179,12 @@ apart. No model call follows a choice or an answer.
 reading was taken, who decided, why, and what the others were. The log holds one entry for each
 shared name: asked, decided, not relevant or unanswered, with the replies of A5.
 
+**A10. The choice can be undone.** The caller may take another reading after the answer. It becomes a
+finished run of its own, linked to the first, made from the reading's stored result: no model is called,
+and the store is read only to name the entries. The first run and its answer never change. An answer that
+rests on more than one shared name is not switched, because each reading was run with the others as they
+then stood; the refusal says to ask with the identifiers.
+
 ## 3. The guards (G)
 
 **G1. What "the same call" means.** The same tool with the same arguments, compared as JSON with
@@ -375,6 +381,7 @@ The files arrive with their phases:
 | A7 | `test_a_caller_who_cannot_answer_gets_every_reading`, `test_the_likelier_reading_is_marked_not_given`, `test_a_run_that_stops_names_the_entries_it_never_tried`, `test_a_stop_that_is_not_about_the_name_stays_as_it_is` |
 | A8 | `test_no_model_call_follows_a_choice`, `test_all_readings_are_given_apart`, `test_the_callers_own_words_are_read` |
 | A9 | `test_the_choice_is_shown_and_logged`, `test_a_crash_during_the_review_changes_nothing` |
+| A10 | `test_another_reading_is_a_new_linked_run`, `test_a_reading_is_taken_from_an_unanswered_question`, `test_a_switch_that_cannot_be_made_writes_nothing` |
 | G1 | `test_call_identity_ignores_key_order` |
 | G2 | `test_second_identical_call_points_to_its_handle`, `test_call_that_broke_may_run_again`, `test_third_identical_call_refused`, `test_repeat_count_survives_resume` |
 | G3 | `test_two_repeat_refusals_force_wrap_up`, `test_wrap_up_offers_only_exits` |
@@ -435,3 +442,5 @@ The files arrive with their phases:
    first, ask only when the question does not say. `ask_caller` (X6) stays for a caller that offers it
    to the model itself; the shared-name rules do not use it, so the model's prompt and tools are the
    same with the switch on or off.
+7. **2026-12-26, A10 added (Step 12, Phase C), before its tests.** The choice shown under an answer (A9)
+   was of no use without a way to undo it.

@@ -693,7 +693,7 @@ class Readings:
         parts = []
         for label, recs in made:
             name = label or ", ".join(x.chosen.label for x in shown if x.chosen)
-            found = " and ".join(_counted(r) for r in recs)
+            found = " and ".join(counted(r) for r in recs)
             parts.append(f"{name}: {found or 'nothing found'}.")
         return Outcome(handles=[r.handle for _, recs in made for r in recs], sentence=" ".join(parts),
                        interpretations=shown, drop_values_of=drop)
@@ -756,9 +756,9 @@ def _roots(tree: Any) -> set[str]:
     return {i for x in tree[1:] for i in _roots(x)}
 
 
-def _counted(r: SetRecord) -> str:
+def counted(r: SetRecord) -> str:
     kinds = " or ".join(words(k) for k in r.kind.split("|"))
     return f"{'' if r.complete else 'at least '}{r.total} {'result' if r.total == 1 else 'results'} ({kinds})"
 
 
-__all__ = ["CANNOT_TELL", "SHOWN", "SWITCH", "Member", "Outcome", "Read", "Readings", "Shared", "clarify_on"]
+__all__ = ["CANNOT_TELL", "SHOWN", "SWITCH", "Member", "Outcome", "Read", "Readings", "Shared", "clarify_on", "counted"]
