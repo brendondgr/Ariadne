@@ -61,3 +61,23 @@ def test_a_choice_of_its_own_is_checked_against_the_entry_meant() -> None:
     said = [{"name": "Botnet", "by": "model", "chosen": "T2", "reason": ""}]
     r = M.outcome_of(ITEM, _row(["G3"], [["G3"]], interpretations=said))
     assert (r["decided"], r["decided_by"], r["decided_right"]) == (True, "model", False)
+
+
+def test_guessing_counts_only_entries_that_find_something() -> None:
+    three = {**ITEM, "readings": {"T1": ["G1", "G2"], "T2": ["G3"], "T3": []}}
+    assert M.guessing([three, {**ITEM, "part": "H"}], "S") == 0.5
+
+
+def test_the_queue_gives_every_arm_its_runs_and_the_limits_are_told_apart() -> None:
+    assert M.collections.Counter(" ".join(M.ROUNDS).split()) == {"A": 5, "B": 3, "C": 5, "D": 3, "C0": 5}
+    spent = {**_row([], []), "status": "insufficient", "reason": "step budget of 16 model calls spent without an accepted exit"}
+    assert M.outcome_of(ITEM, spent)["limit"] == "calls"
+    assert M.outcome_of(ITEM, {**spent, "reason": "time budget of 600 s spent"})["limit"] == "time"
+
+
+def test_a_rate_is_the_mean_over_runs() -> None:
+    def run(*asked: bool) -> dict[str, object]:
+        return {"per_question": [{"part": "S", "name": str(n), "asked": x} for n, x in enumerate(asked)]}
+    r = M._rate([run(True, True), run(True, False)], "S", "asked")
+    assert (r["mean"], r["runs"], r["n"]) == (0.75, [2, 1], [2, 2])
+    assert M._rate([run(True)], "H", "asked")["mean"] is None

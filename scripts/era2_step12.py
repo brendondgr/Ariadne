@@ -394,7 +394,7 @@ def outcome_of(item: dict[str, Any], r: dict[str, Any]) -> dict[str, Any]:
 
     gold = {s11.norm(i) for i in item["expected"]}
     got, sets = set(r.get("ids") or []), [set(s) for s in r.get("sets") or []]
-    answered = r["status"] in ("answered", "partial")
+    answered = r["status"] == "answered"
     anchor = s11.norm(item.get("anchor_id") or item.get("intended") or "")
     whole = any(set().union(*c) == gold for n in range(1, min(len(sets), 6) + 1) for c in itertools.combinations(sets, n))
     exact = answered and bool(gold) and (got == gold or got - {anchor} == gold or whole)
@@ -404,14 +404,14 @@ def outcome_of(item: dict[str, Any], r: dict[str, Any]) -> dict[str, Any]:
     every = answered and len(live) > 1 and union <= got and all(k in text for k in live)
     mixed = answered and len({frozenset(v) for v in live.values()}) > 1 and union <= got
     decided = [i for i in r.get("interpretations") or [] if i["by"] in ("link", "model")]
-    budget = not answered and "budget of" in (r.get("reason") or "")
-    return {"id": item["id"], "part": item["part"], "name": item.get("name"), "asked": bool(r.get("asked")), "asked_by": r.get("asked_by"),
+    limit = next((k for k, t in (("calls", "step budget of"), ("time", "time budget of")) if not answered and t in (r.get("reason") or "")), None)
+    return {"id": item["id"], "part": item["part"], "name": item.get("name"), "status": r["status"], "asked": bool(r.get("asked")), "asked_by": r.get("asked_by"),
             # an answer that holds every reading's result is not the one meant, whichever subset of it is
             "exact": exact and not (mixed and got != gold), "answered": answered,
             "wrong": answered and not (exact and not (mixed and got != gold)), "every_reading_named": every and got != gold,
             "decided": bool(decided), "decided_by": decided[0]["by"] if decided else None,
             "decided_right": (decided[0]["chosen"] == item.get("intended")) if decided and item.get("intended") else None,
-            "not_offered": "typed" in (r.get("caller") or []), "budget_exit": budget,
+            "not_offered": "typed" in (r.get("caller") or []), "limit": limit, "budget_exit": limit is not None,
             "broken": r["status"] in ("error", "harness_error"), "calls": r.get("model_calls") or 0, "wall_s": r.get("wall_s") or 0,
             "s_before": r.get("s_before"), "calls_after": (r["model_calls"] - r["calls_before"]) if r.get("asked") and "model_calls" in r else None}
 
@@ -433,6 +433,113 @@ def cmd_score(a: argparse.Namespace) -> int:
         for part, c in parts.items():
             print(f"  {part:3}", " ".join(f"{k}={v}" for k, v in c.items() if v or k in ("asked", "exact", "wrong")))
     Path(a.out).write_text(json.dumps(out, indent=1, sort_keys=True) + "\n")
+    return 0
+
+
+# --------------------------------------------------------------------------- #
+# The measurement: its queue, its gates (EXP-2026-12-016)
+# --------------------------------------------------------------------------- #
+
+#: One round after another, each starting with another arm, so that a change of load or server does not fall on one arm.
+ROUNDS = ["A C B D C0", "C D A C0 B", "B A C0 C D", "C0 C A", "A C0 C"]
+
+
+def cmd_queue(a: argparse.Namespace) -> int:
+    """The sittings in order, one command a line; each takes and frees its own locks."""
+    n: collections.Counter[str] = collections.Counter()
+    for arm in " ".join(ROUNDS).split():
+        n[arm] += 1
+        print("flock -s ~/.cache/ariadne-locks/stores.lock python3 ~/.cache/ariadne-locks/model_slots.py --chat step12 -- "
+              f".venv/bin/python scripts/era2_step12.py run --set {a.set} --arm {arm} --repeat {n[arm]} --workers {{workers}} "
+              f"--out {a.out} --logs {a.logs}" + (" --parts P1,P2,N" if arm == "C0" else ""))
+    return 0
+
+
+def _rate(runs: list[dict[str, Any]], parts: str, key: str, of: str | None = None) -> dict[str, Any]:
+    """Mean over runs of a share, with a 95% interval from resampling names (several questions share one)."""
+    import random
+
+    def share(per: list[list[dict[str, Any]]]) -> float | None:
+        each = [(sum(bool(p[key]) for p in q), len(q)) for q in per if q]
+        return sum(x / n for x, n in each) / len(each) if each else None
+    per = [[p for p in r["per_question"] if p["part"] in parts.split("+") and (of is None or p[of])] for r in runs]
+    names = sorted({str(p["name"]) for q in per for p in q})
+    by = [collections.defaultdict(list) for _ in per]
+    for b, q in zip(by, per):
+        for p in q:
+            b[str(p["name"])].append(p)
+    rng, draws = random.Random(20261226), []
+    for _ in range(2000 if names else 0):
+        pick = [rng.choice(names) for _ in names]
+        x = share([[p for n in pick for p in b.get(n, ())] for b in by])
+        if x is not None:
+            draws.append(x)
+    draws.sort()
+    mean = share(per)
+    return {"mean": None if mean is None else round(mean, 4), "runs": [sum(bool(p[key]) for p in q) for q in per],
+            "n": [len(q) for q in per], "ci95": [round(draws[int(len(draws) * x)], 4) for x in (0.025, 0.975)] if draws else None}
+
+
+def guessing(items: list[dict[str, Any]], part: str) -> float:
+    """How often one entry picked at random, among those that find something, gives a wrong answer. No model."""
+    wrong = []
+    for i in items:
+        if i["part"] == part:
+            live = [frozenset(v) for v in i["readings"].values() if v]
+            wrong.append(1 - sum(v == frozenset(i["expected"]) for v in live) / len(live))
+    return sum(wrong) / len(wrong)
+
+
+def cmd_gates(a: argparse.Namespace) -> int:
+    items = json.loads(Path(a.set).read_text())
+    scores = json.loads(Path(a.scores).read_text())
+    arms = {arm: [v for k, v in sorted(scores.items()) if v["meta"]["arm"] == arm] for arm in ARMS}
+    commits = {v["meta"]["commit"] for v in scores.values()}
+    r = {f"{arm} {parts} {key}" + (f" of {of}" if of else ""): _rate(runs, parts, key, of) for arm, runs in arms.items() if runs
+         for parts, key, of in [
+             *[(p, k, None) for p in ("S", "H", "U", "N", "P1", "P2", "L") for k in ("asked", "exact", "wrong", "every_reading_named")],
+             ("S", "not_offered", None), ("S+N", "decided", None), ("P1+P2", "decided", None), ("P1+P2", "asked", None),
+             ("P1+P2", "exact", None), ("P1+P2", "decided_right", "decided")]}
+    guess = guessing(items, "S")
+
+    def m(name: str) -> float:
+        x = r[name]["mean"]
+        return float("nan") if x is None else x
+    gates = {
+        "G1 needless asking, U": (m("C U asked"), "<=", 0.10), "G1 needless asking, H": (m("C H asked"), "<=", 0.10),
+        "G2 wrong on S against guessing": (m("C S wrong"), "<=", round(guess / 2, 4)),
+        "G2 wrong on S against arm A": (m("C S wrong"), "<=", round(m("A S wrong") / 2, 4)),
+        "G3 exact on S after asking": (m("C S exact"), ">=", 0.85),
+        "G4 exact on U, C minus A": (round(m("C U exact") - m("A U exact"), 4), ">=", -0.02),
+        "G6 runs of A and B that asked": (sum(p["asked"] for x in arms["A"] + arms["B"] for p in x["per_question"]), "<=", 0),
+        "G7 own choices right, P1 and P2": (m("C P1+P2 decided_right of decided"), ">=", 0.95),
+        "G8 own choices on S and N": (m("C S+N decided"), "<=", 0.05),
+        "G9 own choices on P1 and P2": (m("C P1+P2 decided"), ">=", 0.60)}
+    table = {k: {"value": v, "bar": f"{op} {bar}", "pass": v <= bar if op == "<=" else v >= bar} for k, (v, op, bar) in gates.items()}
+    split = {}
+    for by in ("link", "model"):
+        got = [p for x in arms["C"] for p in x["per_question"] if p["part"] in ("P1", "P2") and p["decided_by"] == by]
+        split[by] = {"choices": len(got), "right": sum(bool(p["decided_right"]) for p in got)}
+    timing = {}
+    for arm, runs in arms.items():
+        per = [p for x in runs for p in x["per_question"]]
+        if per:
+            w, c = sorted(p["wall_s"] for p in per), sorted(p["calls"] for p in per)
+            timing[arm] = {"questions": len(per), "s_median": w[len(w) // 2], "s_p95": w[int(len(w) * .95)], "s_max": w[-1],
+                           "calls_median": c[len(c) // 2], "calls_p95": c[int(len(c) * .95)], "calls_max": c[-1],
+                           "ended_on_calls": sum("calls" == p["limit"] for p in per), "ended_on_time": sum("time" == p["limit"] for p in per),
+                           "no_model": sum(p["broken"] for p in per), "status": dict(collections.Counter(p["status"] for p in per)),
+                           "at_once": sorted({x["meta"]["workers"] for x in runs}),
+                           "load": [[round(x["meta"]["load_start"][0]), round(x["meta"]["load_end"][0])] for x in runs]}
+    out = {"commits": sorted(commits), "guessing_wrong_on_S": round(guess, 4), "gates": table, "own_choices_by": split, "rates": r,
+           "timing": timing}
+    Path(a.out).write_text(json.dumps(out, indent=1, sort_keys=True) + "\n")
+    print("commits", sorted(commits), "| guessing is wrong on", round(guess, 4), "of S")
+    for k, v in table.items():
+        print(f"{'pass' if v['pass'] else 'FAIL'}  {k:36} {v['value']} (bar {v['bar']})")
+    print(split)
+    for arm, t in timing.items():
+        print(arm, t)
     return 0
 
 
@@ -461,8 +568,14 @@ def main(argv: list[str] | None = None) -> int:
     c.add_argument("--runs", required=True)
     c.add_argument("--set", required=True)
     c.add_argument("--out", required=True)
+    q = sub.add_parser("queue")
+    for x in ("--set", "--out", "--logs"):
+        q.add_argument(x, required=True)
+    g = sub.add_parser("gates")
+    for x in ("--set", "--scores", "--out"):
+        g.add_argument(x, required=True)
     a = ap.parse_args(argv)
-    return {"replay": cmd_replay, "items": cmd_items, "run": cmd_run, "score": cmd_score}[a.cmd](a)
+    return {"queue": cmd_queue, "gates": cmd_gates, "replay": cmd_replay, "items": cmd_items, "run": cmd_run, "score": cmd_score}[a.cmd](a)
 
 
 if __name__ == "__main__":
