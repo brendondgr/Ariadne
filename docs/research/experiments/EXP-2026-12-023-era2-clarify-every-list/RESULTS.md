@@ -1,7 +1,81 @@
 # RESULTS — EXP-2026-12-023
 
-**The counted measurement has not been run.** The operator's short check of 10 questions did not pass (4 of 10, bar 9,
-EXP-2026-12-014); after it the rule was changed so that only hard evidence decides (`PROTOCOL.md`, History).
+## The counted measurement, 2026-12-27: every gate passes
+
+694 questions, five runs of A and five of E, all on commit `28bceef0`, 32 questions at once. No harness error in 6,940 runs, no lost
+model, both stores as registered in every run. Two runs (one of each arm) ended `error` because a reply reached its length cap.
+The gates were read only after all ten runs were in.
+
+| Gate | Bar | Result | 95% interval | |
+|---|---|---|---|---|
+| E1 every list, apart and whole, S and N | at least 0.90 | **0.955** | 0.893 to 0.992 | pass |
+| E2 the same, E minus A (A: 0.071) | at least 0.50 | **0.884** | 0.820 to 0.935 | pass |
+| E3 wrong on S and N (A: 0.099) | at most 0.05 | **0.038** | 0.003 to 0.099 | pass |
+| E4 several lists on U | at most 0.05 | **0.001** (2 of 1,795) | 0 to 0.004 | pass |
+| E4 several lists on H | at most 0.05 | **0.003** (1 of 400) | 0 to 0.008 | pass |
+| G4 exact on U, E minus A (0.900 and 0.898) | at least -0.02 | **+0.002** | -0.011 to 0.015 | pass |
+| G5 crash tests on `28bceef0` | pass | **pass** (122 tests with the rule tests, model blocked) | | pass |
+| G6 runs that asked | 0 | **0** of 6,940 | | pass |
+| G7 choices by a link on P1 right | at least 0.95 | **0.987** (221 of 224) | 0.958 to 1 | pass |
+| G8 choices by a link on S and N | at most 0.05 | **0** of 605 | | pass |
+| G9 choices by a link on P1 | at least 0.60 | **0.800** (224 of 280) | 0.718 to 0.875 | pass |
+
+**The intervals of E1 and E3 reach past their bars.** The bars are on the means. S and N hold only 28 names, and one name causes most
+of the wrong answers, so on other names the share could be on the other side of either bar.
+
+P2, no gate: every list, apart and whole, on **0.953** (0.879 to 1; 181 of 190). A gives only the entry the words describe on 0.974 of
+P2: showing both is the operator's choice, not a gain in exactness. P1 is exact on 0.957 in both arms, H on 1.0 in both. L: exact on
+0.935 in E and 0.930 in A.
+
+### What went wrong
+
+Every run of E counted as wrong is in `data/wrong-e.json` (140 runs of 3,470).
+
+**S and N: 23 runs, 7 questions.**
+
+- **"Evilnum", 15 runs: 3 questions, each in all 5 runs. One entry is given without a word about the other.** The graph holds the group
+  "Evilnum" (G0120) and the software "EVILNUM" (S0568). The look-up takes the one written with the same capitals as the only match and
+  reports no twin, so rule A1 has nothing to act on. It is a gap in the rule, not chance. Three names in ATT&CK differ only by capitals: Evilnum,
+  "Multi-Factor Authentication" (T1556.006, M1032) and "At" (T1053.002, S0110). CAPEC was not checked. Nothing was
+  changed after seeing this. Without Evilnum, E is apart on 578 of 590 and wrong on 8 (A: 43 and 45); that is a look back, not a result.
+- **Lists nobody asked for, 8 runs** (Carbanak 4, Machete 2, Akira 1, Detection of Server 1): both entries' own lists are there and rightly
+  labelled, with further sets beside them, mostly sub-techniques where techniques were asked for.
+
+Four more runs were not apart and not wrong: 3 gave the detection strategies beside the analytics of "Web Services", 1 ended `error`.
+
+**P1: 11 runs** (A: 11). Evilnum 4 runs, again by its capitals. "Cloud Account that LAPSUS$ uses" 3 runs: the link chose T1078.004 "Cloud
+Accounts", another entry than the one meant; these are the 3 wrong choices of G7. Carbanak 3 runs: another list, an empty one, or both
+entries with a set beside them. "Social Media Accounts" 1 run: the right list and one set too many.
+
+**P2: 4 runs,** one question (`CL-4c87ce18dd5c`): both lists, and a tactic nobody asked for.
+
+**L: 12 runs,** 5 questions (A: 13): one of several kinds of link left out, or siblings added. No shared name is involved.
+
+**U: 90 runs, 33 questions** (A: 94). 81 of the 90 are on questions A gets wrong too in at least one run: a described entity read as another, or sub-techniques
+listed with techniques. In none did the shared-name rules pick the wrong entry.
+
+Several lists where one answer fits: twice on a description of "Multi-factor Authentication" (U), once on "every group that uses Evilnum" (H).
+
+### Time per question
+
+| | median | 95th percentile | longest | model calls: median, 95th percentile, most | ended on 16 calls | ended on 600 s |
+|---|---|---|---|---|---|---|
+| A | 16.4 s | 67.7 s | 280 s | 4, 10, 16 | 70 of 3,470 | 0 |
+| E | 15.9 s | 72.0 s | 394 s | 4, 11, 16 | 71 of 3,470 | 0 |
+
+32 at once; machine load 13 to 65 from other work, so this is not a clean speed figure. Nobody was waited for. The call limit is reached on 33 different
+questions in each arm, all of E's in U. E's longest is the run whose reply reached its length cap. The ten runs took 1.6 hours.
+
+### Asking, worked out from E's runs, no model
+
+Asking instead would ask on 0.974 of S and N and give the entry meant on 0.990 of them (0.970 to 1), with a caller who is always right:
+a ceiling. Evilnum stays silent there too, and counts as exact in some cases only because the group happened to be the entry meant.
+
+### Side report: the model's own choice, checked by a computer only
+
+Asked afterwards about descriptive words on E's saved runs, the model chose on 186 P2 runs, 186 as intended. On N, where the
+words say nothing, it chose in 1 of 135; on S in 0 of 315. **What is intended was checked by a computer only; two readings by the
+operator did not confirm it** (12 of 20, 4 of 10). It does not say that readers would agree. The choice stays off.
 
 ## First small proof, 2026-12-27: passed (the rule before the change)
 
