@@ -19,6 +19,8 @@ import pytest
 import yaml
 
 from utils.graph_loader import compare as C
+from utils.graph_loader.protocol import harder as H
+from utils.graph_loader.protocol import identify as I
 from utils.graph_loader.protocol import probes as P
 from utils.graph_loader.protocol import steps as S
 from utils.graph_loader.protocol.registration import RegistrationError, parse
@@ -136,8 +138,15 @@ def writer(system: str, user: str) -> str:
     assert "cybersecurity" not in system and "analyst" not in user
     if system in (CG.SYS_REWORD_GENERAL, CG.SYS_DESCRIBE_GENERAL):
         i = re.search(r"Identifier: (\S+)", user).group(1)
+        MEANT[_letters(i)] = re.search(r"Name: (.+)", user).group(1)
         return f"the one called {_letters(i)}"
     ref = re.search(r"Refer to the known entity exactly as: (.+)", user).group(1)
+    if plan := re.search(r"exactly what this plan finds: (.+)", user):
+        value = re.search(r"value exactly as: (.+)", user)
+        text = f"{'How many' if 'Count them.' in plan.group(1) else 'Which ones'} for {ref}, case {_letters(user)}" + \
+            (f", with {value.group(1)}?" if value else "?")
+        PLANNED[text] = plan.group(1)
+        return text
     # One wording per question, so the scripted model can tell two questions about one entity apart.
     text = f"What goes with {ref}, case {_letters(user)}?"
     WANTED[text] = re.search(r"the question asks for the (.+?) entries on the other side", user).group(1)
@@ -146,13 +155,28 @@ def writer(system: str, user: str) -> str:
 
 #: What each written question was meant to ask for: the scripted judge reads kinds from here.
 WANTED: dict[str, str] = {}
+#: Which name each made-up description stands for.
+MEANT: dict[str, str] = {}
+#: The plan each harder question was written from.
+PLANNED: dict[str, str] = {}
 
 
 def judge(messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Any:
     assert tools == []
     user = messages[-1]["content"]
-    question = re.search(r"Question: (.+)", user).group(1)
+    question = re.search(r"Question: (.+)", user, re.IGNORECASE).group(1)
+    if messages[0]["content"] == I.SYSTEM:
+        name = MEANT[re.search(r"the one called ([a-p]{8})", question).group(1)]
+        hits = re.findall(rf"^(\d+)\. {re.escape(name)}(?: \(|$)", user, re.MULTILINE)
+        return SimpleNamespace(text=", ".join(hits) or "none", status="ok")
+    if messages[0]["content"] == H.SYSTEM_PLAN:
+        return SimpleNamespace(text=re.search(rf"^(\d+)\. {re.escape(PLANNED[question])}$", user, re.MULTILINE).group(1), status="ok")
+    if messages[0]["content"] == H.SYSTEM_NUMBER:
+        return SimpleNamespace(text=json.dumps({"number": int(re.search(r"There are (\d+)", user).group(1))}), status="ok")
     kinds = re.findall(r"^- ([^:\n]+)", user, re.MULTILINE)
+    if question in PLANNED:
+        last = re.findall(r"Take the (.+?) that", PLANNED[question])[-1]
+        return SimpleNamespace(text=next(k for k in kinds if CG.plural(CG.plain_label(k)) == last), status="ok")
     said = WANTED.get(question) or next((k for k in kinds if k.lower() in question.lower()), "cannot tell")
     return SimpleNamespace(text=said, status="ok")
 
@@ -171,13 +195,24 @@ class Oracle:
 
     def __call__(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Any:
         asked = " ".join(str(m["content"]) for m in messages if m["role"] == "user")
-        q = next(q for q in json.loads(self.probes.read_text()) if q["question"] in asked)
+        both = (self.probes, *(self.probes.with_name(f"probes.{x}.json") for x in S.LINES))
+        q = next(q for p in both for q in json.loads(p.read_text()) if q["question"] in asked)
         cg, turn = q["card_gen"], sum(m["role"] == "assistant" for m in messages)
         last = next((json.loads(m["content"]) for m in reversed(messages) if m["role"] == "tool"), {})
         if cg["kind"] == "out_of_coverage":
             call = ("not_expressible", {"part": "all of it", "needs": "an operation the tools lack"})
         elif turn == 0:
             call = ("resolve_entity", {"text": cg["anchor"]})
+        elif q["id"].startswith("HQ-"):
+            steps, c = cg["slot"]["steps"], cg["condition"]
+            if turn <= len(steps):
+                rel, way, to = steps[turn - 1]
+                call = ("expand", {"from": last["handle"], "relation": rel, "direction": way, "to_label": to})
+            elif c and turn == len(steps) + 1:
+                op = {"at least": ">=", "at most": "<=", "is": "=", "includes": "contains"}[c["op"]]
+                call = ("filter", {"set": last["handle"], "property": c["property"], "op": op, "value": c["value"]})
+            else:
+                call = ("finish", {"answer": f"There are {len(cg['gold_ids'])}.", "handles": [last["handle"]]})
         elif turn == 1:
             s = cg["slot"]
             call = ("expand", {"from": last["handle"], "relation": s["rel"], "direction": s["direction"],
@@ -266,9 +301,13 @@ def test_only_a_described_node_has_its_name_reworded_and_the_other_kinds_fill_th
     tiers = [q["card_gen"]["tier"] for q in qs if q["card_gen"]["kind"] == "answerable"]
     assert entry["described_nodes"] == 0 and "reworded_name" not in tiers and len(tiers) == 40
     assert max(tiers.count(t) for t in set(tiers)) - min(tiers.count(t) for t in set(tiers)) <= 1
-    assert entry["refused_by_reason"]["rewords a name with no description to reword"] > 0
+    line = json.loads((run.work / "probes.described.json").read_text())
+    assert 0 < len(line) == entry["described_questions"] <= 8 and "described" not in entry
+    assert {q["card_gen"]["tier"] for q in line} == {"reworded_name"} and not {q["id"] for q in line} & {q["id"] for q in qs}
+    assert all(CG.split_of("toy-boats", a) == "tuning" for q in line for a in CG.anchors_of(q))
+    assert all(q["card_gen"]["told_apart"]["shown"] == min(41, q["card_gen"]["told_apart"]["of_kind"]) for q in line)
     held = json.loads((run.work / "questions-made.json").read_text())
-    assert all(set(r) == {"id", "part", "question", "reason"} for r in held["refused"])
+    assert all(set(r) - {"plan"} == {"id", "part", "question", "reason"} for r in held["refused"])
 
 
 def test_a_described_node_may_have_its_name_reworded(run, monkeypatch):
@@ -277,6 +316,91 @@ def test_a_described_node_may_have_its_name_reworded(run, monkeypatch):
          for n in source().nodes], source().links))
     qs, entry = _made(run)
     assert sum(q["card_gen"]["tier"] == "reworded_name" for q in qs) == 8 and entry["described_nodes"] > 100
+    assert entry["described_questions"] == 0                           # nothing is worded from a bare name
+
+
+def test_a_description_that_fits_several_entities_is_dropped_with_its_reason(run):
+    def vague(messages, tools):
+        r = judge(messages, tools)
+        if messages[0]["content"] == I.SYSTEM:
+            r.text = "1, 2"
+        return r
+
+    run.judge = vague
+    _, entry = _made(run)
+    assert entry["described_questions"] == 0 and entry["answerable"] == 40
+    held = json.loads((run.work / "questions-made.json").read_text())
+    said = [r["reason"] for r in held["refused"] if r["reason"].startswith("does not say which entity")]
+    assert len(said) == entry["refused_by_reason"]["does not say which entity it means"] > 0
+    assert all("2 entries" in s for s in said)
+
+
+def test_the_described_questions_are_scored_apart_and_repeated_like_the_others(run, monkeypatch):
+    monkeypatch.setattr(S.os, "getloadavg", lambda: (3.0, 3.0, 3.0))
+    report = run.run()
+    loop, n = report["steps"]["loop"], report["steps"]["questions"]["described_questions"]
+    for b in S.BACKENDS:
+        assert loop[b]["described"]["n"] == loop[b]["described"]["outcomes"]["right"] == n > 0
+        assert loop[b]["n"] == len(json.loads((run.work / "probes.json").read_text()))
+    path = run.work / "loop-gremlin.described.json"
+    held = json.loads(path.read_text())
+    cut = held["rows"][0]["case_id"]
+    held["rows"][0] |= {"reason": "time budget of 600 s spent", "load": [90.0, 90.0], "status": "insufficient", "ids": [], "sets": []}
+    path.write_text(json.dumps(held))
+    assert run.repeat() == {"gremlin": [cut]}
+    assert json.loads(path.read_text())["rows"][0]["status"] == "answered"
+    scored = json.loads((run.work / "loop-gremlin.described.scored.json").read_text())
+    assert scored["summary"]["outcomes"] == {"right": n}
+
+
+def test_the_harder_questions_are_made_scored_apart_and_answered_by_the_right_plan(run):
+    report = run.run()
+    entry, loop = report["steps"]["questions"], report["steps"]["loop"]
+    line = json.loads((run.work / "probes.harder.json").read_text())
+    assert {f: v["made"] for f, v in entry["harder_forms"].items()} == dict(
+        two_steps=4, condition=4, count_one_step=2, count_two_steps=2)
+    assert len({q["card_gen"]["anchor"] for q in line}) == 12             # one entity starts one question
+    assert all(CG.split_of("toy-boats", q["card_gen"]["anchor"]) == "tuning" for q in line)
+    assert not {q["id"] for q in line} & {q["id"] for q in json.loads((run.work / "probes.json").read_text())}
+    for b in S.BACKENDS:
+        assert {f: v["right"] for f, v in loop[b]["harder"].items()} == {f: v["n"] for f, v in loop[b]["harder"].items()}
+        assert loop[b]["n"] == len(json.loads((run.work / "probes.json").read_text()))
+
+
+# -- which entity a description means ---------------------------------------- #
+
+
+def _teams(n: int) -> I.Entities:
+    nodes = [{"id": f"T{i}", "label": "Team", "name": f"Team {i}", "properties": {"city": f"c{i % 7}", "note": "x" * 61}}
+             for i in range(n)] + [{"id": "P", "label": "Player", "name": "P", "properties": {}}]
+    return I.Entities(nodes, [{"source_id": "P", "type": "IN", "target_id": t} for t in ("T0", "T9")])
+
+
+def test_the_most_similar_of_the_kind_are_shown_and_a_small_kind_whole():
+    others, size = _teams(60).similar("T0")
+    assert len(others) == 40 and size == 60 and others[0] == "T9"      # one player in common is rarer than a city
+    assert set(others[1:9]) == {f"T{i}" for i in range(7, 60, 7)}
+    assert _teams(12).similar("T0")[1] == 12 and len(_teams(12).similar("T0")[0]) == 11
+
+
+@pytest.mark.parametrize(("replies", "kept"), [
+    (["it", "it"], True), (["Reasons.\n**it**", "it"], True), (["garbage", "it", "it"], True), (["it", "many"], False),
+    (["it", "it, 1, 2"], False), (["none", "it"], False), (["99", "99", "99", "it"], False)])
+def test_a_description_counts_only_when_both_replies_name_the_entity_alone(replies, kept):
+    left, lists = list(replies), []
+
+    def reader(messages, tools):
+        user = messages[1]["content"]
+        entries = re.findall(r"^\d+\. (.+)", user, re.MULTILINE)
+        if entries not in lists:
+            lists.append(entries)
+        assert "xxx" not in user
+        at = next(k for k, e in enumerate(entries, 1) if e.startswith("Team 3 "))
+        return SimpleNamespace(text=left.pop(0).replace("it", str(at)))
+
+    why, shown = I.not_told_apart("Who plays for the one?", "T3", _teams(12), reader)
+    assert (why is None) is kept and shown == {"shown": 12, "of_kind": 12}
+    assert lists[0] == lists[1][::-1] and not left
 
 
 def test_a_question_that_asks_for_another_kind_is_dropped_with_its_reason(run):
@@ -299,7 +423,7 @@ def test_a_question_that_asks_for_another_kind_is_dropped_with_its_reason(run):
     assert re.search(r"wants \w.*, read as \w+ and \w+", said[0]["reason"])
 
 
-def test_wrong_kind_needs_both_replies():
+def test_a_question_is_dropped_for_its_kind_only_if_both_replies_name_another():
     q = {"question": "Which people sail?", "card_gen": {"slot": {"target": "Person"}}}
     order: list[list[str]] = []
 
@@ -309,8 +433,10 @@ def test_wrong_kind_needs_both_replies():
 
     assert P.wrong_kind(q, ["Boat", "Person"], says("Person", "Person")) is None
     assert order == [["Boat", "Person"], ["Person", "Boat"]]
-    assert "read as Person and Boat" in P.wrong_kind(q, ["Boat", "Person"], says("Person", "Boat"))
-    assert "read as lost and Person" in P.wrong_kind(q, ["Boat", "Person"], says("lost", "Person"))
+    assert P.wrong_kind(q, ["Boat", "Person"], says("Person", "Boat")) is None
+    assert P.wrong_kind(q, ["Boat", "Person"], says("Boat", "cannot tell")) is None
+    assert "read as Boat and Boat" in P.wrong_kind(q, ["Boat", "Person"], says("Boat", "Boat"))
+    assert "read as Boat and Port" in P.wrong_kind(q, ["Boat", "Person", "Port"], says("Boat", "Port"))
 
 
 def test_no_question_is_asked_twice(run, monkeypatch):

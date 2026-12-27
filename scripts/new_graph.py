@@ -202,6 +202,8 @@ def cmd_report(_: argparse.Namespace) -> int:
     from utils.graph_loader.protocol.steps import ARIADNE_STEPS
 
     beyond: list[str] = []
+    described: list[str] = []
+    harder: list[str] = []
     print("| Graph | Group | Nodes | Links | Link kinds | Card errors | Probes | Exact, Neo4j | Exact, Gremlin | "
           "First try | Now |")
     print("|---|---|---|---|---|---|---|---|---|---|---|")
@@ -237,9 +239,28 @@ def cmd_report(_: argparse.Namespace) -> int:
               f"{(s.get('questions') or {}).get('answerable', '—')} | {exact('neo4j')} | {exact('gremlin')} | "
               f"{said(first)} | {said(now)} |")
         for b in ("neo4j", "gremlin"):
+            for form, v in ((loop.get(b) or {}).get("harder") or {}).items():
+                wanted = ((s.get("questions") or {}).get("harder_forms") or {}).get(form, {}).get("wanted", v["n"])
+                harder.append(f"| {reg.name} | {b} | {form.replace('_', ' ')} | {v['n']} of {wanted} | " + " | ".join(
+                    str(v[x]) for x in ("right", "right_among_others", "set_only", "wrong", "no_answer", "on_budget",
+                                        "open", "lost")) + " |")
+            if o := (loop.get(b) or {}).get("described"):
+                u = o.get("outcomes") or {}
+                described.append(f"| {reg.name} | {b} | {o['n']} | {u.get('right', 0)} | "
+                                 f"{', '.join(f'{k} {v}' for k, v in sorted(u.items()) if k != 'right') or '—'} |")
             beyond += [f"| {reg.name} | {b} | {k.replace('_', ' ')} | " + " | ".join(str(v[x]) for x in
                        ("right", "acceptable", "acceptable_on_budget", "wrong", "open", "unchecked_facts")) + " |"
                        for k, v in ((loop.get(b) or {}).get("beyond") or {}).items()]
+    print("\nQuestions that describe an entity from its bare name, up to 8 per graph, never part of the figures above.\n"
+          "The model made them from the name and what it knows of the world, and checked that each fits one entity only:\n")
+    print("| Graph | Store | Questions | Right | The rest |")
+    print("|---|---|---|---|---|")
+    print("\n".join(described))
+    print("\nHarder questions, never part of the figures above (the rule is in utils/graph_loader/protocol/harder.py):\n")
+    print("| Graph | Store | Form | Made | Right | Right among others | Set only, no number | Wrong | No answer | "
+          "of these, ended on the budget | Open | Lost |")
+    print("|---|---|---|---|---|---|---|---|---|---|---|---|")
+    print("\n".join(harder))
     print("\nQuestions beyond the tools, each kind and count apart (the rule is in utils/graph_loader/protocol/beyond.py):\n")
     print("| Graph | Store | Asks for | Right | Acceptable | of these, ended on the budget | Wrong | Open | Facts not checked |")
     print("|---|---|---|---|---|---|---|---|---|")

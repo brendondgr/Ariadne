@@ -16,6 +16,7 @@ import contextlib
 import dataclasses
 import json
 import os
+from collections import Counter
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime
 from pathlib import Path
@@ -23,6 +24,7 @@ from typing import Any, Protocol
 
 from utils.graph_loader import compare as C
 from utils.graph_loader.protocol import beyond as B
+from utils.graph_loader.protocol import harder as H
 from utils.graph_loader.protocol import probes as P
 from utils.graph_loader.protocol.registration import Registration
 from utils.kg_builder.card import build_card
@@ -42,6 +44,7 @@ PROBE_STEPS, PROBE_SECONDS = 16, 600.0
 #: ever asked again. Written on 2026-12-26, before any run it applies to.
 CALM_LOAD = 32.0
 BACKENDS = ("neo4j", "gremlin")
+LINES = (P.LINE, H.LINE)
 MIN_ANSWERABLE = 30
 MAX_LOST = 0.05
 
@@ -328,7 +331,7 @@ class Run:
         from utils.specialists.schema.registry import SchemaRegistry
 
         self._same_card(report)
-        nodes, _ = self._records()
+        nodes, links = self._records()
         ds = self.reg.name
         if self.reg.probes_from:
             return self._questions_of_another(nodes)
@@ -344,14 +347,21 @@ class Run:
                 raise StepFailed("no writer model was given")
             registry = SchemaRegistry(datasets={ds: build_dataset_schema(
                 ds, self.canonical / "nodes.jsonl", self.canonical / "relationships.jsonl")})
+            kind_of = Validator(self.catalog("neo4j"), judge=self.judge).kind_asked
             held = {"made_from": made_from, **P.make(
                 json.loads(self.card_path.read_text()), registry, exact["neo4j"], self.writer, nodes,
-                kind_of=Validator(self.catalog("neo4j"), judge=self.judge).kind_asked, split_as=self.reg.split_as, workers=self.workers)}
+                links, kind_of=kind_of, reader=self.judge, split_as=self.reg.split_as, workers=self.workers)}
+            more = H.make(json.loads(self.card_path.read_text()), nodes, links, self.writer, kind_of=kind_of,
+                          reader=self.judge, split_as=self.reg.split_as, workers=self.workers)
+            held |= {H.LINE: more["questions"], "harder_forms": more["forms"], "refused": held["refused"] + more["refused"]}
+            held["refused_by_reason"] = dict(Counter(r["reason"].split(":")[0] for r in held["refused"]))
             write_json(keep, held)
-        got = {k: v for k, v in held.items() if k not in ("made_from", "questions", "refused")} | {"kept_from_before": kept}
-        qs = held["questions"]
+        got = {k: v for k, v in held.items() if k not in ("made_from", "questions", *LINES, "refused")} | {"kept_from_before": kept}
+        qs, line = held["questions"], held[P.LINE]
         write_json(self.work / "probes.json", qs)
-        again = {b: P.known_answers_again(qs, exact[b]) for b in BACKENDS}
+        for x in LINES:
+            write_json(self.work / f"probes.{x}.json", held[x])
+        again = {b: P.known_answers_again(qs + line, exact[b]) for b in BACKENDS}
         out = {**got, "sha256": file_sha256(self.work / "probes.json"), "known_answers_that_disagree": again}
         if got["answerable"] < MIN_ANSWERABLE:
             raise self._fail(f"only {got['answerable']} answerable probes; {MIN_ANSWERABLE} are needed", **out)
@@ -361,14 +371,18 @@ class Run:
 
     def _questions_of_another(self, nodes: list[dict[str, Any]]) -> dict[str, Any]:
         """The same facts in another shape are asked the same questions: every id in them must be here."""
-        source = self.data_dir / "reports" / str(self.reg.probes_from) / "probes.json"
-        qs = json.loads(source.read_text())
+        source = self.data_dir / "reports" / str(self.reg.probes_from)
+        qs = json.loads((source / "probes.json").read_text())
+        lines = {x: json.loads((source / f"probes.{x}.json").read_text()) for x in LINES}
         here = {n["id"] for n in nodes}
-        used = {i for q in qs for i in [*q["card_gen"]["gold_ids"], q["card_gen"].get("anchor")] if i}
+        used = {i for q in [*qs, *lines[P.LINE], *lines[H.LINE]]
+                for i in [*q["card_gen"]["gold_ids"], q["card_gen"].get("anchor")] if i}
         if used - here:
             raise self._fail(f"{len(used - here)} ids of {self.reg.probes_from}'s questions are not in this graph")
         write_json(self.work / "probes.json", qs)
-        return {"questions_of": self.reg.probes_from, "sha256": file_sha256(self.work / "probes.json"),
+        for x in LINES:
+            write_json(self.work / f"probes.{x}.json", lines[x])
+        return {"described_questions": len(lines[P.LINE]), "harder_questions": len(lines[H.LINE]), "questions_of": self.reg.probes_from, "sha256": file_sha256(self.work / "probes.json"),
                 "answerable": sum(q["card_gen"]["kind"] == "answerable" for q in qs), "known_answers_that_disagree": {}}
 
     def _as_objects(self) -> frozenset[str]:
@@ -381,6 +395,10 @@ class Run:
     def _probes(self) -> list[dict[str, Any]]:
         qs = json.loads((self.work / "probes.json").read_text())
         return qs if self.limit is None else qs[:: max(1, len(qs) // self.limit)][: self.limit]
+
+    def _line(self, name: str) -> list[dict[str, Any]]:
+        """The questions of a line beside the main ones; a short try leaves them out."""
+        return [] if self.limit is not None else json.loads((self.work / f"probes.{name}.json").read_text())
 
     def _scripted(self, report: dict[str, Any]) -> dict[str, Any]:
         qs = json.loads((self.work / "probes.json").read_text())
@@ -407,7 +425,7 @@ class Run:
 
         if self.model is None:
             raise StepFailed("no model was given")
-        items = P.items_of(self._probes(), self.reg.name)
+        items, *lines = (P.items_of(q, self.reg.name) for q in (self._probes(), *map(self._line, LINES)))
         out: dict[str, Any] = {"served_model": getattr(self.model, "served_model", None), "limit": self.limit,
                                "budget": {"steps": PROBE_STEPS, "seconds": PROBE_SECONDS}}
         rows_by: dict[str, dict[str, Any]] = {}
@@ -418,23 +436,27 @@ class Run:
                 logs = self.work / f"loop-{b}"
                 logs.mkdir(parents=True, exist_ok=True)
                 with ThreadPoolExecutor(self.workers) as ex:
-                    rows = list(ex.map(lambda it, c=cat, e=exact, d=logs: self._one(it, c, e, d), items))
+                    rows = list(ex.map(lambda it, c=cat, e=exact, d=logs: self._one(it, c, e, d), sum(lines, items)))
+                both, rows = rows, rows[: len(items)]
+                end = len(items) + len(lines[0])
+                own, harder = both[len(items): end], both[end:]
                 path = self.work / f"loop-{b}.json"
                 write_json(path, {"meta": {"graph": self.reg.name, "backend": b, **self.provenance}, "rows": rows})
                 scored = score_run(path, {i["id"]: i for i in items})
                 write_json(self.work / f"loop-{b}.scored.json", scored)
                 rows_by[b] = {r["case_id"]: r for r in rows}
                 s = scored["summary"]
-                loads = [x for r in rows for x in r.get("load") or []]
+                loads = [x for r in both for x in r.get("load") or []]
                 out[b] = {k: s[k] for k in ("n", "outcomes", "by_part", "status", "model_less", "budget_exits",
                                             "mean_wall_s")}
-                out[b]["harness_errors"] = s["status"].get("harness_error", 0)
-                calls = sum(r.get("model_calls") or 0 for r in rows)
-                out[b] |= {"seconds_per_call": round(sum(r.get("model_s") or 0 for r in rows) / max(1, calls), 2),
-                           "kind_calls": sum(r.get("kind_calls") or 0 for r in rows),
+                out[b]["harness_errors"] = sum(r["status"] == "harness_error" for r in both)
+                calls = sum(r.get("model_calls") or 0 for r in both)
+                out[b] |= {"seconds_per_call": round(sum(r.get("model_s") or 0 for r in both) / max(1, calls), 2),
+                           "kind_calls": sum(r.get("kind_calls") or 0 for r in both),
                            "load": [min(loads, default=0), max(loads, default=0)],
-                           "to_repeat": [r["case_id"] for r in rows if overloaded(r)],
-                           "beyond": self._beyond(b, rows)}
+                           "to_repeat": [r["case_id"] for r in both if overloaded(r)],
+                           "beyond": self._beyond(b, rows), P.LINE: self._score_line(b, own, lines[0]),
+                           H.LINE: self._score_harder(b, harder)}
         out["same_status_and_ids"] = sum(
             rows_by["neo4j"][i["id"]].get("ids") == rows_by["gremlin"][i["id"]].get("ids")
             and rows_by["neo4j"][i["id"]]["status"] == rows_by["gremlin"][i["id"]]["status"] for i in items)
@@ -450,24 +472,53 @@ class Run:
 
         if (load := os.getloadavg()[0]) > CALM_LOAD:
             raise StepFailed(f"the load is {load:.0f}; probes are asked again at {CALM_LOAD:.0f} or below")
-        items = {i["id"]: i for i in P.items_of(self._probes(), self.reg.name)}
+        main, *lines = (P.items_of(q, self.reg.name) for q in (self._probes(), *map(self._line, LINES)))
+        items = {i["id"]: i for i in sum(lines, main)}
         done: dict[str, list[str]] = {}
         with name_lookup(self.data_dir, self.reg.name, root=self.lookup_root):
             for b in BACKENDS:
                 path = self.work / f"loop-{b}.json"
                 held = json.loads(path.read_text())
+                own, harder = (json.loads((self.work / f"loop-{b}.{x}.json").read_text())["rows"] for x in LINES)
                 cat = self.catalog(b)
                 exact = self.stores.exact(b, cat)
                 (self.work / f"loop-{b}-repeat").mkdir(exist_ok=True)
-                for n, old in enumerate(held["rows"]):
-                    if overloaded(old) and "first_try" not in old:
-                        new = self._one(items[old["case_id"]], cat, exact, self.work / f"loop-{b}-repeat")
-                        held["rows"][n] = {**new, "first_try": old}
-                        done.setdefault(b, []).append(old["case_id"])
+                for rows in (held["rows"], own, harder):
+                    for n, old in enumerate(rows):
+                        if overloaded(old) and "first_try" not in old:
+                            new = self._one(items[old["case_id"]], cat, exact, self.work / f"loop-{b}-repeat")
+                            rows[n] = {**new, "first_try": old}
+                            done.setdefault(b, []).append(old["case_id"])
                 write_json(path, held)
-                write_json(self.work / f"loop-{b}.scored.json", score_run(path, items))
+                write_json(self.work / f"loop-{b}.scored.json", score_run(path, {i["id"]: i for i in main}))
+                self._score_line(b, own, lines[0])
+                self._score_harder(b, harder)
                 self._beyond(b, held["rows"])
         return done
+
+    def _score_line(self, b: str, rows: list[dict[str, Any]], items: list[dict[str, Any]]) -> dict[str, Any]:
+        """The described questions, scored by the same rule as the 40 and reported apart from them."""
+        from scripts.era2_step11 import score_run
+
+        path = self.work / f"loop-{b}.{P.LINE}.json"
+        write_json(path, {"meta": {"graph": self.reg.name, "backend": b, **self.provenance}, "rows": rows})
+        if not rows:
+            return {"n": 0}
+        scored = score_run(path, {i["id"]: i for i in items})
+        write_json(path.with_suffix(".scored.json"), scored)
+        return {k: scored["summary"][k] for k in ("n", "outcomes", "status", "model_less", "budget_exits")}
+
+    def _score_harder(self, b: str, rows: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
+        """The harder questions, by the rule of :mod:`~utils.graph_loader.protocol.harder`."""
+        from concurrent.futures import ThreadPoolExecutor
+
+        qs = {q["id"]: q for q in self._line(H.LINE)}
+        write_json(self.work / f"loop-{b}.{H.LINE}.json",
+                   {"meta": {"graph": self.reg.name, "backend": b, **self.provenance}, "rows": rows})
+        with ThreadPoolExecutor(self.workers) as ex:
+            scored = list(ex.map(lambda r: H.score(qs[r["case_id"]], r, self.judge), rows))
+        write_json(self.work / f"loop-{b}.{H.LINE}.scored.json", scored)
+        return H.counts(scored)
 
     def _beyond(self, b: str, rows: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
         """The questions beyond the tools, by the rule of :mod:`~utils.graph_loader.protocol.beyond`. ``by_part``
