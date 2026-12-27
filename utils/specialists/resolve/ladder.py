@@ -20,7 +20,6 @@ import json
 import os
 import re
 from dataclasses import dataclass, field
-from functools import lru_cache
 from typing import Any, Callable, Iterable
 
 from ..schema import namesearch as ns
@@ -200,7 +199,7 @@ def _id_key(value: str) -> str:
     return re.sub(r"[^0-9A-Z.]+", "", str(value).upper())
 
 
-@lru_cache(maxsize=8)
+@ns.built_once(maxsize=8)
 def exact_index(dataset: str) -> ExactIndex:
     """Names from the shipped name index, aliases from the same snapshot (L4)."""
     entries: list[_Entry] = []
