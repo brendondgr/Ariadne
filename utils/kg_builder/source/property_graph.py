@@ -42,15 +42,21 @@ def read_simplekg(location: str, **_: Any) -> SourceGraph:
     return SourceGraph(nodes, links)
 
 
+def stable_key(element_id: str) -> str:
+    """``4:<database id>:80`` -> ``4:80``: every restore of the same dump gets a new random database id."""
+    first, _, rest = element_id.partition(":")
+    return f"{first}:{rest.rpartition(':')[2]}"
+
+
 def read_neo4j(location: str, *, auth: tuple[str, str] | None = None) -> SourceGraph:
     """Everything a running Neo4j holds, read only. Labels are sorted: Neo4j gives them no order."""
     from neo4j import READ_ACCESS, GraphDatabase
 
     with GraphDatabase.driver(location, auth=auth, notifications_min_severity="OFF") as drv, \
             drv.session(default_access_mode=READ_ACCESS, fetch_size=10_000) as s:
-        nodes = [SourceNode(r["k"], tuple(sorted(r["l"])), dict(r["p"]))
+        nodes = [SourceNode(stable_key(r["k"]), tuple(sorted(r["l"])), dict(r["p"]))
                  for r in s.run("MATCH (n) RETURN elementId(n) AS k, labels(n) AS l, properties(n) AS p")]
-        links = [SourceLink(r["t"], r["a"], r["b"], dict(r["p"]), r["k"])
+        links = [SourceLink(r["t"], stable_key(r["a"]), stable_key(r["b"]), dict(r["p"]), stable_key(r["k"]))
                  for r in s.run("MATCH (a)-[r]->(b) RETURN elementId(r) AS k, type(r) AS t, elementId(a) AS a, "
                                 "elementId(b) AS b, properties(r) AS p")]
         held = (s.run("MATCH (n) RETURN count(n) AS c").single()["c"],
@@ -158,4 +164,4 @@ def read(fmt: str, location: str, **kw: Any) -> SourceGraph:
 
 
 __all__ = ["FROM_LINK", "OBJECT_LABEL", "OBJECT_TYPE", "READERS", "TO_LINK", "read", "read_canonical",
-           "read_canonical_objects", "read_dump", "read_neo4j", "read_simplekg"]
+           "read_canonical_objects", "read_dump", "read_neo4j", "read_simplekg", "stable_key"]

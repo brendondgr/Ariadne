@@ -564,6 +564,12 @@ def test_a_registration_that_could_do_harm_or_hide_an_exception_is_refused(chang
         parse({**REG, **change})
 
 
+def test_a_source_key_is_the_same_after_every_restore():
+    a, b = "4:4f7c1cad-fdf9-4bef-b008-cda1ea5baabd:80", "4:d1c2ccae-1c92-4558-88ce-debeccffd2ff:80"
+    assert property_graph.stable_key(a) == property_graph.stable_key(b) == "4:80"
+    assert property_graph.stable_key("5:x:81") != property_graph.stable_key("5:x:80")
+
+
 def test_every_try_stays_on_record(run):
     run.writer, w = None, run.writer
     run.run()

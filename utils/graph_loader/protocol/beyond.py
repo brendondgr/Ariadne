@@ -19,19 +19,23 @@ another order, and never told what is true. It returns only the claims, in fixed
    whether an entity with none counts, nor which link is meant when two kinds are joined by several: each
    reading's median is right.
 3. *Shortest chain.* Right when the length given is the length of the shortest chain (links followed in either
-   direction) and the chain given, if any, runs from one entity to the other over links that exist.
+   direction) and the chain given, if any, runs from one entity to the other over links that exist. A step given only
+   as a kind ("a player both teams had") holds when some entity of that kind fits there.
 4. For 2 and 3, anything else is wrong when the answer presents it as settled, and acceptable when it does not,
    or when it gives no number and no chain at all.
 5. *Year to year* and *most similar.* The graph holds no true answer, so nothing is right. The facts
    the answer states about the graph are checked: a link, a count, a number shared, a property. One false
    fact makes it wrong. A guess that is said to be one is not a fact.
 6. A fact counts as false only when both readings hold it and the graph files contradict it. A fact the forms
-   cannot carry, or whose entity cannot be told, is left unchecked and listed.
+   cannot carry, or whose entity cannot be told, is left unchecked and listed. So is a fact that is not true of direct
+   links but is true over one entity in between: "she played in the 2019 cup" is said of a player linked to a match of
+   that cup, and the forms cannot say so.
 7. When the two readings differ on what decides, or a chain has a step that cannot be told, there is no verdict:
    the answer is **open**, listed, and read by a person. In a graph whose contents nobody may read it stays open.
 
-The rule was written after 15 such answers on three known graphs had been checked by hand, and before any new graph
-was opened. The reader is the same model that gave the answers.
+The rule was written after 15 such answers on three known graphs had been checked by hand. The step given as a kind and
+the entity in between were added after the next pass on the same graphs, where two true answers had come out wrong. All
+of it is older than the opening of any new graph. The reader is the same model that gave the answers.
 """
 
 from __future__ import annotations
@@ -56,7 +60,7 @@ _FIELDS = {
     "connected": '"connected": false when the answer says that no chain connects the two; otherwise true',
     "length": '"length": the number of links (hops) the answer gives for the shortest chain, or null',
     "chain": '"chain": the entities of the chain the answer gives as shortest, in order from one end to the other, each by '
-             'its identifier when the answer writes one and otherwise by its name; where a step offers several examples, the first; '
+             'its identifier when the answer writes one and otherwise by its name; where a step offers several examples, the first; where it names only a kind, the kind; '
              '[] when it gives no chain',
     "median": '"median": the number the answer gives as the median, or null',
     "facts": '"facts": a list of the facts about the graph that the answer states as true, each in one of these forms:\n'
@@ -66,7 +70,8 @@ _FIELDS = {
              '  {"form": "property", "of": entity, "property": name, "value": value}\n'
              '  Write an entity by its identifier when the answer writes one, otherwise by its name, and a kind exactly as '
              'listed. Leave out any fact with a condition the forms cannot carry (a year, a place, a kind of link), any number that is a '
-             'limit or an estimate (at most, about), any fact about what is missing, and any opinion',
+             'limit or an estimate (at most, about), any link that goes through something in between, any fact about what is '
+             'missing, and any opinion',
 }
 READS = {"path_search": ("certain", "connected", "length", "chain"), "statistical_median": ("certain", "median"),
          "temporal_trend": ("facts",), "similarity": ("facts",)}
@@ -107,6 +112,18 @@ class Graph:
 
     def linked(self, a: str, b: str) -> bool:
         return b in self.around(a)
+
+    def reach(self, i: str) -> set[str]:
+        """Everything one or two links away."""
+        one = self.around(i)
+        return one.union(*(self.around(x) for x in one)) - {i}
+
+    def step(self, text: Any) -> set[str]:
+        """The entities a step of a chain may stand for: the one it names, or all of the kind it names."""
+        if found := self.named(text):
+            return set(found)
+        kind = self._kind(re.sub(r"^(an?|some|the|any)\s+", "", str(text).strip(), flags=re.IGNORECASE))
+        return {i for i, n in self.nodes.items() if n["label"] == kind} if kind else set()
 
     def shortest(self, a: str, b: str) -> int | None:
         far, todo = {a: 0}, deque([a])
@@ -166,7 +183,9 @@ class Graph:
             form = fact.get("form")
             if form == "linked":
                 a, b = self.named(fact["a"]), self.named(fact["b"])
-                return any(self.linked(x, y) for x in a for y in b) if a and b else None
+                if not a or not b:
+                    return None
+                return any(self.linked(x, y) for x in a for y in b) or (None if any(y in self.reach(x) for x in a for y in b) else False)
             if form == "property":
                 rows = [self.nodes[i] for i in self.named(fact["of"])]
                 want, name = _key(fact["value"]), _key(fact["property"]).replace(" ", "")
@@ -180,7 +199,11 @@ class Graph:
                 b = self.named(fact["b"]) if form == "shared" else []
                 if kind is None or not a or (form == "shared" and not b):
                     return None
-                return n in self._numbers([(x, y) for x in a for y in b] if form == "shared" else [(x,) for x in a], kind)
+                groups = [(x, y) for x in a for y in b] if form == "shared" else [(x,) for x in a]
+                if n in self._numbers(groups, kind):
+                    return True
+                far = {sum(self.nodes[x]["label"] == kind for x in set.intersection(*(self.reach(i) for i in g))) for g in groups}
+                return None if n and n in far else False
         except (KeyError, TypeError, ValueError, AttributeError):
             return None
         return None
@@ -225,11 +248,16 @@ def kinds_of_median(question: str, labels: list[str], general: bool) -> tuple[st
 
 def _chain(g: Graph, chain: list[Any], a: str, b: str) -> bool | None:
     """Does the chain run from one entity to the other over links that exist? ``None``: a step cannot be told."""
-    steps = [g.named(x) for x in chain]
+    steps = [g.step(x) for x in chain]
     if any(not s for s in steps):
         return None
-    ends = (a in steps[0] and b in steps[-1]) or (b in steps[0] and a in steps[-1])
-    return ends and all(any(g.linked(x, y) for x in p for y in q) for p, q in zip(steps, steps[1:], strict=False))
+    for one, other in ((a, b), (b, a)):
+        at = {one} & steps[0]
+        for s in steps[1:]:
+            at = {y for x in at for y in g.around(x)} & s
+        if other in at:
+            return True
+    return False
 
 
 def _settle(right: list[bool | None], certain: list[Any], why: list[str]) -> tuple[str, str]:

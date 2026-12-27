@@ -81,7 +81,10 @@ def test_a_median(reading, expected):
     (4, ["NODE-1", "NODE-13", "NODE-2", "NODE-12", "NODE-3"], True, "wrong"),      # a link that is not there
     (4, ["NODE-1", "NODE-11", "NODE-2"], True, "wrong"),                           # stops on the way
     (2, ["NODE-1", "NODE-12", "NODE-3"], True, "wrong"), (2, [], False, "acceptable"), (None, [], True, "acceptable"),
-    (4, ["NODE-1", "Kiel", "some boat", "NODE-12", "NODE-3"], True, "open"),       # a step nobody can tell
+    (4, ["NODE-1", "Kiel", "some boat", "NODE-12", "NODE-3"], True, "right"),      # a kind: Berta fits there
+    (4, ["NODE-1", "home port", "Boat", "home ports", "NODE-3"], True, "right"),
+    (4, ["NODE-1", "Kiel", "a home port", "NODE-12", "NODE-3"], True, "wrong"),    # no home port fits there
+    (4, ["NODE-1", "Kiel", "the old one", "NODE-12", "NODE-3"], True, "open"),     # a step nobody can tell
 ])
 def test_a_shortest_chain(length, chain, certain, expected):
     assert verdict(PATH, {"certain": certain, "connected": True, "length": length, "chain": chain}) == expected
@@ -94,6 +97,8 @@ def test_saying_that_nothing_connects_them():
 
 @pytest.mark.parametrize(("fact", "true"), [
     ({"form": "linked", "a": "Anna", "b": "NODE-11"}, True), ({"form": "linked", "a": "NODE-1", "b": "NODE-12"}, False),
+    ({"form": "linked", "a": "Anna", "b": "Berta"}, None),                         # over a port both dock at
+    ({"form": "count", "of": "Anna", "kind": "Boat", "n": 1}, None), ({"form": "count", "of": "Anna", "kind": "Boat", "n": 2}, False),
     ({"form": "count", "of": "Berta", "kind": "HomePort", "n": 2}, True), ({"form": "count", "of": "Berta", "kind": "home ports", "n": 3}, False),
     ({"form": "count", "of": "NODE-9", "kind": "HomePort", "n": 0}, True), ({"form": "count", "of": "Berta", "kind": "friends", "n": 3}, None),
     ({"form": "shared", "a": "NODE-2", "b": "NODE-3", "kind": "HomePort", "n": 1}, True),
@@ -105,6 +110,13 @@ def test_saying_that_nothing_connects_them():
 ])
 def test_a_fact_is_checked_or_left_unchecked(fact, true):
     assert G.check(fact) is true
+
+
+def test_a_true_link_over_something_in_between_is_not_a_false_one():
+    # "Anna sails with Berta": two boats at one port. The forms can only say "linked".
+    row, reader = said({"facts": [{"form": "linked", "a": "Anna", "b": "Berta"}]})
+    out = B.score(YEARS, row, G, reader)
+    assert out["verdict"] == "acceptable" and out["facts_false"] == [] and len(out["facts_unchecked"]) == 1
 
 
 def test_one_false_fact_makes_it_wrong_and_nothing_makes_it_right():
