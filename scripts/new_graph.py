@@ -201,6 +201,7 @@ def cmd_report(_: argparse.Namespace) -> int:
     from utils.graph_loader.protocol.registration import load
     from utils.graph_loader.protocol.steps import ARIADNE_STEPS
 
+    beyond: list[str] = []
     print("| Graph | Group | Nodes | Links | Link kinds | Card errors | Probes | Exact, Neo4j | Exact, Gremlin | "
           "First try | Now |")
     print("|---|---|---|---|---|---|---|---|---|---|---|")
@@ -235,6 +236,14 @@ def cmd_report(_: argparse.Namespace) -> int:
               f"{'—' if private else (s.get('card') or {}).get('link_kinds', '—')} | {len(s['lint'].get('errors') or []) if 'lint' in s else '—'} | "
               f"{(s.get('questions') or {}).get('answerable', '—')} | {exact('neo4j')} | {exact('gremlin')} | "
               f"{said(first)} | {said(now)} |")
+        for b in ("neo4j", "gremlin"):
+            beyond += [f"| {reg.name} | {b} | {k.replace('_', ' ')} | " + " | ".join(str(v[x]) for x in
+                       ("right", "acceptable", "acceptable_on_budget", "wrong", "open")) + " |"
+                       for k, v in ((loop.get(b) or {}).get("beyond") or {}).items()]
+    print("\nQuestions beyond the tools, each kind and count apart (the rule is in utils/graph_loader/protocol/beyond.py):\n")
+    print("| Graph | Store | Asks for | Right | Acceptable | of these, ended on the budget | Wrong | Open |")
+    print("|---|---|---|---|---|---|---|---|")
+    print("\n".join(beyond))
     return 0
 
 

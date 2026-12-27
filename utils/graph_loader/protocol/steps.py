@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import Any, Protocol
 
 from utils.graph_loader import compare as C
+from utils.graph_loader.protocol import beyond as B
 from utils.graph_loader.protocol import probes as P
 from utils.graph_loader.protocol.registration import Registration
 from utils.kg_builder.card import build_card
@@ -432,7 +433,8 @@ class Run:
                 out[b] |= {"seconds_per_call": round(sum(r.get("model_s") or 0 for r in rows) / max(1, calls), 2),
                            "kind_calls": sum(r.get("kind_calls") or 0 for r in rows),
                            "load": [min(loads, default=0), max(loads, default=0)],
-                           "to_repeat": [r["case_id"] for r in rows if overloaded(r)]}
+                           "to_repeat": [r["case_id"] for r in rows if overloaded(r)],
+                           "beyond": self._beyond(b, rows)}
         out["same_status_and_ids"] = sum(
             rows_by["neo4j"][i["id"]].get("ids") == rows_by["gremlin"][i["id"]].get("ids")
             and rows_by["neo4j"][i["id"]]["status"] == rows_by["gremlin"][i["id"]]["status"] for i in items)
@@ -464,7 +466,24 @@ class Run:
                         done.setdefault(b, []).append(old["case_id"])
                 write_json(path, held)
                 write_json(self.work / f"loop-{b}.scored.json", score_run(path, items))
+                self._beyond(b, held["rows"])
         return done
+
+    def _beyond(self, b: str, rows: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
+        """The questions beyond the tools, by the rule of :mod:`~utils.graph_loader.protocol.beyond`. ``by_part``
+        still shows them as Step 11's scorer sees them; these counts are the ones that are reported."""
+        from concurrent.futures import ThreadPoolExecutor
+
+        qs = {q["id"]: q for q in self._probes() if q["card_gen"]["kind"] == "out_of_coverage"}
+        if not qs or self.judge is None:
+            return {}
+        g = B.Graph(*self._records())
+        general = json.loads(self.card_path.read_text()).get("audience") == "general"
+        with ThreadPoolExecutor(self.workers) as ex:
+            scored = list(ex.map(lambda r: B.score(qs[r["case_id"]], r, g, self.judge, general=general),
+                                 [r for r in rows if r["case_id"] in qs]))
+        write_json(self.work / f"loop-{b}.beyond.json", scored)
+        return B.counts(scored)
 
     def _one(self, item: dict[str, Any], catalog: Any, exact: Any, logs: Path) -> dict[str, Any]:
         """One probe through the default loop. A fault is a row, never an exception."""
