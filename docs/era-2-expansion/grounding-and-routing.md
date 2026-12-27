@@ -103,6 +103,9 @@ that is exactly the id of an entity the graph holds, is an identifier, not a nam
 - If no live graph holds it: `not_found`. It is never searched by name.
 - In question scope, when at least one identifier is written, rung 2 does not run. Several
   written identifiers are several found entities.
+- In phrase scope, a phrase that is an entity's id from end to end is that id, whatever it looks like (letters only, digits
+  only); a part of a phrase never counts. If the phrase is also the name or an alias of another entity, both are exact
+  evidence and L6 decides, so neither is hidden (Step 14, 2026-12-27).
 
 **L4. Rung 2, a complete name or an alias.** An entity matches when its complete name, or one of
 its aliases, appears in the text as whole words.

@@ -275,6 +275,7 @@ def normalise(src: SourceGraph) -> Canonical:
     lists = {k for k, f in forms.items() if len(f) > 1}
     mixed: set[tuple[str, str]] = set()
     changed: set[str] = set()
+    inner: set[tuple[tuple[str, str], str]] = set()
 
     order = sorted(nodes, key=lambda n: (n.labels[0], n.key))
     public = [n.public_id for n in order if n.public_id is not None]
@@ -290,6 +291,8 @@ def normalise(src: SourceGraph) -> Canonical:
             p.pop("name", None)
         for q in p:
             if (n.labels[0], q) in lists and p[q] != (new := _as_list(p[q])):
+                if is_json_encoded(p[q] if isinstance(p[q], list) else [p[q]]):
+                    inner.add(((n.labels[0], q), n.key))
                 p[q] = new
                 mixed.add((n.labels[0], q))
                 changed.add(n.key)
@@ -315,6 +318,9 @@ def normalise(src: SourceGraph) -> Canonical:
              **unlabelled, **several}
     if mixed:
         notes["made_lists"] = {"properties": len(mixed), "entities": len(changed)}
+    if inner:       # not the source's form any more: a list inside a list is now a text inside it
+        notes["made_lists"]["inner_parts_now_json_text"] = {"properties": len({k for k, _ in inner}),
+                                                            "entities": len({e for _, e in inner})}
     return Canonical(recs, edges, {ids[k]: k for k in ids}, {labels[lab]: k for lab, k in keys.items()}, notes)
 
 

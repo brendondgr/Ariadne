@@ -174,7 +174,8 @@ def test_a_property_that_is_a_list_once_is_a_list_on_every_node_of_the_kind_that
     assert [got[k]["properties"].get("topic") for k in "abcd"] == [["red", "blue"], ["red"], None, []]
     assert "topic" not in got["c"]["properties"]
     assert [got[k]["properties"]["year"] for k in "abcd"] == [1, 2, 3, 4]
-    assert g.notes["made_lists"] == {"properties": 2, "entities": 3}
+    assert g.notes["made_lists"] == {"properties": 2, "entities": 3,
+                                     "inner_parts_now_json_text": {"properties": 1, "entities": 1}}
 
 
 @pytest.mark.parametrize(("values", "want"), [
