@@ -33,8 +33,8 @@ function AnswerText({ text }: { text: string }) {
   );
 }
 
-/** The lists of an answer that gives every entry of a shared name: each under its entry, and each folded on its
- *  own, so that a long one never hides the next. */
+/** The lists of an answer about a shared name: each under its entry, and each folded on its own, so that a long one
+ *  never hides the next. A list's own heading says how many it holds, so the entry's heading does not repeat it. */
 function ListsApart({ text, labels }: { text: string; labels: string[] }) {
   return (
     <div className="flex flex-col gap-2.5">
@@ -44,7 +44,7 @@ function ListsApart({ text, labels }: { text: string; labels: string[] }) {
           <div key={n} className="mt-1.5">
             <h3 className="m-0 break-words text-sm font-normal leading-[1.62] text-text-soft">
               <span className="font-semibold text-text">{head.names}</span>
-              {head.count}
+              {/nothing found/.test(head.count) ? head.count : ""}
             </h3>
             {head.rest.map((line) => (
               <p key={line} className="m-0 break-words text-[13px] leading-normal text-text-muted">
@@ -53,7 +53,7 @@ function ListsApart({ text, labels }: { text: string; labels: string[] }) {
             ))}
           </div>
         ) : (
-          <AnswerText key={n} text={block} />
+          <AnswerText key={n} text={block.replace(/^(Also part of the answer, .*): [^:]*\.$/, "$1:")} />
         );
       })}
     </div>
@@ -138,13 +138,13 @@ function Result({
   busy: boolean;
   onSwitch: (r: { id: string; label: string }) => void;
 }) {
-  const every = env.interpretations.filter((i) => !i.chosen);
+  const labels = env.interpretations.flatMap((i) => [...(i.chosen ? [i.chosen] : []), ...i.others].map((r) => r.label));
   const text = env.answer ? shownText(env.answer.text, env.answer.sets) : "";
   return (
     <div className="flex flex-col gap-3">
       {env.answer ? (
         <>
-          {every.length ? <ListsApart text={text} labels={every.flatMap((i) => i.others.map((r) => r.label))} /> : <AnswerText text={text} />}
+          {labels.length ? <ListsApart text={text} labels={labels} /> : <AnswerText text={text} />}
           {env.status === "partial" ? (
             <p className="m-0 text-[13px] text-secondary">This list is not complete: a limit cut it short.</p>
           ) : null}

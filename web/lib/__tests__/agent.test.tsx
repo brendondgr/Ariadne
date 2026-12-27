@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AgentReply } from "@/components/center/AgentReply";
 import { ClarifyCard, toAnswer } from "@/components/center/ClarifyCard";
 import { InspectorContent } from "@/components/inspector/InspectorContent";
-import { howRead, kindWords, listHead, progress, shownText, youChose } from "../agent";
+import { howRead, kindWords, listHead, progress, shownText, switchWords, youChose } from "../agent";
 import { buildChatExport } from "../export";
 import { buildRunFromStoredTurn } from "../rehydrate";
 import { agentStarting, applyConversationEvent, emptyAccumulator, runInputsFromAccumulator } from "../runMachine";
@@ -152,6 +152,8 @@ describe("an answer with every entry of a shared name", () => {
     expect(html).toContain("B1 Found");                                  // the long first list does not hide the second
     expect(html).toContain("Detection strategy (2):");
     expect(html).toContain("Nothing was found for Botnet (");
+    expect(html).not.toContain("results (detection strategy)");         // the count stands once, over its list
+    expect(html).toContain("Detection strategy (60):");
   });
 
   it("offers each entry that finds something alone, and none when two names are mixed", () => {
@@ -162,6 +164,18 @@ describe("an answer with every entry of a shared name", () => {
     const i = every.envelope.interpretations[0];
     const two = turn({ ...every, envelope: { ...every.envelope, interpretations: [i, { ...i, name: "Other" }] } });
     expect(renderToStaticMarkup(<AgentReply run={two} live={false} />)).not.toContain("Only T1583.005");
+  });
+
+  it("says the count once in an answer about one entry too, and keeps the model's own sentence", () => {
+    const of = (t: string) => renderToStaticMarkup(<AgentReply live={false} run={turn({ ...DONE, envelope: { ...DONE.envelope!, answer: { text: t, sets: [] } } })} />);
+    expect(of("Botnet (T1583.005): 1 result (detection strategy).\n\nDetectionStrategy (1):\n- D1 x")).not.toContain("1 result (");
+    expect(of("One strategy: DET0837.")).toContain("One strategy:");
+    expect(of("Botnet (T1583.005): nothing found.")).toContain("nothing found");
+  });
+
+  it("sends words that fit the button", () => {
+    expect(switchWords(every, "Botnet (T1583.005)")).toBe("Show only Botnet (T1583.005)");
+    expect(switchWords(DONE, "Botnet (T1584.005)")).toBe("Show Botnet (T1584.005) instead");
   });
 
   it("knows a heading only by the entries' own names", () => {

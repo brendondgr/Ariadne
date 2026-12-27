@@ -22,6 +22,7 @@ import type {
   WorkbenchRun,
 } from "./types";
 import { buildRun, type RunInputs } from "./adapt";
+import { switchWords } from "./agent";
 import { streamAgentAnswer, streamAgentSwitch, type QueryRequestBody } from "./api";
 import { streamConversation, type ConversationQueryBody } from "./conversations";
 import * as conversationsApi from "./conversations";
@@ -726,7 +727,7 @@ export function useRunMachine(): RunMachine {
       const cid = conversationIdRef.current;
       if (!cid || !turn.agent?.run_id || streams.current.has(cid)) return;
       setError(null);
-      const acc = emptyAccumulator(`Show ${reading.label} instead`, turn.mode, turn.drafter);
+      const acc = emptyAccumulator(switchWords(turn.agent, reading.label), turn.mode, turn.drafter);
       acc.agent = agentStarting(turn.agent.graph);
       const body = { conversation_id: cid, run_id: turn.agent.run_id, reading: reading.id };
       openStream(cid, acc, (onEvent, signal) => streamAgentSwitch(body, onEvent, signal));

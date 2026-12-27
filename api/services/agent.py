@@ -241,7 +241,9 @@ def switch(run_id: str, conversation_id: str, reading: str, store: ConversationS
         return
     chosen = env.interpretations[0].chosen
     assert chosen is not None
-    _turn(store, conversation_id, f"Show {chosen.label} instead", env.run_id)
+    before = (snapshot(runs, run_id).get("envelope") or {}).get("interpretations") or []
+    every = any(i["chosen"] is None for i in before)            # the page says the same: `switchWords` in web/lib/agent.ts
+    _turn(store, conversation_id, f"Show only {chosen.label}" if every else f"Show {chosen.label} instead", env.run_id)
     snap = snapshot(runs, env.run_id)
     yield "agent", snap
     yield from _finish(store, conversation_id, snap)

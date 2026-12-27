@@ -62,6 +62,13 @@ export function howRead(i: AgentInterpretation): string {
   return `I took “${i.name}” to mean ${i.chosen.label}, because ${i.reason}.`;
 }
 
+/** The message a press on "Only ..." or "Show ... instead" sends. The service stores the same words
+ *  (`switch` in `api/services/agent.py`), so they stay after a reload. */
+export function switchWords(from: AgentSnapshot, label: string): string {
+  const every = from.envelope?.interpretations.some((i) => !i.chosen);
+  return every ? `Show only ${label}` : `Show ${label} instead`;
+}
+
 /** What the caller answered, as one line. */
 export function youChose(told: NonNullable<AgentSnapshot["told"]>): string {
   const said = told.map((t) => (t.all ? "all of them, listed separately" : (t.chosen ?? `“${t.said ?? ""}”`)));

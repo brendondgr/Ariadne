@@ -216,4 +216,5 @@ def test_every_list_is_one_answer_and_one_entry_can_be_taken(boot):
     i = snap["envelope"]["interpretations"][0]
     assert snap["state"] == "done" and i["by"] == "every" and [len(r["handles"]) for r in i["others"]] == [1, 1]
     post("/api/agent/switch", conversation_id=cid, run_id=snap["run_id"], reading="HB2")
+    assert client.get(f"/api/conversations/{cid}").json()["turns"][2]["question"] == "Show only Garden Mint (HB2)"
     assert shown(cid)[0] == snap and shown(cid)[1]["envelope"]["answer"]["sets"][0]["ids"] == ["DS2", "DS3"]
