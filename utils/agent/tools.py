@@ -913,7 +913,7 @@ def backend_for(catalog: Catalog, client: Any, **kw: Any) -> Any:
 
     if hasattr(client, "submit"):
         return GremlinBackend(client, edge_label=catalog.model.edge_label, **kw)
-    return CypherBackend(client, **kw)
+    return CypherBackend(client, labels=catalog.labels(), **kw)
 
 
 __all__ = ["Refused", "Tools", "backend_for", "build_toolbox"]
