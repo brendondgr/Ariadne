@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 import { AgentReply } from "@/components/center/AgentReply";
 import { ClarifyCard, toAnswer } from "@/components/center/ClarifyCard";
+import { InspectorContent } from "@/components/inspector/InspectorContent";
 import { howRead, progress, youChose } from "../agent";
 import { buildChatExport } from "../export";
 import { buildRunFromStoredTurn } from "../rehydrate";
@@ -10,7 +11,11 @@ import { buildRun } from "../adapt";
 import type { AgentQuestion, AgentSnapshot, StoredTurn, WorkbenchRun } from "../types";
 
 vi.mock("@/components/workbench/WorkbenchContext", () => ({
-  useWorkbench: () => ({ answerAgent: () => {}, switchAgent: () => {}, replaying: false, setComposerDraft: () => {} }),
+  useWorkbench: () => ({
+    answerAgent: () => {}, switchAgent: () => {}, replaying: false, setComposerDraft: () => {},
+    runs: [], activeRunId: "", activeTab: "trace", completedStages: 4, totalStages: 4, statusOf: (_: string, s: string) => s,
+    focusStageId: null, focusNonce: 0,
+  }),
 }));
 
 const QUESTION: AgentQuestion = {
@@ -136,5 +141,25 @@ describe("the words", () => {
     expect(youChose([{ question: "", all: true }])).toBe("You chose: all of them, listed separately");
     expect(youChose([{ question: "", said: "the rented one" }])).toBe("You chose: “the rented one”");
     expect(progress(agentStarting("attack"))).toBe("Reading the question");
+  });
+});
+
+describe("the inspector", () => {
+  const show = (run: WorkbenchRun) => renderToStaticMarkup(<InspectorContent run={run} onClose={() => {}} />);
+
+  it("claims no stages for an agent turn, waiting or done", () => {
+    for (const agent of [WAITING, DONE]) {
+      const html = show(turn(agent));
+      expect(html).toContain("The steps behind an agent answer aren’t shown here yet.");
+      expect(html).not.toMatch(/stages|specialists|Replay|Join Index/);
+    }
+  });
+
+  it("shows any other turn as before", () => {
+    const html = show(buildRun(runInputsFromAccumulator("q-2", emptyAccumulator("Which groups use T1059?", "query", "deterministic"))));
+    expect(html).toContain("4 / 4 stages");
+    expect(html).toContain("Replay");
+    expect(html).toContain("Join Index");
+    expect(html).not.toContain("agent answer");
   });
 });

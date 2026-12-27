@@ -10,6 +10,7 @@ import { UserMessage } from "./UserMessage";
 import { ReplyMessage } from "./ReplyMessage";
 import { AgentReply } from "./AgentReply";
 import { AnswerCard } from "./AnswerCard";
+import { InspectorOpenButton } from "@/components/inspector/InspectorDrawer";
 import { Composer } from "./Composer";
 
 /** A graph-path turn has grounded content worth showing beneath the reply
@@ -158,6 +159,7 @@ export function ChatThread({
           )}
         </div>
       </div>
+      <InspectorOpenButton />
       <Composer />
     </div>
   );
