@@ -238,11 +238,11 @@ def cmd_report(_: argparse.Namespace) -> int:
               f"{said(first)} | {said(now)} |")
         for b in ("neo4j", "gremlin"):
             beyond += [f"| {reg.name} | {b} | {k.replace('_', ' ')} | " + " | ".join(str(v[x]) for x in
-                       ("right", "acceptable", "acceptable_on_budget", "wrong", "open")) + " |"
+                       ("right", "acceptable", "acceptable_on_budget", "wrong", "open", "unchecked_facts")) + " |"
                        for k, v in ((loop.get(b) or {}).get("beyond") or {}).items()]
     print("\nQuestions beyond the tools, each kind and count apart (the rule is in utils/graph_loader/protocol/beyond.py):\n")
-    print("| Graph | Store | Asks for | Right | Acceptable | of these, ended on the budget | Wrong | Open |")
-    print("|---|---|---|---|---|---|---|---|")
+    print("| Graph | Store | Asks for | Right | Acceptable | of these, ended on the budget | Wrong | Open | Facts not checked |")
+    print("|---|---|---|---|---|---|---|---|---|")
     print("\n".join(beyond))
     return 0
 

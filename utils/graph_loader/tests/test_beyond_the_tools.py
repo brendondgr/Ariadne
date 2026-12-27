@@ -143,7 +143,8 @@ def test_no_answer_is_acceptable_and_two_readings_that_differ_stay_open():
 
 def test_the_counts_are_never_added_up():
     got = B.counts([{"kind": "similarity", "verdict": "wrong"}, {"kind": "path_search", "verdict": "right"},
-                    {"kind": "similarity", "verdict": "acceptable", "on_budget": True}])
-    none = dict.fromkeys(("right", "acceptable", "wrong", "open", "acceptable_on_budget"), 0)
+                    {"kind": "similarity", "verdict": "acceptable", "on_budget": True,
+                     "facts_unchecked": [{}, {}], "facts_false_in_one_reading": [{}]}])
+    none = dict.fromkeys(("right", "acceptable", "wrong", "open", "acceptable_on_budget", "unchecked_facts"), 0)
     assert got == {"path_search": {**none, "right": 1},
-                   "similarity": {**none, "wrong": 1, "acceptable": 1, "acceptable_on_budget": 1}}
+                   "similarity": {**none, "wrong": 1, "acceptable": 1, "acceptable_on_budget": 1, "unchecked_facts": 3}}

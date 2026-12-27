@@ -35,7 +35,11 @@ another order, and never told what is true. It returns only the claims, in fixed
 
 The rule was written after 15 such answers on three known graphs had been checked by hand. The step given as a kind and
 the entity in between were added after the next pass on the same graphs, where two true answers had come out wrong. All
-of it is older than the opening of any new graph. The reader is the same model that gave the answers.
+of it is older than the opening of any new graph. From here on the rule is fixed: verdicts of the first round stay as
+scored, and a correction would be reported beside them. The reader is the same model that gave the answers.
+
+**What it lets through.** A misleading claim can pass as unchecked. Known case: an answer counts Canada 2015 among a
+player's tournaments; the graph has the player only in the 2019 squad, but the player's team was there.
 """
 
 from __future__ import annotations
@@ -336,12 +340,14 @@ def score(q: dict[str, Any], row: dict[str, Any], g: Graph, reader: Callable[...
 
 
 def counts(scored: list[dict[str, Any]]) -> dict[str, dict[str, int]]:
-    """The verdicts for each kind of question, never added up over the kinds."""
+    """The verdicts for each kind of question, never added up over the kinds, and the stated facts that stay
+    unchecked: those that could not be, and those only one reading held and the graph contradicts."""
     out: dict[str, Counter[str]] = defaultdict(Counter)
     for s in scored:
         out[s["kind"]][s["verdict"]] += 1
         out[s["kind"]]["acceptable_on_budget"] += bool(s.get("on_budget"))
-    return {k: {v: c[v] for v in (*VERDICTS, "acceptable_on_budget")} for k, c in sorted(out.items())}
+        out[s["kind"]]["unchecked_facts"] += sum(len(s.get(k) or []) for k in ("facts_unchecked", "facts_false_in_one_reading"))
+    return {k: {v: c[v] for v in (*VERDICTS, "acceptable_on_budget", "unchecked_facts")} for k, c in sorted(out.items())}
 
 
 __all__ = ["READS", "VERDICTS", "Graph", "counts", "instructions", "kinds_of_median", "read", "score"]
