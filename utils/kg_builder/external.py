@@ -16,6 +16,9 @@ The rules:
   kept as ``source_<name>``: the stores and the tools give those names a meaning of their own.
 * **Labels that start with ``_``** belong to a tool, not to the data (Neo4j Bloom writes some). Their
   nodes and links are left out, and counted.
+* **A node without a label** that has a property or a link is kept under the kind ``Unlabelled`` (the next
+  free name if the graph has that one, and the notes say so). One that has neither says nothing: it is left
+  out, and counted. No link is ever dropped for a missing label.
 * **Values:** dates and times as ISO text; map points dropped, and counted; the rest by
   :mod:`utils.kg_builder.property_encoding`.
 * **A node's name** is the value of its label's key property: ``name``, ``title`` or ``<label>Name``; else
@@ -26,11 +29,12 @@ The rules:
 
 from __future__ import annotations
 
+import itertools
 import json
 import re
 from collections import Counter, defaultdict
 from collections.abc import Iterable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 from typing import Any
 
@@ -142,6 +146,29 @@ def natural_key(rows: list[dict[str, Any]]) -> str | None:
     return None
 
 
+UNLABELLED = "Unlabelled"
+
+
+def _free(name: str, taken: Iterable[str]) -> str:
+    """``name``, or ``name2``, ``name3``, ... when the graph has it already, however it is written."""
+    used = {safe_name(t).lower() for t in taken}
+    return next(n for i in itertools.count(1) if (n := name if i == 1 else f"{name}{i}").lower() not in used)
+
+
+def _give_kind_to_unlabelled(nodes: list[SourceNode], links: list[SourceLink]) -> tuple[list[SourceNode], dict[str, Any]]:
+    """The nodes with a kind on each, and what the notes say of those that had none."""
+    bare = [n for n in nodes if not n.labels]
+    if not bare:
+        return nodes, {}
+    linked = {k for e in links for k in (e.source, e.target)}
+    kind = _free(UNLABELLED, (x for n in nodes for x in n.labels))
+    out = [n if n.labels else replace(n, labels=(kind,)) for n in nodes if n.labels or n.properties or n.key in linked]
+    if not out:
+        raise SourceError("the source has no nodes that say anything")
+    left = len(nodes) - len(out)
+    return out, {"unlabelled": {"kind": kind, "kept": len(bare) - left, "empty_left_out": left}}
+
+
 def normalise(src: SourceGraph) -> Canonical:
     """The canonical records of ``src``, by the rules in the module docstring."""
     if not src.nodes:
@@ -150,8 +177,7 @@ def normalise(src: SourceGraph) -> Canonical:
         raise SourceError("two nodes share a source key")
     skipped = Counter(n.labels[0] for n in src.nodes if n.labels and n.labels[0].startswith("_"))
     nodes = [n for n in src.nodes if not (n.labels and n.labels[0].startswith("_"))]
-    if any(not n.labels for n in nodes):
-        raise SourceError("a node has no label")
+    nodes, unlabelled = _give_kind_to_unlabelled(nodes, src.links)
     held = {n.key for n in nodes}
     known = {n.key for n in src.nodes}
     lost = [k for k in src.links if k.source not in known or k.target not in known]
@@ -219,7 +245,7 @@ def normalise(src: SourceGraph) -> Canonical:
                (("labels", labels), ("link_types", types), *((f"{lab} properties", m) for lab, m in props.items()),
                 *((f"{t} properties", m) for t, m in eprops.items()))}
     notes = {"renamed": {k: v for k, v in renamed.items() if v}, "tool_labels_left_out": dict(skipped),
-             "links_left_out_with_them": len(src.links) - len(links), "values_dropped": dict(sorted(dropped.items()))}
+             "links_left_out_with_them": len(src.links) - len(links), "values_dropped": dict(sorted(dropped.items())), **unlabelled}
     return Canonical(recs, edges, {ids[k]: k for k in ids}, {labels[lab]: k for lab, k in keys.items()}, notes)
 
 

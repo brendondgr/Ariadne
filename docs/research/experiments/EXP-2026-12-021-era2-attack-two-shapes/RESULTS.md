@@ -2,9 +2,10 @@
 
 ## 1. Headline
 
-**The same facts score lower when links are objects: 72 of 80 main answers right, against 78 of 80 with links as links. The
-difference is 0.075 (95% interval 0.0125 to 0.150).** The loss is on Neo4j; on Gremlin the interval includes zero. One run per
-question and database, so part of the gap between the databases may be chance.
+**On Neo4j the same facts score lower when links are objects: 34 of 40 main answers right, against 39 with links as links
+(difference 0.125, 95% interval 0.025 to 0.225). On Gremlin no difference is shown: 38 against 39 (0.025, -0.050 to 0.100).**
+Pooled it is 72 against 78 of 80 (0.075, 0.0125 to 0.150); that figure should not be quoted without the two before it. This is one
+run per question and database, so part of the gap between the databases may be chance.
 
 ## 2. Results table
 
@@ -31,7 +32,7 @@ Apart, without a test (Neo4j | Gremlin):
 ## 3. Interpretation
 
 Five of the six Neo4j misses in the object shape used up their 16 calls. All five describe the entity in other words: finding it takes several calls, and each link then
-takes two steps. The prediction (objects score lower) holds.
+takes two steps. The prediction (objects score lower) holds on Neo4j and pooled; Gremlin alone does not show it.
 
 ## 4. Threats
 
