@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The answer validator (Era 2, Step 11): when is a model's ``finish`` accepted?
 
-The rules are ``docs/era-2-expansion/agent-loop.md`` § 4 (V1-V9); when this module and that
+The rules are ``docs/era-2-expansion/agent-loop.md`` § 4 (V1-V10); when this module and that
 text disagree, this module is wrong. A :class:`Validator` is the loop's checker
 (:data:`utils.agent.loop.Checker`): it reads the run's log, its handle store, the card and the
 name index, and returns a :class:`~utils.agent.loop.Verdict`. It calls no model (V8), with two
@@ -70,7 +70,7 @@ def _same(a: Any, b: Any) -> bool:
 
 
 class Validator:
-    """V1-V9. ``held_ids(text)`` gives the identifiers a text writes that the graph holds;
+    """V1-V10. ``held_ids(text)`` gives the identifiers a text writes that the graph holds;
     ``store_ids(written)`` gives the store's spelling of one. Both default to "none known"."""
 
     def __init__(self, catalog: Catalog, *, stop_rule: str = "validator",
@@ -111,6 +111,10 @@ class Validator:
         if not v.ok or self.stop_rule == "model":
             return v
         records = [handles.get(h) for h in cited(args)]
+        if not records and _refused_before(events, "V10"):   # it takes the way V10 offered: nothing found
+            detail = next(str(e.payload.get("detail")) for e in reversed(events)
+                          if e.type == "validator" and e.payload.get("rule") == "V10")
+            return Verdict(True, "V10", detail, status="insufficient", reason=detail, said=_sentence(detail))
         facts = _Facts(events)
         for step in (self._v3, self._v4):
             v = step(request, args, records, facts)
@@ -123,6 +127,9 @@ class Validator:
             v = self._v9(request, args, records, facts, handles, values)
             if v is not None:
                 return v
+        v = self._v10(request, records, events, handles)
+        if v is not None:
+            return v
         v = self._v5(request, args, records, facts)
         if v is not None:
             return v
@@ -343,6 +350,106 @@ class Validator:
                                reason=str(c.get("detail") or why) + "; the sets it reached another way are "
                                "given as related, not as the answer", related=cited_handles)
         return None
+
+
+    # -- V10 ------------------------------------------------------------ #
+
+    def _v10(self, request: AgentRequest, records: list[SetRecord], events: list[Event],
+             handles: HandleStore) -> Verdict | None:
+        """The question writes the identifiers of two entities, and the run never found a way from one to
+        another: the answer cannot rest on a link between them. Refused once, then ``insufficient``."""
+        written = {w: self._stored(w) for w in dict.fromkeys(self._held(request.question))}
+        ends: list[tuple[str, set[str]]] = []
+        for w, keys in written.items():
+            if not any(keys & k for _, k in ends):          # two spellings of one entity are one
+                ends.append((w, keys))
+        if len(ends) < 2:
+            return None
+        reach = _reach(handles, [k for _, k in ends], self._stored)
+        if reach is None or any(len(v) > 1 for v in reach.values()):
+            return None
+        if any(_compares(handles, r, reach) for r in records):
+            return None                                     # "both", "but not": a comparison needs no link
+        names = " and ".join(w for w, _ in ends)
+        detail = f"this run found no link between {names}"
+        if _refused_before(events, "V10"):
+            return Verdict(True, "V10", detail, status="insufficient", reason=detail, said=_sentence(detail),
+                           related=tuple(r.handle for r in records))
+        return Verdict(False, "V10", detail, refusal=E.refusal(
+            "invalid_request", detail, "expand from one of them, one entity at a time, until a set holds the other or both "
+            "reach the same entity, and cite the sets on the way; or finish citing no set and say that no link was found",
+            [E.problem("answer", [w for w, _ in ends])], rule="V10"))
+
+
+def _sentence(text: str) -> str:
+    return text[:1].upper() + text[1:] + "."
+
+
+def _refused_before(events: list[Event], rule: str) -> bool:
+    """Did ``rule`` refuse an earlier finish of this run? The one being checked now does not count, also
+    when a resumed run checks it again: the model has not spoken since."""
+    asked_again = False
+    for e in reversed(events):
+        if e.type == "model_call":
+            asked_again = True
+        if asked_again and e.type == "validator" and not e.payload.get("ok") and e.payload.get("rule") == rule:
+            return True
+    return False
+
+
+def _reach(handles: HandleStore, ends: list[set[str]],
+           stored: Callable[[str], set[str]]) -> dict[str, frozenset[int]] | None:
+    """For each entity the run reached, which of ``ends`` it is known to be linked to, step by step.
+
+    A member of an expanded set is linked to what **every** member it was expanded from is linked to: one
+    expand from two entities does not say which of them gave which member. ``None`` after a join of two
+    graphs, which does not say it either."""
+    recs = [handles.get(h) for h in handles.handles()]
+    if any(r.origin.get("tool") == "join" for r in recs):
+        return None
+    ids = {r.handle: [_key(i) for i in r.ids] for r in recs}
+    known = {i for v in ids.values() for i in v}
+    reach: dict[str, frozenset[int]] = {k: frozenset({n}) for n, keys in enumerate(ends) for k in keys}
+
+    def one(i: str) -> str:
+        k = _key(i)
+        return k if k in known or k in reach else next((s for s in sorted(stored(i)) if s in known or s in reach), k)
+
+    steps = []
+    for r in recs:
+        if r.origin.get("tool") == "expand":
+            f = r.origin.get("from")
+            start = ids.get(f) if isinstance(f, str) and f in ids else [one(str(i)) for i in (f if isinstance(f, list) else [f])]
+            if start:
+                steps.append((start, ids[r.handle]))
+    none: frozenset[int] = frozenset()
+    moved = True
+    while moved:
+        moved = False
+        for start, far in steps:
+            got = frozenset.intersection(*(reach.get(i, none) for i in start))
+            back = [(start[0], reach.get(far[0], none))] if len(start) == 1 and len(far) == 1 else []
+            for i, new in [*((i, got) for i in far), *back]:
+                if not new <= reach.get(i, none):
+                    reach[i] = reach.get(i, none) | new
+                    moved = True
+    return reach
+
+
+def _compares(handles: HandleStore, rec: SetRecord, reach: dict[str, frozenset[int]]) -> bool:
+    """Is ``rec`` made by a set operation on what two of the named entities reach?"""
+    held, seen, todo = set(handles.handles()), set(), [rec]
+    while todo:
+        r = todo.pop()
+        if r.handle in seen:
+            continue
+        seen.add(r.handle)
+        inputs = [handles.get(h) for h in r.origin.get("inputs") or [] if h in held]
+        sides = [frozenset().union(*(reach.get(_key(i), frozenset()) for i in x.ids)) for x in inputs]
+        if len(frozenset().union(*sides)) > 1 if sides else False:
+            return True
+        todo += inputs + [handles.get(h) for h in (r.origin.get("set"),) if isinstance(h, str) and h in held]
+    return False
 
 
 def _from_of(a: dict[str, Any], records: list[SetRecord]) -> bool:

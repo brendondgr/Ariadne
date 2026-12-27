@@ -96,6 +96,8 @@ class Verdict:
     complete: bool = True
     #: for an accepted ``insufficient`` (V9): sets the run reached that are not the answer
     related: tuple[str, ...] = ()
+    #: for an accepted ``insufficient`` (V10, V11): the reason in the rule's words, in place of the model's text
+    said: str = ""
 
 
 Checker = Callable[[AgentRequest, dict[str, Any], list[Event], HandleStore], Verdict]
@@ -384,7 +386,7 @@ def _answer(log: RunLog, run_id: str, req: AgentRequest, args: dict[str, Any], s
             verdict: Verdict) -> AnswerEnvelope:
     text = str(args.get("answer") or "").strip()
     if verdict.status == "insufficient":
-        reason = "; ".join(x for x in (text, verdict.reason) if x) or "the graph holds nothing for this question"
+        reason = verdict.said or "; ".join(x for x in (text, verdict.reason) if x) or "the graph holds nothing for this question"
         held = set(session.handles.handles())
         related = [AnswerSet(handle=r.handle, kind=r.kind, total=r.total, complete=r.complete, ids=list(r.ids))
                    for r in (session.handles.get(h) for h in verdict.related if h in held)]

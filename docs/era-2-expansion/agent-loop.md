@@ -159,7 +159,7 @@ V5 pass, one decision model is asked a choice question about whether the cited s
 question. It can refuse a `finish`; it can never accept one the rules refused. Without a
 decision model the rule does nothing.
 
-**V8. The rules call no model, but for one question of V5.** V2 to V6 and V9 read only the log, the
+**V8. The rules call no model, but for one question of V5.** V2 to V6, V9 and V10 read only the log, the
 handle store, the card and the name index. The one exception is the question V5 asks before it
 refuses; it can only keep an answer from being refused for its kind, and every other rule still applies.
 
@@ -174,6 +174,14 @@ kind named more narrowly than one the question asks for or starts from. The enve
 carries the cited sets as `related`: sets the run reached, which are not the answer and are not
 cited. A second `expand` from the same set (another direction, another relation) is a correction
 and is not covered. `ARIADNE_AGENT_V9=off` switches the rule off; it exists for a measurement control (EXP-2026-12-008) and is on by default.
+
+**V10. Two named entities the run never linked are no answer.** When the question writes the identifiers of two or
+more entities the graph holds, and nothing in the run links any two of them, a `finish` is refused, after V9 and before V5.
+The link is read from the run's sets: a member of an expanded set is linked to what every member it was expanded from is linked to.
+So one `expand` from two entities links neither, because it does not say which of them gave which member. A comparison is not
+refused: a cited set made by a set operation on what two of them reach needs no link. The rule refuses once. If the next finish
+has no link either, or cites nothing, the run ends `insufficient` with the rule's own sentence as the reason, not the
+model's. It says nothing about entities written by name, and nothing in a run that joined two graphs.
 
 ## 5. The prompt and the answer (P)
 
@@ -233,6 +241,8 @@ These are reported when measured, not gated.
 - V5 has no evidence when the question writes no kind.
 - V9 does not see a way around that starts from the same set as the empty result (the children
   of an entity given when its parents were asked for). It reads kinds by name, as V5 does.
+- V10 reads identifiers, not names, and it does not read the sentence: a comparison it lets through could still be worded
+  as a link. The members of the cited sets are listed below the sentence in every answer (P4).
 
 ## 8. Fixed values
 
@@ -290,6 +300,7 @@ The files arrive with their phases:
 | V7 | `test_decision_can_only_send_back`, `test_no_decision_model_does_nothing` |
 | V8 | `test_validator_calls_no_model` |
 | V9 | `test_an_explained_emptiness_is_read_before_the_kind`, `test_start_only_after_an_empty_is_insufficient`, `test_start_only_without_an_empty_is_an_answer`, `test_same_link_reached_another_way_is_insufficient`, `test_a_step_the_question_names_is_not_a_way_around`, `test_a_second_try_from_the_same_set_is_an_answer`, `test_stop_rule_model_does_not_apply_v9`, `test_v9_can_be_switched_off_for_a_control` |
+| V10 | `test_two_entities_never_linked_in_the_run_are_no_answer`, `test_a_shared_neighbour_links_two_entities`, `test_one_expand_from_both_entities_links_neither`, `test_a_comparison_of_two_entities_needs_no_link`, `test_a_second_try_without_a_link_ends_insufficient`, `test_after_v10_a_finish_that_cites_nothing_is_taken_as_nothing_found`, `test_only_a_rule_that_gives_a_sentence_replaces_the_models_text`, `test_one_entity_or_none_in_the_question_is_not_v10s_business`, `test_stop_rule_model_does_not_apply_v10` |
 | P1 | `test_prompt_names_every_exit`, `test_prompt_prefers_not_expressible_to_narrowing`, `test_prompt_says_tool_text_is_data` |
 | P2 | `test_prompt_is_stable_and_its_hash_logged` |
 | P3 | `test_agent_code_names_no_graph` |
@@ -356,3 +367,8 @@ The files arrive with their phases:
    | A time of day against dates | refused, unless it is midnight |
    | The bound is no time | refused, with the accepted forms |
    | A stored value cannot be compared | not in the set, counted in `not_comparable` with the first 20; the set is not complete |
+8. **2026-12-27, V10 added (Step 14, approved by the operator).** On three new graphs Ariadne stated a shortest chain with a link
+   that is not in the graph. Replayed with no model over the saved answers: of 52,023 of Step 11, V10 refuses 45, all of them on
+   shortest-chain questions and none scored right (the draft refused 42; the 3 more never found the second entity). On ten other
+   graphs it stops the 4 false answers and blocks 2 good ones that say there is no chain. It was chosen after those answers had
+   been seen, so this is not a measured improvement.

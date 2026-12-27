@@ -476,3 +476,83 @@ def test_v9_can_be_switched_off_for_a_control(run, monkeypatch):
     steps = [BO_KNOWS, THEY_KNOW, KNOW_THEM, AROUND, fin(["set:2", "set:3"], "Nobody directly; through p2, p3.")]
     env, _, _ = run("Who do the friends of p2 know?", steps)
     assert env.status == "answered"
+
+
+# -- V10 --------------------------------------------------------------------
+
+LINK_Q = "How are p1 and c2 connected?"
+
+
+def ex(start, rel, d="out"):
+    return ("expand", {"from": start, "relation": rel, "direction": d})
+
+
+def test_two_entities_never_linked_in_the_run_are_no_answer(run):
+    steps = [[ex(["p1"], "livesIn")], fin(["set:1"], "Both are linked to the same city."),
+             [ex(["p1"], "knows")], [ex(["p2"], "livesIn")], fin(["set:2", "set:3"], "p1 knows p2, who lives in c2.")]
+    env, verdicts, results = run(LINK_Q, steps)
+    assert [(v["ok"], v["rule"]) for v in verdicts] == [(False, "V10"), (True, "V5")]
+    refusal = results[1]["content"]
+    assert "no link between p1 and c2" in refusal["detail"]
+    assert "citing no set" in refusal["fix"]
+    assert env.status == "answered"
+
+
+def test_a_shared_neighbour_links_two_entities(run):
+    steps = [[ex(["p1"], "livesIn")], [ex(["p3"], "livesIn")], fin(["set:1"], "Both live in c1.")]
+    env, verdicts, _ = run("How are p1 and p3 connected?", steps)
+    assert env.status == "answered"
+    assert verdicts[-1]["ok"]
+
+
+def test_one_expand_from_both_entities_links_neither(run):
+    # p1 lives in c1 and p2 in c2: the one set holds both cities and does not say whose is whose
+    _, verdicts, _ = run("How are p1 and p2 connected?", [[ex(["p1", "p2"], "livesIn")], fin(["set:1"], "By their city."), "stop"])
+    assert (verdicts[0]["ok"], verdicts[0]["rule"]) == (False, "V10")
+
+
+def test_a_comparison_of_two_entities_needs_no_link(run):
+    sides = [[ex(["p1"], "livesIn")], [ex(["p2"], "livesIn")]]
+    for op in ("intersect", "union", "minus"):
+        env, verdicts, _ = run("Which cities do p1 and p2 live in?", [*sides, [("set_op", {"op": op, "a": "set:1", "b": "set:2"})],
+                                                                     fin(["set:3"], "These.")])
+        assert env.status == "answered", (op, verdicts)
+
+
+def test_a_second_try_without_a_link_ends_insufficient(run):
+    env, verdicts, _ = run(LINK_Q, [[ex(["p1"], "livesIn")], fin(["set:1"], "By a city."), fin(["set:1"], "By that city.")])
+    assert [(v["ok"], v["rule"], v["status"]) for v in verdicts] == [(False, "V10", "answered"), (True, "V10", "insufficient")]
+    assert env.status == "insufficient"
+    assert env.reason == "This run found no link between p1 and c2."      # not the sentence that was refused
+    assert [s.handle for s in env.related] == ["set:1"]
+
+
+def test_one_entity_or_none_in_the_question_is_not_v10s_business(run):
+    for q in (CITY_Q, "Which cities does p1 (that is, p1) live in?", "Which cities are there?"):
+        _, verdicts, _ = run(q, [TO_CITY, fin(["set:1"])])
+        assert verdicts[-1]["ok"], q
+
+
+def test_stop_rule_model_does_not_apply_v10(run):
+    env, _, _ = run(LINK_Q, [[ex(["p1"], "livesIn")], fin(["set:1"], "By a city.")], stop_rule="model")
+    assert env.status == "answered"
+
+
+def test_after_v10_a_finish_that_cites_nothing_is_taken_as_nothing_found(run):
+    env, verdicts, _ = run(LINK_Q, [[ex(["p1"], "livesIn")], fin(["set:1"], "By a city."), fin([], "I found no link.")])
+    assert (verdicts[-1]["ok"], verdicts[-1]["rule"], env.status) == (True, "V10", "insufficient")
+    assert env.reason == "This run found no link between p1 and c2."
+
+
+def test_only_a_rule_that_gives_a_sentence_replaces_the_models_text(run):
+    from utils.agent.loop import Verdict
+
+    def ends(**kw):
+        def check(request, args, events, handles):
+            return Verdict(True, "V9", "d", status="insufficient", reason="the store found nothing", **kw)
+
+        check.stop_rule = "validator"
+        return run(CITY_Q, [TO_CITY, fin(["set:1"], "None that I can see.")], check=check)[0].reason
+
+    assert ends() == "None that I can see.; the store found nothing"
+    assert ends(said="The rule's own words.") == "The rule's own words."
