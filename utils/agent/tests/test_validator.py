@@ -7,6 +7,8 @@ of ``test_tools``; no model server, no graph store.
 from __future__ import annotations
 
 import re
+import threading
+import time
 from types import SimpleNamespace
 from typing import Any
 
@@ -14,6 +16,7 @@ import pytest
 
 from utils.agent import errors as E
 from utils.agent import loop as L
+from utils.agent import validator as V
 from utils.agent.catalog import catalog_for
 from utils.agent.contracts import AgentRequest, Budget
 from utils.agent.handles import HandleStore
@@ -21,7 +24,7 @@ from utils.agent.log import RunLog
 from utils.agent.tests import test_tools as TT
 from utils.agent.tests.scripted import ScriptedModel
 from utils.agent.tools import build_toolbox
-from utils.agent.validator import KIND_SYSTEM, KIND_USER, Validator, judged
+from utils.agent.validator import KIND_SYSTEM, KIND_USER, Validator, judged, way_judged
 
 
 def _held(text: str) -> tuple[str, ...]:
@@ -556,3 +559,119 @@ def test_only_a_rule_that_gives_a_sentence_replaces_the_models_text(run):
 
     assert ends() == "None that I can see.; the store found nothing"
     assert ends(said="The rule's own words.") == "The rule's own words."
+
+
+# -- V11 --------------------------------------------------------------------
+
+# p1 knows p2 and nobody knows p1: "in" from p1 is empty, "out" gives p2
+WHO_Q = "Who knows p1?"
+WRONG_WAY = [[ex(["p1"], "knows", "in")], [ex(["p1"], "knows", "out")]]
+
+
+class Ways:
+    """A judge that answers V11 by what the statement says, whatever its letter."""
+
+    def __init__(self, *ways, wait=0.0):
+        self.ways, self.wait, self.asked = list(ways), wait, []
+        self.lock = threading.Lock()
+
+    def __call__(self, messages, tools):
+        text = messages[-1]["content"]
+        first = "out" if "\nA: P1 -[" in text else "in"
+        with self.lock:
+            self.asked.append((first, text))
+        way = self.ways[0] if len(self.ways) == 1 else self.ways[0 if first == "out" else 1]
+        if way == "slow":
+            time.sleep(self.wait)
+            way = "in"
+        if way == "broken":
+            raise RuntimeError("no server")
+        letter = {"C": "C", "D": "D", "?": "?"}.get(way) or ("A" if way == first else "B")
+        return SimpleNamespace(status="ok", text=letter)
+
+
+@pytest.fixture
+def v11(monkeypatch):
+    monkeypatch.setenv(V.V11_SWITCH, "on")
+
+
+def names(ids):
+    return {i: TT.NODES[i][1] for i in ids if i in TT.NODES}
+
+
+def way(judge):
+    return Validator(catalog_for(TT.CARD), held_ids=_held, judge=judge, names=names)
+
+
+def test_v11_is_off_unless_switched_on(run, monkeypatch):
+    for value in (None, "off", "1"):
+        monkeypatch.delenv(V.V11_SWITCH, raising=False)
+        if value:
+            monkeypatch.setenv(V.V11_SWITCH, value)
+        judge = Ways("in")
+        env, verdicts, _ = run(WHO_Q, [*WRONG_WAY, fin(["set:1"], "Bo knows Ann.")], check=way(judge))
+        assert env.status == "answered"
+        assert not judge.asked
+        assert verdicts[-1]["detail"] == ""
+
+
+def test_a_link_cited_the_other_way_round_is_refused_once_then_insufficient(run, v11):
+    judge = Ways("in")
+    env, verdicts, results = run(WHO_Q, [*WRONG_WAY, fin(["set:1"], "Bo knows Ann."), fin(["set:1"], "Bo does.")], check=way(judge))
+    assert [(v["ok"], v["rule"]) for v in verdicts] == [(False, "V11"), (True, "V11")]
+    assert len(judge.asked) == 2                                          # the second finish asks nothing new
+    assert results[2]["content"]["rule"] == "V11"
+    assert env.status == "insufficient"
+    assert env.reason == ('The graph holds nothing for "? knows Ann (p1)". It does hold the link the other way round: '
+                          '"Ann (p1) knows Bo (p2)".')
+    assert [s.handle for s in env.related] == ["set:1"]
+
+
+def test_after_v11_a_finish_that_cites_nothing_mentions_the_other_way_separately(run, v11):
+    env, verdicts, _ = run(WHO_Q, [*WRONG_WAY, fin(["set:1"], "Bo."), fin([], "Nobody, it seems.")], check=way(Ways("in")))
+    assert (verdicts[-1]["rule"], env.status) == ("V11", "insufficient")
+    assert env.reason.startswith('The graph holds nothing for "? knows Ann (p1)".')
+    assert [s.ids for s in env.related] == [["p2"]]
+
+
+def test_v11_refuses_only_when_both_replies_name_the_empty_way(run, v11):
+    for ways in (("in", "out"), ("out", "in"), ("out",), ("C",), ("D",), ("?",), ("in", "C"), ("broken", "in")):
+        env, verdicts, _ = run(WHO_Q, [*WRONG_WAY, fin(["set:1"], "Bo.")], check=way(Ways(*ways)))
+        assert env.status == "answered", ways
+        assert way_judged(verdicts[-1]["detail"])["empty"] == "in"
+
+
+def test_a_late_reply_refuses_nothing_and_does_not_hold_the_run(run, v11, monkeypatch):
+    monkeypatch.setattr(V, "WAY_SECONDS", 0.2)
+    started = time.monotonic()
+    env, verdicts, _ = run(WHO_Q, [*WRONG_WAY, fin(["set:1"], "Bo.")], check=way(Ways("in", "slow", wait=3)))
+    assert time.monotonic() - started < 2
+    assert env.status == "answered"
+    assert way_judged(verdicts[-1]["detail"])["replies"] == ["in", "late"]
+
+
+def test_v11_logs_both_replies_and_shows_the_question_only(run, v11):
+    judge = Ways("in")
+    _, verdicts, _ = run(WHO_Q, [*WRONG_WAY, fin(["set:1"], "SECRET answer."), "stop"], check=way(judge))
+    got = way_judged(verdicts[0]["detail"])
+    assert (got["relation"], got["empty"], got["replies"], got["calls"]) == ("knows", "in", ["in", "in"], 2)
+    assert sorted(first for first, _ in judge.asked) == ["in", "out"]
+    for _, text in judge.asked:
+        assert WHO_Q in text
+        assert "SECRET" not in text
+        assert "empty" not in text
+
+
+def test_v11_asks_only_about_a_link_found_empty_the_other_way(run, v11):
+    judge = Ways("in")
+    for q, steps in ((WHO_Q, [[ex(["p1"], "knows", "out")]]),                                      # nothing was empty
+                     ("Which cities does p1 live in?", [[ex(["p1"], "livesIn", "in")], TO_CITY]),  # two kinds
+                     (WHO_Q, [[ex(["p1"], "knows", "in")], [ex(["p2"], "knows", "out")]])):         # another start
+        run(q, [*steps, fin(["set:1"], "These."), "stop"], check=way(judge))
+    assert not judge.asked
+
+
+def test_a_filter_of_the_turned_set_rests_on_it_too(run, v11):
+    steps = [*WRONG_WAY, [("filter", {"set": "set:1", "property": "age", "op": "<", "value": 90})], fin(["set:2"], "Bo."), "stop"]
+    _, verdicts, _ = run(WHO_Q, steps, check=way(Ways("in")))
+    assert (verdicts[0]["ok"], verdicts[0]["rule"]) == (False, "V11")

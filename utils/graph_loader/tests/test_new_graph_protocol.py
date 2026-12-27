@@ -836,3 +836,55 @@ def test_a_private_graph_is_registered_outside_git_and_reported_by_totals_only(t
     out = capsys.readouterr().out
     assert "| private-7 | format-seen | 12 | 34 | — |" in out
     assert "SecretKind" not in out and "real-place" not in out and "56" not in out
+
+
+def test_the_answer_v11_refused_can_be_scored_as_if_the_rule_were_off(tmp_path):
+    from utils.agent.contracts import AgentRequest
+    from utils.agent.handles import HandleStore
+    from utils.agent.log import RunLog
+    from utils.agent.loop import start
+    from utils.graph_loader.protocol.steps import without_v11
+
+    path = tmp_path / "run.sqlite"
+    with RunLog(path, commit="c") as log:
+        rid = start(log, AgentRequest(question="Who?", graph="toy"))
+        handles = HandleStore(path, rid)
+        one, two = handles.put("Person", ["p2"]), handles.put("Person", ["p3"])
+        for n, (ok, rule, h) in enumerate(((False, "V4", two), (False, "V11", one), (True, "V11", two))):
+            log.append(rid, "model_call", {"tool_calls": [{"id": f"f{n}", "name": "finish", "arguments": {
+                "answer": f"text {n}", "handles": [h.handle]}}]})
+            log.append(rid, "validator", {"call_id": f"f{n}", "ok": ok, "rule": rule, "detail": ""})
+            if n == 0:
+                assert without_v11(log.events(rid), handles) is None
+        got = without_v11(log.events(rid), handles)
+        handles.close()
+    assert (got["status"], got["answer_text"], got["ids"]) == ("answered", "text 1", ["P2"])
+
+
+def test_a_run_with_v11_says_so_and_keeps_within_its_slots(monkeypatch):
+    import threading
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+
+    from scripts import new_graph
+
+    assert new_graph.way_check() is False
+    monkeypatch.setenv("ARIADNE_AGENT_V11", "on")
+    assert new_graph.provenance()["v11"] is True
+    now, most, lock = [0], [0], threading.Lock()
+
+    class Model:
+        served_model = "m/1"
+
+        def __call__(self, messages, tools):
+            with lock:
+                now[0] += 1
+                most[0] = max(most[0], now[0])
+            time.sleep(0.02)
+            with lock:
+                now[0] -= 1
+
+    model = new_graph.Slots(Model(), 3)
+    with ThreadPoolExecutor(12) as ex:
+        list(ex.map(lambda _: model([], []), range(24)))
+    assert (model.served_model, most[0]) == ("m/1", 3)

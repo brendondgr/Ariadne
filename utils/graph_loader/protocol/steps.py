@@ -546,7 +546,7 @@ class Run:
         from utils.agent.contracts import AgentRequest, Budget
         from utils.agent.handles import HandleStore
         from utils.agent.log import RunLog
-        from utils.agent.validator import judged
+        from utils.agent.validator import judged, way_judged
 
         row: dict[str, Any] = {"case_id": item["id"], "part": item["part"], "exit_kind": item["exit_kind"]}
         t0, load = time.monotonic(), os.getloadavg()[0]
@@ -566,8 +566,14 @@ class Run:
                     # what V5 asked the model counts as model calls too
                     asked = [j for v in row.get("verdicts") or [] if (j := judged(v.get("detail") or ""))]
                     row["kind_calls"] = sum(j["calls"] for j in asked)
-                    row["model_calls"] += row["kind_calls"]
-                    row["model_s"] = round(row["model_s"] + sum(j["seconds"] for j in asked), 2)
+                    ways = [j for v in row.get("verdicts") or [] if (j := way_judged(v.get("detail") or ""))]
+                    if ways:                                # V11, when it is on: what it cost and what it changed
+                        row["way_calls"] = sum(j["calls"] for j in ways)
+                        row["way_s"] = round(sum(j["seconds"] for j in ways), 2)
+                        row["way_lost"] = sum(x in ("lost", "late") for j in ways if j["calls"] for x in j["replies"])
+                        row["without_v11"] = without_v11(log.events(rid), handles)
+                    row["model_calls"] += row["kind_calls"] + row.get("way_calls", 0)
+                    row["model_s"] = round(row["model_s"] + sum(j["seconds"] for j in asked) + row.get("way_s", 0), 2)
                     return row
                 finally:
                     handles.close()
@@ -595,6 +601,25 @@ class Run:
         if data := [k for k in bad if k not in out["ariadne_failed"]]:
             raise self._fail("; ".join(data), **out)
         return out
+
+
+def without_v11(events: list[Any], handles: Any) -> dict[str, Any] | None:
+    """The answer the run would have given without V11: the first finish it refused, which every other rule had
+    accepted. ``None`` when it refused none. The fields replace the row's own when the rule-off score is read."""
+    from scripts.era2_step11 import norm
+    from utils.agent.loop import cited
+
+    first = next((e.payload["call_id"] for e in events
+                  if e.type == "validator" and e.payload["rule"] == "V11" and not e.payload["ok"]), None)
+    if first is None:
+        return None
+    args = next(c["arguments"] for e in events if e.type == "model_call"
+                for c in e.payload.get("tool_calls") or [] if c["id"] == first)
+    records = [handles.get(h) for h in cited(args)]
+    sets = [[norm(i) for i in r.ids] for r in records]
+    return {"status": "answered" if all(r.complete for r in records) else "partial", "reason": None,
+            "answer_text": str(args.get("answer") or "").strip(), "sets": sets, "ids": sorted({i for s in sets for i in s}),
+            "related": [], "values": [v.get("value") for v in args.get("values") or [] if isinstance(v, dict)]}
 
 
 def _fresh(path: Path) -> Path:

@@ -28,6 +28,7 @@ import os
 import re
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -57,7 +58,25 @@ def provenance() -> dict[str, Any]:
 
     return {"commit": _git("rev-parse", "HEAD"),
             "code": hashlib.sha256(_git("ls-tree", "HEAD", *CODE).encode()).hexdigest()[:16],
-            "dirty": bool(_git("status", "--porcelain", "--", *CODE))}
+            "dirty": bool(_git("status", "--porcelain", "--", *CODE)), "v11": way_check()}
+
+
+def way_check() -> bool:
+    """Is answer check V11 switched on for this run? Said in every record, because it is off by default."""
+    from utils.agent.validator import V11_SWITCH
+
+    return os.environ.get(V11_SWITCH, "off") == "on"
+
+
+class Slots:
+    """The model, never asked more than ``n`` things at once: V11 asks two at a time, and a late reply goes on."""
+
+    def __init__(self, model: Any, n: int) -> None:
+        self.model, self.free, self.served_model = model, threading.BoundedSemaphore(n), model.served_model
+
+    def __call__(self, messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Any:
+        with self.free:
+            return self.model(messages, tools)
 
 
 def registration_file(graph: str) -> Path:
@@ -80,13 +99,14 @@ def cmd_run(a: argparse.Namespace) -> int:
     if MODEL_STEPS & set(span) and not (reg.probes_from and span[-1] == "questions"):
         if not slots:
             raise SystemExit("the model steps run under model_slots.py, which sets how many requests may run")
-        a.workers = int(slots)
+        a.workers = max(1, int(slots) * 3 // 4) if way_check() else int(slots)     # room for V11's own calls
         from scripts.era2_card_bank import writer_for
         from utils.agent.runner import RegistryModel
         from utils.llm import registry
 
         spec = registry.load()[MODEL]
         model = RegistryModel(spec, reasoning=spec.reasoning_default)   # checks who is serving, first
+        model = Slots(model, int(slots)) if way_check() else model
         writer = writer_for(spec)
     stores = LiveStores(reg, DATA)
     try:

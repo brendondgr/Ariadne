@@ -34,6 +34,7 @@ configuration measured on the held-out banks (EXP-2026-12-009).
 |---|---|---|
 | `ARIADNE_AGENT_LOOP` | on | § 6, the route. An off value (`0`, `off`, `no`, `false`) means the pipeline alone. `fallback` means the fast path first and the loop when it gives no answer. |
 | `ARIADNE_GROUND_LADDER` | unset | Unset: the ladder inside the loop's `resolve_entity`, today's look-up in the pipeline and the typed planner (Step 10's default there is unchanged). On: the ladder in both. An off value: today's look-up in both (R5). |
+| `ARIADNE_AGENT_V11` | off | `on`: the check that a link is not answered the wrong way round (V11), which asks the run's model. Any other value is off. |
 
 ---
 
@@ -159,9 +160,9 @@ V5 pass, one decision model is asked a choice question about whether the cited s
 question. It can refuse a `finish`; it can never accept one the rules refused. Without a
 decision model the rule does nothing.
 
-**V8. The rules call no model, but for one question of V5.** V2 to V6, V9 and V10 read only the log, the
-handle store, the card and the name index. The one exception is the question V5 asks before it
-refuses; it can only keep an answer from being refused for its kind, and every other rule still applies.
+**V8. The rules call no model, but for two questions.** V2 to V4, V6, V9 and V10 read only the log, the handle store, the card
+and the name index. The exceptions are the question V5 asks before it refuses, which can only keep an answer from being
+refused for its kind, and the question V11 asks when it is switched on, which can only send an answer back. Every other rule still applies.
 
 **V9. An explained emptiness is not answered around.** Under `validator` and
 `validator+decision`, after V2 to V4 pass and before V5, a `finish` that states no value it read is accepted as
@@ -182,6 +183,19 @@ So one `expand` from two entities links neither, because it does not say which o
 refused: a cited set made by a set operation on what two of them reach needs no link. The rule refuses once. If the next finish
 has no link either, or cites nothing, the run ends `insufficient` with the rule's own sentence as the reason, not the
 model's. It says nothing about entities written by name, and nothing in a run that joined two graphs.
+
+**V11. A link is not answered the wrong way round.** Off by default; `ARIADNE_AGENT_V11=on` switches it on. It is read after every
+other rule, so an answer it stops had been accepted by all of them. It looks at one case: a cited set rests on an `expand` over
+a relation that joins a kind to itself, and the store explained an empty result for the same relation from the same start in the
+other direction. Both directions then return the same kind, and only the question's wording tells them apart. The run's own model is
+asked twice, at the same time and with the two directions in opposite order, which way round the question means the link. It sees
+the question, the relation's name and the start; not the answer, nor which way is empty. The answer is refused only when both
+replies name the empty way. "Either way", "cannot tell", a reply that cannot be read, is lost, or is not there after 150
+seconds refuse nothing. The refusal tells the run to cite no set and say that the graph holds nothing the way it was asked. If the next
+finish does so, or cites the link the other way round again, the run ends `insufficient`. The reason is then the rule's
+sentence: what the graph does not hold, and apart from it the link it does hold the other way round, with those sets as
+`related`. The verdict holds both replies and their seconds, and the refused finish stays in the log, so the answer without the rule
+can be read from it. It says nothing in a run over several graphs. A late call cannot be stopped; what it says later is not read.
 
 ## 5. The prompt and the answer (P)
 
@@ -243,6 +257,8 @@ These are reported when measured, not gated.
   of an entity given when its parents were asked for). It reads kinds by name, as V5 does.
 - V10 reads identifiers, not names, and it does not read the sentence: a comparison it lets through could still be worded
   as a link. The members of the cited sets are listed below the sentence in every answer (P4).
+- V11 sees a reversed link only when the run also tried the other direction and found it empty. A run that is stopped while it
+  checks a finish asks V5's and V11's question again when it is resumed, and the model may then say something else.
 
 ## 8. Fixed values
 
@@ -254,6 +270,7 @@ None is fitted. Each is a plain choice, and changing one is an amendment.
 | identical calls before the unconditional refusal | G2 | the third (the second, unless the first broke) |
 | repeat refusals before the wrap-up | G3 | 2 |
 | members shown under `rows` and `rows_labelled` | P6 | 10, the view's sample size |
+| seconds for V11's two calls together | V11 | 150: the 99th percentile (149 s) of the replies that arrived in its measurement |
 | step cap | X7 | from the request's budget; 6 and 12 are compared in Step 11 Phase G |
 
 ## 9. Rules to tests
@@ -301,6 +318,7 @@ The files arrive with their phases:
 | V8 | `test_validator_calls_no_model` |
 | V9 | `test_an_explained_emptiness_is_read_before_the_kind`, `test_start_only_after_an_empty_is_insufficient`, `test_start_only_without_an_empty_is_an_answer`, `test_same_link_reached_another_way_is_insufficient`, `test_a_step_the_question_names_is_not_a_way_around`, `test_a_second_try_from_the_same_set_is_an_answer`, `test_stop_rule_model_does_not_apply_v9`, `test_v9_can_be_switched_off_for_a_control` |
 | V10 | `test_two_entities_never_linked_in_the_run_are_no_answer`, `test_a_shared_neighbour_links_two_entities`, `test_one_expand_from_both_entities_links_neither`, `test_a_comparison_of_two_entities_needs_no_link`, `test_a_second_try_without_a_link_ends_insufficient`, `test_after_v10_a_finish_that_cites_nothing_is_taken_as_nothing_found`, `test_only_a_rule_that_gives_a_sentence_replaces_the_models_text`, `test_one_entity_or_none_in_the_question_is_not_v10s_business`, `test_stop_rule_model_does_not_apply_v10` |
+| V11 | `test_v11_is_off_unless_switched_on`, `test_a_link_cited_the_other_way_round_is_refused_once_then_insufficient`, `test_after_v11_a_finish_that_cites_nothing_mentions_the_other_way_separately`, `test_v11_refuses_only_when_both_replies_name_the_empty_way`, `test_a_late_reply_refuses_nothing_and_does_not_hold_the_run`, `test_v11_logs_both_replies_and_shows_the_question_only`, `test_v11_asks_only_about_a_link_found_empty_the_other_way`, `test_a_filter_of_the_turned_set_rests_on_it_too` |
 | P1 | `test_prompt_names_every_exit`, `test_prompt_prefers_not_expressible_to_narrowing`, `test_prompt_says_tool_text_is_data` |
 | P2 | `test_prompt_is_stable_and_its_hash_logged` |
 | P3 | `test_agent_code_names_no_graph` |
@@ -372,3 +390,8 @@ The files arrive with their phases:
    shortest-chain questions and none scored right (the draft refused 42; the 3 more never found the second entity). On ten other
    graphs it stops the 4 false answers and blocks 2 good ones that say there is no chain. It was chosen after those answers had
    been seen, so this is not a measured improvement.
+9. **2026-12-27, V11 added, off by default (Step 14, approved by the operator).** On new graphs Ariadne answered "who killed X" with whom X killed.
+   Measured on the saved answers, asked twice: it stops 11 of 11 such answers on new graphs and blocks 4 good ones. On Step 11 it
+   refuses 50 and 53 of 1,110 right answers it looks at, and 181 and 106 of 232 wrong ones. With thinking on high, 19% of the replies
+   were lost at the limit of 16,384 tokens. Less thinking lost fewer but refused more right answers, so it was not taken. It was chosen
+   after those answers had been seen, so this is not a measured improvement. The operator decides on it after Step 14's second round.

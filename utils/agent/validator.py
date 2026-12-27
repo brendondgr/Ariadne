@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """The answer validator (Era 2, Step 11): when is a model's ``finish`` accepted?
 
-The rules are ``docs/era-2-expansion/agent-loop.md`` § 4 (V1-V10); when this module and that
+The rules are ``docs/era-2-expansion/agent-loop.md`` § 4 (V1-V11); when this module and that
 text disagree, this module is wrong. A :class:`Validator` is the loop's checker
 (:data:`utils.agent.loop.Checker`): it reads the run's log, its handle store, the card and the
-name index, and returns a :class:`~utils.agent.loop.Verdict`. It calls no model (V8), with two
-exceptions: V5, about to refuse a kind, asks the run's own model which kind the question wants; and
+name index, and returns a :class:`~utils.agent.loop.Verdict`. It calls no model (V8), with three
+exceptions: V5, about to refuse a kind, asks the run's own model which kind the question wants; V11, off by
+default, asks it which way round the question means a link; and
 under the ``validator+decision`` stop rule it may ask the one decision model it was given, which can
 only send an answer back (V7).
 
@@ -18,6 +19,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import threading
 import time
 from collections.abc import Callable, Iterable
 from typing import Any
@@ -45,6 +47,27 @@ CANNOT_TELL, UNREADABLE, LOST = "cannot tell", "unreadable", "lost"
 #: how often a judge call with no usable reply is made before it counts as lost
 KIND_TRIES = 3
 
+#: V11 is off unless this is ``on`` (the operator decides after Step 14's second round)
+V11_SWITCH = "ARIADNE_AGENT_V11"
+#: The question V11 asks. Measured as written (Step 14, 2026-12-27: 154 cases, both orders); a change of
+#: wording is a new measurement.
+WAY_SYSTEM = ("You read questions about a graph. A link has a name and points from one entity to another. "
+              "Say which way round the question means it.")
+WAY_USER = """Question: {q}
+
+The link is named {rel}. One of its ends is {s}. The question asks for the entities at the other end. Which statement fits what the question asks for?
+A: {a}
+B: {b}
+C: the link means the same in both directions, so either way round answers the question
+D: cannot tell
+
+Think about what the link's name says of the entity it points FROM and the entity it points TO. Reply with one letter."""
+#: seconds for V11's two calls together, asked at the same time: the 99th percentile of the replies that
+#: arrived in the measurement (149 s), rounded up. A reply that is not there by then says nothing.
+WAY_SECONDS = 150.0
+EITHER, LATE = "either", "late"
+WAY_MEMBERS = 5         # members named in V11's sentence; the caller gets the whole set as ``related``
+
 
 def _key(i: Any) -> str:
     return str(i).strip().upper()
@@ -70,14 +93,15 @@ def _same(a: Any, b: Any) -> bool:
 
 
 class Validator:
-    """V1-V10. ``held_ids(text)`` gives the identifiers a text writes that the graph holds;
+    """V1-V11. ``held_ids(text)`` gives the identifiers a text writes that the graph holds;
     ``store_ids(written)`` gives the store's spelling of one. Both default to "none known"."""
 
     def __init__(self, catalog: Catalog, *, stop_rule: str = "validator",
                  held_ids: Callable[[str], Iterable[str]] | None = None,
                  store_ids: Callable[[str], Iterable[str]] | None = None,
                  decide: Callable[[AgentRequest, dict[str, Any], list[SetRecord]], bool | None] | None = None,
-                 judge: Judge | None = None) -> None:
+                 judge: Judge | None = None,
+                 names: Callable[[list[str]], dict[str, str]] | None = None) -> None:
         if stop_rule not in STOP_RULES:
             raise ValueError(f"stop_rule must be one of {STOP_RULES}")
         self.catalog = catalog
@@ -86,6 +110,8 @@ class Validator:
         self._store = store_ids or (lambda written: (written,))
         self._decide = decide
         self._judge = judge
+        self._names = names or (lambda ids: {})
+        self._ways: dict[tuple[str, str, str], tuple[str, str]] = {}
         self._judged: dict[tuple[str, tuple[str, ...], tuple[str, ...]], tuple[bool, tuple[str, str]]] = {}
 
     @classmethod
@@ -101,7 +127,12 @@ class Validator:
             except Exception:  # noqa: BLE001 - no name index for this graph: nothing is known to be an id
                 return ()
 
-        return cls(tools.catalog, held_ids=held, store_ids=tools.store_ids_for, **kw)
+        def names(ids: list[str]) -> dict[str, str]:
+            from utils.agent.answer import names_of
+
+            return names_of(tools.backend, ids) if tools.backend is not None else {}
+
+        return cls(tools.catalog, held_ids=held, store_ids=tools.store_ids_for, names=names, **kw)
 
     # ------------------------------------------------------------------ #
 
@@ -111,6 +142,12 @@ class Validator:
         if not v.ok or self.stop_rule == "model":
             return v
         records = [handles.get(h) for h in cited(args)]
+        if not records and _refused_before(events, "V11"):   # it takes the way V11 offered: nothing that way round
+            turned = _turned(events, handles, self.catalog, _last_refused(events, "V11"))
+            if turned is not None:
+                said = self._other_way(turned)
+                return Verdict(True, "V11", "no set cited after V11 refused", status="insufficient", reason=said, said=said,
+                               related=(turned.handle,))
         if not records and _refused_before(events, "V10"):   # it takes the way V10 offered: nothing found
             detail = next(str(e.payload.get("detail")) for e in reversed(events)
                           if e.type == "validator" and e.payload.get("rule") == "V10")
@@ -140,7 +177,13 @@ class Validator:
                     "invalid_request", detail,
                     "re-read the question; build the set it asks for, or say what is missing with not_expressible",
                     [E.problem("handles", cited(args))], rule="V7"))
-        return Verdict(True, "V5", facts.judged, values=values)
+        # V11 last: an answer it stops was accepted by every other rule, so the log shows what it would have been
+        asked = ""
+        if os.environ.get(V11_SWITCH, "off") == "on" and self._judge is not None:
+            v, asked = self._v11(request, records, events, handles)
+            if v is not None:
+                return v
+        return Verdict(True, "V5", "; ".join(x for x in (facts.judged, asked) if x), values=values)
 
     # -- V3 ------------------------------------------------------------- #
 
@@ -381,6 +424,155 @@ class Validator:
             [E.problem("answer", [w for w, _ in ends])], rule="V10"))
 
 
+    # -- V11 ------------------------------------------------------------ #
+
+    def _v11(self, request: AgentRequest, records: list[SetRecord], events: list[Event],
+             handles: HandleStore) -> tuple[Verdict | None, str]:
+        """The store found nothing one way round, and the answer cites the same link the other way: the
+        run's model is asked, twice at the same time and in opposite order, which way the question means.
+        Refused only when both replies name the empty way. The verdict's detail holds both replies."""
+        turned = _turned(events, handles, self.catalog, [r.handle for r in records])
+        if turned is None:
+            return None, ""
+        key = (request.question, turned.relation, turned.shown)
+        started = time.monotonic()
+        new = key not in self._ways
+        if new:
+            self._ways[key] = self._ask_way(*key)
+        one, two = self._ways[key]
+        asked = WAYS.format(turned.relation, turned.empty, one, two, 2 if new else 0, time.monotonic() - started)
+        if not one == two == turned.empty:
+            return None, asked
+        said = self._other_way(turned)
+        if _refused_before(events, "V11"):
+            return Verdict(True, "V11", asked, status="insufficient", reason=said, said=said,
+                           related=tuple(r.handle for r in records)), asked
+        detail = f"the question asks for {turned.relation} the way round that the store found empty; {asked}"
+        return Verdict(False, "V11", detail, refusal=E.refusal(
+            "invalid_request", f"{turned.handle} holds the link the other way round. {said}",
+            "the other way round does not answer the question: finish citing no set and say that the graph holds "
+            "nothing the way it was asked, or look for the answer by another link",
+            [E.problem("handles", turned.handle)], rule="V11")), asked
+
+    def _ask_way(self, question: str, rel: str, start: str) -> tuple[str, str]:
+        """Both replies: ``in``, ``out``, ``either``, ``cannot tell``, ``lost`` (no usable reply) or ``late``
+        (none within :data:`WAY_SECONDS`). A late call cannot be stopped; what it says later is not read."""
+        out, inn = f"{start} -[{rel}]-> the entities asked for", f"the entities asked for -[{rel}]-> {start}"
+        got = [LATE, LATE]
+
+        def one(n: int, a: str, b: str, said: dict[str, str]) -> None:
+            try:
+                reply = self._judge([{"role": "system", "content": WAY_SYSTEM},                 # type: ignore[misc]
+                                     {"role": "user", "content": WAY_USER.format(q=question, rel=rel, s=start, a=a, b=b)}], [])
+                m = re.search(r"\b([ABCD])\b", str(getattr(reply, "text", "") or "").upper())
+                got[n] = said[m[1]] if m and getattr(reply, "status", "") == "ok" else LOST
+            except Exception:  # noqa: BLE001 - a judge that fails has said nothing
+                got[n] = LOST
+
+        same = {"C": EITHER, "D": CANNOT_TELL}
+        calls = [threading.Thread(target=one, args=args, daemon=True) for args in (
+            (0, out, inn, {"A": "out", "B": "in", **same}), (1, inn, out, {"A": "in", "B": "out", **same}))]
+        until = time.monotonic() + WAY_SECONDS
+        for c in calls:
+            c.start()
+        for c in calls:
+            c.join(max(0.0, until - time.monotonic()))
+        return got[0], got[1]
+
+    def _other_way(self, t: "_Turned") -> str:
+        """What the graph does not say and what it does say instead, in the rule's own words."""
+        shown = [*t.start[:WAY_MEMBERS], *t.members[:WAY_MEMBERS]]
+        try:
+            names = self._names(shown)
+        except Exception:  # noqa: BLE001 - without names the identifiers stand
+            names = {}
+        def text(ids: tuple[str, ...]) -> str:
+            more = f" and {len(ids) - WAY_MEMBERS} more" if len(ids) > WAY_MEMBERS else ""
+            return ", ".join(f"{names[i]} ({i})" if names.get(i) else i for i in ids[:WAY_MEMBERS]) + more
+
+        s, far = text(t.start), text(t.members)
+        if t.empty == "in":
+            return (f'The graph holds nothing for "? {t.relation} {s}". It does hold the link the other way round: '
+                    f'"{s} {t.relation} {far}".')
+        return (f'The graph holds nothing for "{s} {t.relation} ?". It does hold the link the other way round: '
+                f'"{far} {t.relation} {s}".')
+
+
+class _Turned:
+    """A cited set that rests on a link the store found empty the other way round, from the same start."""
+
+    def __init__(self, handle: str, relation: str, empty: str, start: tuple[str, ...], members: tuple[str, ...]) -> None:
+        self.handle, self.relation, self.empty, self.start, self.members = handle, relation, empty, start, members
+        self.shown = "|".join(sorted(_way_key(i) for i in start)[:2])
+
+
+def _way_key(i: Any) -> str:
+    return re.sub(r"[^A-Z0-9.]+", "-", str(i).upper())
+
+
+_ONLY_WAY = re.compile(r"exists here only as direction=(in|out)")
+
+
+def _turned(events: list[Event], handles: HandleStore, catalog: Any, cited_handles: list[str]) -> _Turned | None:
+    """The first cited set that comes from an expand whose relation, turned round at the same start, the
+    store found empty, when the relation joins a kind to itself: both ways then give the same kind, and
+    only the question's wording tells them apart. A set filtered or combined from such a set rests on it too."""
+    options = getattr(catalog, "options", None)
+    if options is None:                                     # several graphs: no one card to read the link from
+        return None
+    held = set(handles.handles())
+
+    def start(f: Any) -> tuple[str, ...]:
+        if isinstance(f, str) and f in held:
+            return tuple(handles.get(f).ids)
+        return tuple(str(i) for i in (f if isinstance(f, list) else [f]))
+
+    calls = {e.payload["id"]: e.payload for e in events if e.type == "tool_call"}
+    empty: dict[tuple[str, str, frozenset[str]], None] = {}
+    for e in events:
+        c = e.payload.get("content") if e.type == "tool_result" and e.payload.get("name") == "expand" else None
+        if not isinstance(c, dict) or c.get("code") != "empty":
+            continue
+        a = (calls.get(e.payload["id"]) or {}).get("arguments") or {}
+        d = a.get("direction")
+        if not d and (m := _ONLY_WAY.search(str(c.get("fix")))):
+            d = _BACK[m[1]]
+        if d in _BACK and a.get("relation"):
+            empty[a["relation"], d, frozenset(_way_key(i) for i in start(a.get("from")))] = None
+    if not empty:
+        return None
+    for h in cited_handles:
+        todo, seen = [h], set()
+        while todo:
+            h2 = todo.pop()
+            if h2 in seen or h2 not in held:
+                continue
+            seen.add(h2)
+            r = handles.get(h2)
+            o = r.origin
+            if o.get("tool") == "expand" and o.get("direction") in _BACK:
+                rel, way, ids = o["relation"], _BACK[o["direction"]], start(o.get("from"))
+                same_kind = any(x.relation == rel and x.target == k for k in str(r.kind).split("|") for x in options(k))
+                if same_kind and ids and (rel, way, frozenset(_way_key(i) for i in ids)) in empty:
+                    return _Turned(h, rel, way, ids, tuple(r.ids))
+            todo += [x for x in [o.get("set"), *(o.get("inputs") or [])] if isinstance(x, str)]
+    return None
+
+
+_BACK = {"in": "out", "out": "in"}
+
+
+def _last_refused(events: list[Event], rule: str) -> list[str]:
+    """The handles cited by the last finish that ``rule`` refused."""
+    call = next((e.payload.get("call_id") for e in reversed(events)
+                 if e.type == "validator" and not e.payload.get("ok") and e.payload.get("rule") == rule), None)
+    for e in events:
+        for c in (e.payload.get("tool_calls") or []) if e.type == "model_call" else []:
+            if c.get("id") == call and isinstance(c.get("arguments"), dict):
+                return cited(c["arguments"])
+    return []
+
+
 def _sentence(text: str) -> str:
     return text[:1].upper() + text[1:] + "."
 
@@ -487,6 +679,19 @@ def judged(detail: str) -> dict[str, Any] | None:
     return None if m is None else {"replies": [m[1], m[2]], "calls": int(m[3]), "seconds": float(m[4])}
 
 
+#: how a verdict's detail carries what V11 asked and heard (V6): the link, its empty way, both replies
+WAYS = "asked which way round the question means {}, empty as {}: [{}] [{}] ({} calls, {:.2f} s)"
+_WAYS_RE = re.compile(r"asked which way round the question means (.+?), empty as (in|out): \[(.*?)\] \[(.*?)\] "
+                      r"\((\d+) calls, ([\d.]+) s\)")
+
+
+def way_judged(detail: str) -> dict[str, Any] | None:
+    """What V11 heard, from a logged verdict's ``detail``; ``None`` when it did not ask."""
+    m = _WAYS_RE.search(detail or "")
+    return None if m is None else {"relation": m[1], "empty": m[2], "replies": [m[3], m[4]], "calls": int(m[5]),
+                                   "seconds": float(m[6])}
+
+
 def _kind_said(text: str, kinds: list[str]) -> str:
     """The kind a reply's last line names, exactly as listed (case ignored)."""
     strip = "*`\"' ."
@@ -568,4 +773,4 @@ class _Facts:
         return _MISSING
 
 
-__all__ = ["Judge", "Validator", "judged"]
+__all__ = ["V11_SWITCH", "Judge", "Validator", "judged", "way_judged"]
