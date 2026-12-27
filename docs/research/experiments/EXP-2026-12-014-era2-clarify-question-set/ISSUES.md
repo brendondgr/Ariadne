@@ -1,5 +1,15 @@
 # ISSUES — EXP-2026-12-014
 
+## 2026-12-27 — The operator's first read was made under a wrong explanation, and does not pass
+**Impact:** 12 of 20 against a bar of 18. EXP-2026-12-016 does not start.
+**Cause:** the choices were read as two answers, not as two entries. The page's introduction did ask "which entry you
+think is meant", but it did not say that the entries are different things with different results.
+**Resolution:** recorded as it is (`data/operator-read-1.json`); not dropped, no bar moved, no question changed. A second
+draw by the same rule (`era2_step12_set.py sheet --draw 2`) is prepared: no question and no name of the first, the
+number of results beside each entry, and a clearer explanation. It is not posted; whether it is read is the operator's
+decision.
+**Paper implication:** if a second read is used, both are reported, the first as not passed.
+
 ## 2026-12-26 — A blind reader ran another reader's script
 **Impact:** `data/blind/read-02.json` and `read-03.json` were written a second time.
 **Cause:** the readers shared a scratch folder and used the same file name; the script that ran held its author's own answers.

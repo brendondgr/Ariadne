@@ -454,12 +454,83 @@ def cmd_assemble(data: Path, banks: Path) -> int:
     return 0
 
 
+READ = (("S", 10), ("P2", 5), ("N", 5))         # what a person reads: Amendment 1
+
+
+def draw(questions: list[dict[str, Any]], n: int) -> list[tuple[dict[str, Any], list[str]]]:
+    """The ``n``-th 20 questions for a person to read, each with its entries in the order shown.
+
+    One rule for every draw, its number in the seed. A later draw takes no question of an earlier one, and names of
+    an earlier one only when a part has no other left."""
+    earlier = [q for k in range(1, n) for q, _ in draw(questions, k)]
+    ids, names = {q["id"] for q in earlier}, {q["name"] for q in earlier}
+    rng = random.Random("operator-read-20" + (f"-{n}" if n > 1 else ""))
+    pick: list[dict[str, Any]] = []
+    for part, want in READ:
+        pool, seen = [q for q in questions if q["part"] == part], set()
+        rng.shuffle(pool)
+        for q in sorted((q for q in pool if q["id"] not in ids), key=lambda q: q["name"] in names):
+            if q["name"] not in seen and len(seen) < want:
+                seen.add(q["name"])
+                pick.append(q)
+    rng.shuffle(pick)
+    out = []
+    for q in pick:
+        order = sorted(q["labels"])
+        rng.shuffle(order)
+        out.append((q, order))
+    return out
+
+
+def cmd_sheet(data: Path, banks: Path, n: int, out: Path) -> int:
+    """The sheet a person reads, and its key beside the data. Nothing on the sheet says what is expected."""
+    g = Graph("attack")
+    by_pid = {g.pid(i): i for i in g.nodes}
+    picked = draw(json.loads((banks / "clarify-2026-12-26-set" / "bank.json").read_text())["questions"], n)
+    lines = ["# 20 questions to read", "",
+             "Imagine a colleague sends you each question. Its name belongs to two or more **different things**, listed under it. "
+             "They are not two versions of an answer: each one gives the question a different list of results.", "",
+             "For each question, please say two things:", "",
+             "1. **Which one does the colleague mean,** going only by the words of the question: A, B or C? If the words don't "
+             "say, answer \"can't tell\". Whether one would be more useful, or whether they seem alike, doesn't matter here.",
+             "2. **Would a person type it like this?**", ""]
+    key = []
+    for k, (q, order) in enumerate(picked, 1):
+        assert len({tuple(q["readings"][i]) for i in order}) == len(order)      # the sheet says so
+        lines += [f"## {k}. {q['question']}", ""]
+        for letter, i in zip("ABCDEF", order):
+            about = ". ".join(g.about(by_pid[i]).split(". ")[:2])
+            if len(about) > 330:
+                about = about[:330].rsplit(" ", 1)[0] + " …"
+            elif about and not about.endswith("."):
+                about += "."
+            if not about:
+                about = "No description in the graph. It detects: " + ", ".join(sorted(
+                    f"{g.name(x)} ({g.pid(x)})" for (rel, _, _), xs in g.links[by_pid[i]].items() if rel == "DETECTS" for x in xs)) + "."
+            kind = re.sub(r"([a-z])([A-Z])", r"\1 \2", q["labels"][i]).lower().replace("sub technique", "sub-technique")
+            found = len(q["readings"][i])
+            lines.append(f"- **{letter}.** {q['name']} ({i}), {kind}. {about} *For it, the question finds {found} result{'s' * (found != 1)}.*")
+        lines.append("")
+        key.append({"n": k, "id": q["id"], "part": q["part"],
+                    "expected": "can't tell" if q["expect"] == "ask" else "ABCDEF"[order.index(q["intended"])]})
+    out.write_text("\n".join(lines))
+    _dump(data / f"operator-read-key-{n}.json", key)
+    old = [q for k in range(1, n) for q, _ in draw([*json.loads((banks / "clarify-2026-12-26-set" / "bank.json").read_text())["questions"]], k)]
+    print(len(picked), "questions,", len({q["id"] for q in old} & {k["id"] for k in key}), "of an earlier draw,",
+          sum(q["name"] in {o["name"] for o in old} for q, _ in picked), "with a name of an earlier draw")
+    return 0
+
+
 def main() -> int:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    p.add_argument("command", choices=("specs", "verify", "check", "assemble"))
+    p.add_argument("command", choices=("specs", "verify", "check", "assemble", "sheet"))
     p.add_argument("--data", type=Path, required=True)
     p.add_argument("--banks", type=Path, default=BANKS)
+    p.add_argument("--draw", type=int, default=1)
+    p.add_argument("--out", type=Path, help="sheet: the file a person reads")
     a = p.parse_args()
+    if a.command == "sheet":
+        return cmd_sheet(a.data, a.banks, a.draw, a.out)
     if a.command == "assemble":
         return cmd_assemble(a.data, a.banks)
     return {"specs": cmd_specs, "verify": cmd_verify, "check": cmd_check}[a.command](a.data)

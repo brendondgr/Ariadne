@@ -3,7 +3,8 @@
 ## 1. Headline
 
 335 counted questions on 28 names (40 of them CAPEC link questions) and 174 development questions on 14 other names.
-All 1,075 stored results agree with the live stores. **The operator's read of 20 questions is still open.**
+All 1,075 stored results agree with the live stores. **The operator's read of 20 questions did not pass: 12 of 20
+agree with the intention, and the bar is 18.** The operator judged something else than the check asks (§ 5).
 
 ## 2. Results table
 
@@ -12,7 +13,7 @@ All 1,075 stored results agree with the live stores. **The operator's read of 20
 | Gold asked again of Neo4j and Gremlin | 0 of 1,075 readings differ |
 | Wording rules, first try | 465 of 470 passed; 2 of the 5 were the checker's own mistakes, 3 were reworded once |
 | Blind reader agrees with the intended link and entry | 469 of 470; the other one is dropped (development, P1) |
-| Operator's read | open |
+| Operator's first read, 2026-12-27 | **not passed**: 12 of 20 agree with the intention (bar 18); 0 of 20 marked as "nobody would type it" |
 
 | Part | Counted | Development |
 |---|---|---|
@@ -29,10 +30,16 @@ None.
 
 ## 4. Interpretation
 
-No claim moves. The set is ready for EXP-2026-12-016 if the operator accepts at least 18 of the 20.
+No claim moves. EXP-2026-12-016 does not start on this result.
 
 ## 5. Threats to validity
 
+- **The first read does not measure what the check asks.** The operator took A and B as two answers to compare, not as
+  two entries with the same name: "can't tell" meant that both are equally good, and a letter that one is better. The
+  coordinating chat puts this down to its own explanation. So 12 of 20 is neither evidence that the questions are bad nor
+  that they are good. It stays recorded as a read that did not pass. The bar and the questions are unchanged.
+- The operator also said that either answer would do for all 20. That is about what a user wants, not about this set,
+  and is taken up in the plan.
 - Writer and blind reader are the same model, and the reader saw what each entry is linked to. Agreement on 469 of 470
   therefore says that the wording follows its rules, not that every person would read it so.
 - 93 S questions rest on 28 names, so they are not 93 independent cases: intervals are taken over names.
