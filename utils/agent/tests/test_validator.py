@@ -308,6 +308,18 @@ def test_start_only_after_an_empty_is_insufficient(run):
     assert [(s.handle, s.ids) for s in env.related] == [("set:1", ["p4"])]
 
 
+def test_an_explained_emptiness_is_read_before_the_kind(run):
+    # the question asks for cities, the store has none, and the finish cites only the person it started from:
+    # V5 would refuse the kind and send the run looking for some other city to cite
+    nowhere = [("expand", {"from": "set:1", "relation": "livesIn", "direction": "out"})]
+    env, verdicts, _ = run("Which cities does Di live in?", [DI, nowhere, fin(["set:1"], "None: Di lives nowhere.")])
+    assert env.status == "insufficient" and env.answer is None and [s.ids for s in env.related] == [["p4"]]
+    assert [(v["ok"], v["rule"]) for v in verdicts] == [(True, "V9")]
+    # with nothing explained as empty, the same finish is still a wrong kind
+    env2, verdicts2, _ = run("Which cities does Di live in?", [DI, fin(["set:1"], "Di."), "stop"])
+    assert [(v["ok"], v["rule"]) for v in verdicts2] == [(False, "V5")] and env2.status == "insufficient"
+
+
 def test_start_only_without_an_empty_is_an_answer(run):
     env, verdicts, _ = run("Is there someone called Di?", [DI, fin(["set:1"], "Yes.")])
     assert env.status == "answered" and verdicts[-1]["rule"] == "V5" and env.related == []

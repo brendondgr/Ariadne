@@ -156,7 +156,7 @@ decision model the rule does nothing.
 and the name index.
 
 **V9. An explained emptiness is not answered around.** Under `validator` and
-`validator+decision`, after V2 to V5 pass, a `finish` that states no value it read is accepted as
+`validator+decision`, after V2 to V4 pass and before V5, a `finish` that states no value it read is accepted as
 `insufficient` (X4), not as an answer, in two cases. (a) Every cited set is an entity the run
 resolved, and the store explained an empty result for an `expand` from one of them. (b) The store
 explained an empty result for an `expand` from a set, and a cited set was reached from that same
@@ -281,7 +281,7 @@ The files arrive with their phases:
 | V6 | `test_verdict_logged_with_rule`, `test_refusal_names_rule_and_fix` |
 | V7 | `test_decision_can_only_send_back`, `test_no_decision_model_does_nothing` |
 | V8 | `test_validator_calls_no_model` |
-| V9 | `test_start_only_after_an_empty_is_insufficient`, `test_start_only_without_an_empty_is_an_answer`, `test_same_link_reached_another_way_is_insufficient`, `test_a_step_the_question_names_is_not_a_way_around`, `test_a_second_try_from_the_same_set_is_an_answer`, `test_stop_rule_model_does_not_apply_v9`, `test_v9_can_be_switched_off_for_a_control` |
+| V9 | `test_an_explained_emptiness_is_read_before_the_kind`, `test_start_only_after_an_empty_is_insufficient`, `test_start_only_without_an_empty_is_an_answer`, `test_same_link_reached_another_way_is_insufficient`, `test_a_step_the_question_names_is_not_a_way_around`, `test_a_second_try_from_the_same_set_is_an_answer`, `test_stop_rule_model_does_not_apply_v9`, `test_v9_can_be_switched_off_for_a_control` |
 | P1 | `test_prompt_names_every_exit`, `test_prompt_prefers_not_expressible_to_narrowing`, `test_prompt_says_tool_text_is_data` |
 | P2 | `test_prompt_is_stable_and_its_hash_logged` |
 | P3 | `test_agent_code_names_no_graph` |
@@ -320,3 +320,8 @@ The files arrive with their phases:
    `related`. Replayed with no model over the saved logs of 32 loop runs on dev and the tuning
    banks (two models), it changes 8 to 10 of those answers per ladder run for Qwen 4.0 35B and
    one exact answer in all 32 runs.
+5. **2026-12-26, V9 is read before V5 (operator).** V5 refused a finish that said "none" and cited
+   the entity it started from, and told the run to find a set of the asked kind; the run then cited a
+   related set as the answer. V9 ends exactly such a run `insufficient`. Replayed with no model over
+   56,374 saved loop runs: 24 more end right (12 questions), none is lost, 2 wrong ones end with no
+   answer. The change was found on these same logs, so this is not a measured improvement.

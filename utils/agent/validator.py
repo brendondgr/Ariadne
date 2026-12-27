@@ -89,15 +89,20 @@ class Validator:
             return v
         records = [handles.get(h) for h in cited(args)]
         facts = _Facts(events)
-        for step in (self._v3, self._v4, self._v5):
+        for step in (self._v3, self._v4):
             v = step(request, args, records, facts)
             if v is not None and (not v.ok or v.status == "insufficient"):
                 return v
         values = tuple(self._confirmed(args, facts))
+        # V9 before V5: a finish that only reports an explained emptiness must not be sent looking for
+        # a set of the asked kind, which is then cited as if it were the answer
         if os.environ.get("ARIADNE_AGENT_V9", "on") != "off":  # a measurement control only; on by default
             v = self._v9(request, args, records, facts, handles, values)
             if v is not None:
                 return v
+        v = self._v5(request, args, records, facts)
+        if v is not None:
+            return v
         if self.stop_rule == "validator+decision" and self._decide is not None:  # V7
             if self._decide(request, args, records) is False:
                 detail = "the cited sets do not answer the question as asked"
