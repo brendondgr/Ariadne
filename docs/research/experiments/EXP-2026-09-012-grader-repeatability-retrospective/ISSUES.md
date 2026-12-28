@@ -227,3 +227,9 @@ No figure of this experiment changed, and none can: the row pins a *shared paren
 **Cause:** The row pins the shared parent directory, which grows with every run.
 **Resolution:** Re-hashed to `sha256:5da961fd09c0…` (1909094433 bytes); the previous hash is in the row's note.
 **Paper implication:** None.
+
+## 2026-12-27 — Judgment-tree pointer re-hashed a fourteenth time
+**Impact:** None on the stored figures, which were not recomputed.
+**Cause:** The row pins the shared parent directory, which grows with every run; Era 2 Steps 9 to 13 added runs to it.
+**Resolution:** Re-hashed to `sha256:9ce08083130c…` (3076509684 bytes); the previous hash is in the row's note.
+**Paper implication:** None.

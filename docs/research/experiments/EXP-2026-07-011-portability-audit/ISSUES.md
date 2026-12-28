@@ -134,3 +134,8 @@ generated query text byte-identical on 1,121 recorded steps. Only `_typed_step`'
 **Resolution:** both rows re-hashed to the current files.
 **Paper implication:** none.
 
+## 2026-12-27 — builder pointers re-hashed after Step 9 Phase G
+**Impact:** None on the stored figures: the diff adds or removes no template literal.
+**Cause:** Commit 11ad5066 (2026-11-20) added a branch for the operator algebra and a switched filter rule to both builders after the last re-hash.
+**Resolution:** Both rows re-hashed to the current files, each with the previous hash in its note.
+**Paper implication:** None.

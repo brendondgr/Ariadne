@@ -12,3 +12,9 @@
 **Impact:** None on the stored diagnostic outputs, which were not recomputed. `data/source_cards/attack.json` and `capec.json` are rewritten whenever the pipeline loads the cards, most recently on 2026-11-15 during EXP-2026-11-009's reruns. A re-run of this diagnostic would read today's cards, not the hashed ones.
 **Cause:** The artifact changed after the pointer was recorded; `make validate-research` flagged the hash.
 **Resolution:** Both rows re-hashed, each with the previous hash in its note.
+
+## 2026-12-27 — uv.lock pointer re-hashed after Step 13 was merged
+**Impact:** None on the stored diagnostic outputs, which were not recomputed.
+**Cause:** Era 2 Step 13 added the optional `mcp` package, which rewrote `uv.lock`.
+**Resolution:** Row re-hashed, with the previous hash in its note.
+**Paper implication:** None.

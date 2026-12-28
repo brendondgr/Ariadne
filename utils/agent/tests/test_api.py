@@ -1,0 +1,252 @@
+"""The Python interface (utils/agent/api.py): a scripted model and an in-memory graph, then the live stores."""
+
+from __future__ import annotations
+
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import pytest
+
+from utils.agent import agent as agent_module
+from utils.agent import api as A
+from utils.agent.catalog import catalog_for
+from utils.agent.contracts import AgentRequest, AnswerEnvelope, Budget, Caller
+from utils.agent.log import RunLog
+from utils.agent.tests import test_tools as TT
+from utils.agent.tests.scripted import ScriptedModel
+
+Q = "Which cities does p1 live in?"
+LIVES = [[("expand", {"from": ["p1"], "relation": "livesIn", "direction": "out"})],
+         [("finish", {"answer": "p1 lives in one city.", "handles": ["set:1"]})]]
+#: One script per way a run can end without a pause.
+ENDINGS = {
+    "answered": LIVES,
+    "insufficient": [[("expand", {"from": ["p4"], "relation": "livesIn", "direction": "out"})],
+                     [("finish", {"answer": "The graph holds no city for p4.", "handles": []})]],
+    "not_expressible": [[("not_expressible", {"part": "the average age", "needs": "an average"})]],
+}
+
+
+class Broken:
+    served_model = "broken/0"
+
+    def __call__(self, messages, tools):
+        raise ConnectionError("the server went away")
+
+
+@pytest.fixture(autouse=True)
+def in_memory(monkeypatch):
+    monkeypatch.setattr(agent_module, "backend_for", lambda catalog, client: client)
+    monkeypatch.setattr(A, "backend_for", lambda catalog, client: client)
+
+
+def make(tmp_path, steps=None, model=None, graphs=("toy",)):
+    return A.Ariadne({g: catalog_for(TT.CARD) for g in graphs}, {g: TT.MemoryBackend() for g in graphs},
+                     model=model or ScriptedModel(steps or LIVES), log_path=tmp_path / "runs.sqlite")
+
+
+def same(a: AnswerEnvelope, b: AnswerEnvelope) -> bool:
+    return a.comparable() | {"run_id": None} == b.comparable() | {"run_id": None}
+
+
+@pytest.mark.parametrize("status", ENDINGS)
+def test_the_envelope_is_the_one_a_direct_call_gives(tmp_path, status):
+    budget = Budget(steps=16, seconds=600)
+    direct = agent_module.ask(AgentRequest(question=Q, graph="toy", budget=budget), ScriptedModel(ENDINGS[status]),
+                              {"toy": catalog_for(TT.CARD)}, {"toy": TT.MemoryBackend()}, tmp_path / "direct.sqlite")
+    with make(tmp_path, ENDINGS[status]) as ariadne:
+        env = ariadne.ask(Q)
+        assert env.status == status and same(env, direct)
+        assert ariadne.envelope(env.run_id) == env
+    if status == "answered":
+        assert env.answer.sets[0].ids == ["c1"]
+
+
+def test_an_answer_resting_on_a_cut_set_is_partial(tmp_path):
+    class Cut(TT.MemoryBackend):
+        def stream(self, spec, ceiling):
+            return super().stream(spec, ceiling)[0], False
+
+        def count(self, spec):
+            return 5
+
+    ariadne = A.Ariadne({"toy": catalog_for(TT.CARD)}, {"toy": Cut()}, model=ScriptedModel(LIVES),
+                        log_path=tmp_path / "runs.sqlite")
+    env = ariadne.ask(Q)
+    assert env.status == "partial" and env.answer.sets[0].complete is False
+
+
+def test_a_failing_model_is_an_envelope_not_an_exception(tmp_path):
+    env = make(tmp_path, model=Broken()).ask(Q)
+    assert env.status == "error" and "went away" in env.reason
+
+
+def test_a_question_gets_the_measured_budget_unless_told_otherwise(tmp_path):
+    ariadne = make(tmp_path)
+
+    def budget(env):
+        with RunLog(tmp_path / "runs.sqlite") as log:
+            return log.request(env.run_id).budget
+
+    assert budget(ariadne.ask(Q)) == Budget(steps=16, seconds=600)
+    assert budget(ariadne.ask(AgentRequest(question=Q, graph="toy"))) == Budget(steps=16, seconds=600)
+    assert budget(ariadne.ask(Q, budget=Budget(steps=3))) == Budget(steps=3)
+    assert budget(ariadne.ask(AgentRequest(question=Q, graph="toy", budget=Budget(steps=4)))) == Budget(steps=4)
+
+
+def test_mistakes_in_the_call_are_raised_before_anything_runs(tmp_path):
+    model = ScriptedModel(LIVES)
+    ariadne = make(tmp_path, model=model, graphs=("toy", "other"))
+    with pytest.raises(A.UnknownGraph, match="toy, other"):
+        ariadne.ask(Q, "nowhere")
+    for kw in ({}, {"graph": []}, {"graph": ["toy", "toy"]}, {"graph": "toy", "interactive": True}):
+        with pytest.raises(A.InvalidRequest):
+            ariadne.ask(Q, **kw)
+    for question in ("", "   ", AgentRequest(question=Q, graph="toy", mode="fast")):
+        with pytest.raises(A.InvalidRequest):
+            ariadne.ask(question, *([] if isinstance(question, AgentRequest) else ["toy"]))
+    with pytest.raises(A.InvalidRequest, match="not both"):
+        ariadne.ask(AgentRequest(question=Q, graph="toy"), "toy")
+    with pytest.raises(A.RunNotFound):
+        ariadne.envelope("r_none")
+    ariadne.close()
+    with pytest.raises(A.InvalidRequest, match="closed"):
+        ariadne.ask(Q, "toy")
+    assert model.calls == 0
+
+
+def test_a_run_without_an_envelope_says_so(tmp_path):
+    ariadne = make(tmp_path)
+    with RunLog(tmp_path / "runs.sqlite") as log:
+        rid = log.create_run(AgentRequest(question=Q, graph="toy"))
+    with pytest.raises(A.RunNotFinished):
+        ariadne.envelope(rid)
+
+
+def test_a_model_or_a_store_that_is_down_is_raised(tmp_path, monkeypatch):
+    from utils.llm import registry
+
+    def refuse(spec, **kw):
+        raise registry.IdentityMismatch("another model answered")
+
+    monkeypatch.setattr(registry, "require_identity", refuse)
+    ariadne = A.Ariadne({"toy": catalog_for(TT.CARD)}, {"toy": TT.MemoryBackend()}, log_path=tmp_path / "r.sqlite")
+    assert ariadne.workspace("toy").call("describe", {"target": "Person"})["ok"]          # needs no model
+    with pytest.raises(A.ModelUnavailable, match="another model"):
+        ariadne.ask(Q)
+    with pytest.raises(A.InvalidRequest, match="no model"):
+        A.Ariadne({"toy": catalog_for(TT.CARD)}, {"toy": 1}, model="nobody", log_path=tmp_path / "r.sqlite").ask(Q)
+    monkeypatch.setenv("NEO4J_URI", "bolt://127.0.0.1:1")
+    monkeypatch.setenv("NEO4J_USER", "x")
+    monkeypatch.setenv("NEO4J_PASSWORD", "x")
+    with pytest.raises(A.StoreUnavailable, match="does not answer"):
+        A._connect("attack", "neo4j")
+    monkeypatch.delenv("NEO4J_URI")
+    with pytest.raises(A.StoreUnavailable, match="NEO4J_URI"):
+        A._connect("attack", "neo4j")
+
+
+def test_every_error_is_an_ariadne_error():
+    for name in A.__all__:
+        obj = getattr(A, name)
+        if isinstance(obj, type) and issubclass(obj, Exception):
+            assert issubclass(obj, A.AriadneError)
+
+
+def test_eight_questions_at_once_keep_their_sets_apart(tmp_path):
+    ariadne = make(tmp_path)
+    with ThreadPoolExecutor(8) as pool:
+        envs = list(pool.map(lambda i: ariadne.ask(Q, caller=Caller(kind="agent", id=str(i))), range(8)))
+    assert len({e.run_id for e in envs}) == 8
+    assert all(e.status == "answered" and [s.handle for s in e.answer.sets] == ["set:1"] for e in envs)
+    assert all(same(e, envs[0]) for e in envs)
+
+
+def test_graphs_lists_what_can_be_asked_about(tmp_path):
+    (info,) = make(tmp_path).graphs()
+    assert info.key == "toy" and "City" in info.labels and "livesIn" in info.relations
+
+
+def test_a_workspace_offers_the_tools_that_only_look(tmp_path):
+    ws = make(tmp_path).workspace("toy")
+    names = {t["name"] for t in ws.tools()}
+    assert names == set(A.WORKSPACE_TOOLS) and not names & {"finish", "ask_caller", "not_expressible", "rank"}
+    for bad in ("finish", "drop_everything"):
+        out = ws.call(bad)
+        assert out["ok"] is False and "expand" in out["fix"]
+    assert ws.call("expand", {"from": ["p1"], "relation": "nope"})["ok"] is False
+
+
+def test_a_workspace_keeps_its_sets_and_only_its_own(tmp_path):
+    ariadne = make(tmp_path, graphs=("toy", "other"))
+    ws = ariadne.workspace("toy")
+    first = ws.call("expand", {"from": ["p1"], "relation": "livesIn", "direction": "out"})
+    assert first["handle"] == "set:1"
+    again = ws.call("expand", {"from": ["p1"], "relation": "livesIn", "direction": "out"})
+    assert again["ok"] is True                                      # a caller may ask twice
+    ws.close()
+    back = ariadne.workspace("toy", ws.id)
+    assert back.call("count", {"set": "set:1"})["total"] == 1
+    assert ariadne.workspace("toy").call("count", {"set": "set:1"})["ok"] is False
+    with pytest.raises(A.RunNotFound):
+        ariadne.workspace("toy", "w_none")
+    with pytest.raises(A.InvalidRequest, match="toy"):
+        ariadne.workspace("other", ws.id)
+
+
+def test_members_pages_through_the_whole_set(tmp_path):
+    ws = make(tmp_path).workspace("toy")
+    ids = [f"n{i:04d}" for i in range(257)]
+    handle = ws._handles.put("Person", ids).handle
+    for size in (1, 50, 257, 1000):
+        got, after, pages = [], None, 0
+        while True:
+            page = ws.members(handle, after, size)
+            got += page["ids"]
+            pages += 1
+            after = page["next"]
+            if after is None:
+                break
+        assert got == ids and page["total"] == 257 and pages == -(-257 // size)
+    empty = ws._handles.put("Person", []).handle
+    assert ws.members(empty)["ids"] == [] and ws.members(empty)["next"] is None
+    for bad in (("set:99",), ("p1",), (handle, None, 0), (handle, None, 1001)):
+        with pytest.raises(A.InvalidRequest):
+            ws.members(*bad)
+
+
+def test_a_store_that_fails_mid_call_is_named(tmp_path, monkeypatch):
+    ws = make(tmp_path).workspace("toy")
+
+    def gone(*a, **k):
+        raise ConnectionResetError("gone")
+
+    monkeypatch.setattr(ws._tools.backend, "anchors_found", gone)
+    with pytest.raises(A.StoreUnavailable, match="describe"):
+        ws.call("describe", {"target": "p1"})
+
+
+# --------------------------------------------------------------------------- #
+# The live stores, read only, with a scripted model
+# --------------------------------------------------------------------------- #
+
+LIVE = {"attack": ("G0016", "Which entry is G0016?"), "capec": ("CAPEC-66", "Which entry is CAPEC-66?")}
+
+
+@pytest.mark.live
+@pytest.mark.parametrize("graph", LIVE)
+def test_one_question_on_each_live_graph(tmp_path, monkeypatch, graph):
+    monkeypatch.undo()                                              # the real stores, not the in-memory one
+    if not (Path(A.REPO) / "data" / "source_cards" / f"{graph}.json").exists():
+        pytest.skip("no card here")
+    written, question = LIVE[graph]
+    script = ScriptedModel([[("resolve_entity", {"text": written})],
+                            [("finish", {"answer": f"It is {written}.", "handles": ["set:1"]})]])
+    try:
+        ariadne = A.Ariadne.open([graph], model=script, log_path=tmp_path / "live.sqlite")
+    except A.StoreUnavailable as exc:
+        pytest.skip(str(exc))
+    with ariadne:
+        env = ariadne.ask(question)
+        assert env.status == "answered" and env.answer.sets[0].total == 1, env
+        assert AnswerEnvelope.model_validate(env.model_dump(mode="json")) == env

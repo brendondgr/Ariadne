@@ -10,5 +10,5 @@
 | relationships.jsonl | `data/graphs/capec/canonical/relationships.jsonl` | 1909615 | `sha256:f48abfb8c7db2a60d556ffb8ab0f6bb9e8cf7a2fe2647f3f038810b4914190cd` | Frozen diagnostic input/output |
 | variants.json | `docs/evaluation/variants-2026-08-29/variants.json` | 219487 | `sha256:428a23467ecf8aed1f266186504d6f68d0a9d88173cc090149558d078bdea63c` | Frozen diagnostic input/output |
 | slot_gold.json | `docs/evaluation/variants-2026-08-29/slot_gold.json` | 36224 | `sha256:36aa52df72f75c6af3c107d171e5d94ed13f731ec2fbf5711f4813d6dc626648` | Frozen diagnostic input/output |
-| uv.lock | `uv.lock` | 368845 | `sha256:f2baecb9779433bc9fbbd77a78b8fad915e90a9191e413d8e210b76ffc431c0e` | Frozen diagnostic input/output |
+| uv.lock | `uv.lock` | 446107 | `sha256:78d12aa23ba23c41ed12428d4300fb97b8a1e0eef9d9bc2ac1762535fac1084f` | Frozen diagnostic input/output **Re-hashed 2026-12-27:** Era 2 Step 13 added the optional `mcp` package; previous 368845 bytes, `sha256:f2baecb97794…`. |
 | predictions.jsonl | `docs/evaluation/experiments/portable-candidate-discovery-2026-09-15/predictions.jsonl` | 12696589 | `sha256:09b5b6d19afa408964e4da2cbda7507d7299114049ee5a643b34a90a5abc7ddf` | Frozen diagnostic input/output |
