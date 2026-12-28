@@ -154,3 +154,15 @@ was asked and refused, the extra seconds with and without lost replies, and ques
 **Reported for company:** the seconds of the first look-up on Neo4j, and the questions that ran out of time.
 
 **private-2:** 20 answers are drawn by seed 20261227 before anyone sees its scores. The file stays on this computer, outside every repository.
+
+### Addition for the private graphs (written on 2026-12-27, before either was run again)
+
+- **Both stopped once in this round.** On `8ec0fc2c` they loaded on both databases and then stopped at the step that writes the questions. No question
+  was asked and no score exists. The fault was in the test: the writer of the harder questions failed on a list that holds small records, as in
+  `prizes: [{"year": 2001}]` (a made-up example).
+- **They now run on `8ec0fc2c` plus one change to the test, `1070af81`.** Such a record is passed over when a condition is chosen. The operator approved it.
+  Nothing in Ariadne, its rules or the scoring changes.
+- **The other graphs are not run again.** On the committed code all ten public graphs that write their own questions get the same plans for harder questions as
+  on `8ec0fc2c`, and all 120 harder questions asked of them are among these plans.
+- Settings are the round's: 32 slots, 24 questions at a time, V11 on. If either graph stops again, that is recorded and nothing is changed without the operator.
+- The eight public graphs' answers had been read when this was written. No answer check or rule was changed because of them.
