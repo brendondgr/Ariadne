@@ -12,6 +12,7 @@ from utils.agent import api as A
 from utils.agent.catalog import catalog_for
 from utils.agent.contracts import AgentRequest, AnswerEnvelope, Budget, Caller
 from utils.agent.log import RunLog
+from utils.agent.tests import test_readings as TR
 from utils.agent.tests import test_tools as TT
 from utils.agent.tests.scripted import ScriptedModel
 
@@ -60,6 +61,30 @@ def test_the_envelope_is_the_one_a_direct_call_gives(tmp_path, status):
         assert ariadne.envelope(env.run_id) == env
     if status == "answered":
         assert env.answer.sets[0].ids == ["c1"]
+
+
+def kitchen(tmp_path, monkeypatch, steps):
+    TR.kitchen(monkeypatch)
+    return A.Ariadne({"kitchen": TR.CAT}, {"kitchen": TT.MemoryBackend()}, model=ScriptedModel(steps),
+                     log_path=tmp_path / "runs.sqlite")
+
+
+def test_a_shared_name_gives_one_list_per_entry(tmp_path, monkeypatch):
+    ariadne = kitchen(tmp_path, monkeypatch, TR.MINT)
+    env = ariadne.ask(TR.Q)
+    (i,) = env.interpretations
+    assert env.status == "answered" and (i.name, i.by, i.chosen) == ("Garden Mint", "every", None)
+    assert TR.lists(env) == {"HB1": [["DS1"]], "HB2": [["DS2", "DS3"]]}
+    assert [r.label for r in i.others] == ["Garden Mint (HB1)", "Garden Mint (HB2)"]
+    assert all(r.label in env.answer.text for r in i.others) and ariadne.envelope(env.run_id) == env
+
+
+def test_above_four_entries_there_is_no_answer_but_each_is_named(tmp_path, monkeypatch):
+    five = [f"HC{i}" for i in range(1, 6)]
+    env = kitchen(tmp_path, monkeypatch, [TR.look("Many Basil"), TR.dishes(*five), TR.finish("set:1")]).ask(TR.BASIL)
+    assert env.status == "insufficient" and env.answer is None and "5 entries" in env.reason
+    assert [(a.id, a.label) for a in env.alternatives] == [(i, f"Many Basil ({i})") for i in five]
+    assert all(a.set.ids for a in env.alternatives)
 
 
 def test_an_answer_resting_on_a_cut_set_is_partial(tmp_path):

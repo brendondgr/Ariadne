@@ -163,7 +163,10 @@ def register(server: MCPServer, service: Service) -> None:
 
     @tool("ariadne_ask", "Ask a graph a question",
           "Ask a question about a graph. Returns the complete, cited answer, or says that the graph does not hold it "
-          "(insufficient) or that the tools cannot express it (not_expressible). Do not fill those in with a guess.")
+          "(insufficient) or that the tools cannot express it (not_expressible). Do not fill those in with a guess. "
+          "When a name in the question belongs to several entries and the question does not say which, the answer gives "
+          "one list for each: `interpretations` says which sets (`handles`) belong to which entry, so keep them apart. "
+          "Above four entries there is no answer; `alternatives` then names each entry with its own result.")
     async def ariadne_ask(
         ctx: Context,
         question: Annotated[str, Field(min_length=1, max_length=MAX_QUESTION)],

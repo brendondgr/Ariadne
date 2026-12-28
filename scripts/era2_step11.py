@@ -124,6 +124,14 @@ def translate(catalog: Any, dataset: str, cur_labels: tuple[str, ...], step: dic
 # --------------------------------------------------------------------------- #
 
 
+def read_result(text: str) -> dict[str, Any]:
+    """A tool result as the model was sent it: plain JSON, or our own fields and one block (rule U1)."""
+    if not text.startswith("{"):
+        return {"error": text}
+    head, _, block = text.partition("\n")
+    return {**json.loads(head), **(json.loads(block.split("\n")[1]) if block else {})}
+
+
 class PlanModel:
     """Replies with the next turn of a plan. ``plan`` yields a list of ``(tool, args)`` and is sent
     the list of their results. Deterministic: the same log gives the same replies."""
@@ -138,8 +146,7 @@ class PlanModel:
         from utils.llm.toolcalls import finalize
 
         # Re-run the plan from the start against the log's results, so a resumed run replies the same.
-        results = [json.loads(m["content"]) if m["content"].startswith("{") else {"error": m["content"]}
-                   for m in messages if m["role"] == "tool"]
+        results = [read_result(m["content"]) for m in messages if m["role"] == "tool"]
         turns = [len(m.get("tool_calls") or []) for m in messages if m["role"] == "assistant"]
         gen = self._plan()
         calls = next(gen)

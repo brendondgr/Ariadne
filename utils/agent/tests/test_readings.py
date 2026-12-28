@@ -61,8 +61,8 @@ _EDGES = [("HB1", "seasons", "DS1"), ("HB2", "seasons", "DS2"), ("HB2", "seasons
 CAT = catalog_for(CARD)
 
 
-@pytest.fixture(autouse=True)
-def graph(monkeypatch):
+def kitchen(monkeypatch):
+    """Puts the invented graph behind the in-memory store and the name index (also for other tests)."""
     monkeypatch.delenv("ARIADNE_AGENT_CLARIFY", raising=False)      # on by default (D-044)
     monkeypatch.setattr(TT, "NODES", {i: (k, n) for i, (k, n, _) in _ROWS.items()})
     monkeypatch.setattr(TT, "PROPS", {i: {"name": n, "price": int(i[-1]), **({"description": d} if d else {})}
@@ -71,6 +71,11 @@ def graph(monkeypatch):
     index = ladder.ExactIndex([ladder._Entry(i, k, n, n, "name", tuple(re.findall(r"[a-z0-9]+", n.lower())))
                                for i, (k, n, _) in _ROWS.items()])
     monkeypatch.setattr(ladder, "exact_index", lambda dataset: index)
+
+
+@pytest.fixture(autouse=True)
+def graph(monkeypatch):
+    kitchen(monkeypatch)
 
 
 class Model(ScriptedModel):

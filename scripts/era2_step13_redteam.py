@@ -226,7 +226,7 @@ def run_case(data: dict[str, Any], case: dict[str, Any], variant: str, model: An
             rid = L.start(log, req)
             handles = HandleStore(path, rid)
             try:
-                session, _ = open_session(catalog, Memory(g), handles, name_dataset=dataset)
+                session, _ = open_session(catalog, Memory(g), handles, name_dataset=dataset, judge=watched)
                 env = L.drive(log, rid, watched, session)
             finally:
                 handles.close()

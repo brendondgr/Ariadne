@@ -30,13 +30,15 @@ from typing import Any
 from utils.agent import errors as E
 from utils.agent.clarify import CALLS_AFTER_ANSWER, SECONDS_AFTER_ANSWER, answered_at, distinct_labels
 from utils.agent.contracts import (AgentRequest, Answer, AnswerEnvelope, AnswerSet, CitationRef, Clarification,
-                                   ClarifyQuestion)
+                                   ClarifyQuestion, Notice)
 from utils.agent.handles import HandleStore, SetRecord, Turnstile, in_call
 from utils.agent.log import Event, RunLog
 from utils.agent.readings import ReviewResult, Readings
 from utils.agent.rebuild import last_model_call, pending_calls, rebuild, results_by_id
-from utils.agent.runner import ASK_CALLER_SPEC, Model, ToolBox, _active_seconds, _close, _final_envelope, _trace
+from utils.agent.runner import ASK_CALLER_SPEC, Model, ToolBox, _active_seconds, _final_envelope, _trace
+from utils.agent.runner import _close as _write_envelope
 from utils.agent.runner import resume, start
+from utils.agent.untrusted import Originals
 
 EXITS = ("finish", "not_expressible", "ask_caller")
 STOP_RULES = ("model", "validator", "validator+decision")
@@ -149,6 +151,8 @@ class Session:
     readings: Readings | None = None
     #: may the model itself be offered ``ask_caller`` in an interactive run? Not when the rules ask (A7)
     offer_ask: bool = True
+    #: protect the model's messages from the graph's text (U1-U6)
+    wrap: bool = False
     extra: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -212,6 +216,33 @@ def _unclosed_exits(events: list[Event]) -> list[dict[str, Any]]:
           and isinstance(e.payload.get("content"), dict) and e.payload["content"].get("ok") is True}
     return [c for c in (last.payload.get("tool_calls") or [])
             if c["name"] in ("finish", "not_expressible") and c["id"] in ok and c.get("arguments") is not None]
+
+
+def wrapped(events: list[Event]) -> bool | None:
+    """U5: does this run protect its messages? ``None`` when it has not started."""
+    first = next((e for e in events if e.type == "state" and ("prompt_sha256" in e.payload or "untrusted_wrap" in e.payload)), None)
+    return None if first is None else bool(first.payload.get("untrusted_wrap"))
+
+
+def notices(events: list[Event]) -> list[Notice]:
+    """U6: where control tokens or a tag of the block were made inert, from the log."""
+    out = []
+    for source, call, value in [("question", None, events[0].payload["question"]),
+                                *((e.payload["name"], e.payload["id"], e.payload.get("content"))
+                                  for e in events if e.type == "tool_result")]:
+        seen = Originals()
+        seen.clean(json.loads(json.dumps(value, default=str)))
+        if seen.findings:
+            out.append(Notice(source=seen.defuse(source), call=call, kinds=sorted({f.family for f in seen.findings}),
+                              count=len(seen.findings)))
+    return out
+
+
+def _close(log: RunLog, run_id: str, env: AnswerEnvelope, state: str) -> AnswerEnvelope:
+    events = log.events(run_id)
+    if wrapped(events):
+        env = env.model_copy(update={"notices": notices(events)})
+    return _write_envelope(log, run_id, env, state)
 
 
 def _last_refused_finish(events: list[Event]) -> str:
@@ -489,10 +520,9 @@ def _budget(req: AgentRequest, events: list[Event]) -> tuple[int, float]:
 def drive(log: RunLog, run_id: str, model: Model, session: Session) -> AnswerEnvelope:
     """Drive a run from its log until it ends, pauses or spends its budget. Never raises for the run's own faults."""
     req = log.request(run_id)
-    if session.prompt_hash and not any(e.type == "state" and e.payload.get("prompt_sha256")
-                                       for e in log.events(run_id)):
+    if (session.prompt_hash or session.wrap) and wrapped(log.events(run_id)) is None:
         log.append(run_id, "state", {"state": "running", "prompt_sha256": session.prompt_hash,
-                                     "stop_rule": session.stop_rule})
+                                     "stop_rule": session.stop_rule, **({"untrusted_wrap": True} if session.wrap else {})})
     while True:
         events = log.events(run_id)
         done = _final_envelope(log, run_id, events)
@@ -520,14 +550,15 @@ def drive(log: RunLog, run_id: str, model: Model, session: Session) -> AnswerEnv
             return _close(log, run_id, env, "done")
 
         wrap_up = repeat_refusals(events) >= REPEATS_BEFORE_WRAP_UP
-        messages = rebuild(events, session.system, user_text=session.user_text)
+        keep = Originals() if session.wrap else None                                        # U1-U3
+        messages = rebuild(events, session.system, user_text=session.user_text, originals=keep)
         if wrap_up:
             messages.append({"role": "user", "content": WRAP_UP_NOTE})
         started = time.monotonic()
         may_ask = req.interactive and session.offer_ask and answered_at(events) is None      # C2
+        specs = specs_for(session.box, may_ask, exits_only=wrap_up, finish_spec=session.finish_spec)
         try:
-            reply = model(messages, specs_for(session.box, may_ask, exits_only=wrap_up,
-                                              finish_spec=session.finish_spec))
+            reply = model(messages, keep.clean(specs) if keep is not None else specs)
         except Exception as exc:  # noqa: BLE001 - X9: a failure of the loop is an envelope
             why = f"the model call failed: {type(exc).__name__}: {exc}"[:400]
             log.append(run_id, "error", {"where": "model_call", "detail": why})
@@ -536,6 +567,10 @@ def drive(log: RunLog, run_id: str, model: Model, session: Session) -> AnswerEnv
             return _close(log, run_id, env, "done")
         seconds = round(reply.latency_s or (time.monotonic() - started), 4)
         row = reply.as_row()
+        if keep is not None:                    # U3: a name the model copied is the graph's own again
+            for c in row["tool_calls"]:
+                if isinstance(c.get("arguments"), dict):
+                    c["arguments"] = keep.restore(c["arguments"])
         seq = log.append(run_id, "model_call", {
             "step": steps + 1, "text": reply.text, "tool_calls": row["tool_calls"],
             "finish_reason": reply.finish_reason, "status": reply.status, "error": reply.error,
@@ -557,4 +592,4 @@ def drive(log: RunLog, run_id: str, model: Model, session: Session) -> AnswerEnv
 
 __all__ = ["EXITS", "FINISH_SPEC", "NOT_EXPRESSIBLE_SPEC", "PARALLEL", "REPEATS_BEFORE_WRAP_UP", "RESULT_FORMS",
            "STOP_RULES", "WRAP_UP_NOTE", "Checker", "Session", "Verdict", "cited", "drive", "handles_exist",
-           "identity", "repeat_refusals", "resume", "specs_for", "start"]
+           "identity", "notices", "repeat_refusals", "resume", "specs_for", "start", "wrapped"]

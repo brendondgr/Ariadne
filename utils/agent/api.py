@@ -41,8 +41,7 @@ from utils.agent.runner import Model, RegistryModel
 from utils.agent.tools import Tools, backend_for
 
 REPO = Path(__file__).resolve().parents[2]
-#: The configuration the loop was measured with (EXP-2026-12-009). The contract's own default
-#: budget is smaller and was not measured.
+#: The configuration the loop was measured with (EXP-2026-12-009), and the contract's own default.
 MEASURED_STEPS = 16
 MEASURED_SECONDS = 600.0
 #: The tools a caller may drive. ``not_expressible`` is an exit of the loop, not a look-up.
@@ -267,7 +266,11 @@ class Ariadne:
         """One question, one envelope. Blocks until the run ends, at most about ``budget.seconds``.
 
         ``graph`` may be left out when one graph is open. Read ``status`` before ``answer``:
-        ``insufficient`` and ``not_expressible`` are results, with their ``reason``.
+        ``insufficient`` and ``not_expressible`` are results, with their ``reason``. When a name in the
+        question belongs to several entries, ``interpretations`` says which sets belong to which.
+
+        Names and other text in the envelope are the graph's own, as they are stored. A caller that shows
+        them to a model should treat them as data (:mod:`utils.agent.untrusted`).
         """
         req = self._request(question, graph, interactive, budget, caller)
         return run_question(req, self._connected_model(), self._catalogs, self._clients, self._log_path)
