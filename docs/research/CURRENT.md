@@ -156,6 +156,7 @@ this file says which number is *current*.
 | [`EXP-2026-12-015`](experiments/EXP-2026-12-015-era2-clarify-small-proof/) | 2026-12-26 | `step12_proof_s_asked` | 15.0000 ± 0.0000 (n=15) | — | — |
 | [`EXP-2026-12-020`](experiments/EXP-2026-12-020-era2-new-graphs-first-round/) | 2026-12-27 | `main_graphs_promoted` | 5.0000 ± 0.0000 (n=1) | — | — |
 | [`EXP-2026-12-021`](experiments/EXP-2026-12-021-era2-attack-two-shapes/) | 2026-12-27 | `links_minus_objects_exact` | 0.0750 ± 0.0000 (n=1) | — | — |
+| [`EXP-2026-12-022`](experiments/EXP-2026-12-022-era2-cypherbench-gremlin-copy/) | 2026-12-27 | `graphs_without_a_difference` | 5.0000 ± 0.0000 (n=1) | — | — |
 | [`EXP-2026-12-023`](experiments/EXP-2026-12-023-era2-clarify-every-list/) | 2026-12-27 | `e_apart_sn` | 0.9554 ± 0.0094 (n=5) | — | `EXP-2026-12-016` |
 
-**25 withdrawn figure(s), 7 superseded experiment(s), 97 current headline(s).**
+**25 withdrawn figure(s), 7 superseded experiment(s), 98 current headline(s).**
