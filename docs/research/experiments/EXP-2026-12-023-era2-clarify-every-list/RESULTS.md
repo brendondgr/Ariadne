@@ -109,6 +109,9 @@ Then 30 questions, three runs, commit `a5a4f283`, 16 at a time, machine load 25 
 
 **The rules stay off by default** until the operator decides.
 
+**Decided 2026-12-27: on.** The operator saw this result, with the control check missed (26 of 30, bar 29), and turned the lists on
+(D-044). The check stays recorded as missed. No number or bar here changed, and nothing was run again for the decision.
+
 ## First small proof, 2026-12-27: passed (the rule before the change)
 
 One run of each arm on 60 development questions, commit `49b6e16e`, 16 at a time. The rules were built on these names, so this

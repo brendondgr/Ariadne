@@ -45,8 +45,9 @@ Judge = Callable[[list[dict[str, Any]], list[dict[str, Any]]], Any]
 
 
 def clarify_on() -> bool:
-    """``ARIADNE_AGENT_CLARIFY``, read at call time. Default off."""
-    return os.environ.get(SWITCH, "").strip().lower() in _TRUTHY
+    """``ARIADNE_AGENT_CLARIFY``, read at call time. Default on (D-044); any value but an on one is off."""
+    value = os.environ.get(SWITCH, "").strip().lower()
+    return value == "" or value in _TRUTHY
 
 
 # --------------------------------------------------------------------------- #

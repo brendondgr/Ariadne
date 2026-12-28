@@ -366,7 +366,7 @@ class AgentInfoResponse(BaseModel):
     """What the composer's Agent switch offers."""
 
     graphs: list[str]
-    #: May the agent ask back when a name is shared (``ARIADNE_AGENT_CLARIFY``)?
+    #: May the agent ask back when a name is shared (``ARIADNE_AGENT_CLARIFY``, on by default)?
     asks: bool
 
 

@@ -208,6 +208,17 @@ def test_the_switch_needs_a_graph_and_says_which_exist(boot):
     assert client.get("/api/agent").json() == {"graphs": ["kitchen"], "asks": True}
 
 
+def test_with_the_switch_off_a_turn_gives_the_answer_as_cited(boot, monkeypatch):
+    monkeypatch.setenv("ARIADNE_AGENT_CLARIFY", "off")
+    boot(MINT)
+    assert client.get("/api/agent").json()["asks"] is False
+    cid = thread()
+    ask(cid)
+    [snap] = shown(cid)
+    assert snap["state"] == "done" and not snap["envelope"]["interpretations"]
+    assert [sorted(s["ids"]) for s in snap["envelope"]["answer"]["sets"]] == [["DS1", "DS2", "DS3"]]
+
+
 def test_every_list_is_one_answer_and_one_entry_can_be_taken(boot):
     boot(MINT)
     cid = thread()

@@ -24,7 +24,7 @@ from utils.agent.catalog import catalog_for
 from utils.agent.contracts import AgentRequest, Budget
 from utils.agent.handles import HandleStore
 from utils.agent.log import RunLog
-from utils.agent.readings import MAX_LISTS
+from utils.agent.readings import MAX_LISTS, clarify_on
 from utils.agent.tests import test_tools as TT
 from utils.agent.tests.scripted import ScriptedModel
 from utils.llm.client import RawCompletion
@@ -62,7 +62,7 @@ CAT = catalog_for(CARD)
 
 @pytest.fixture(autouse=True)
 def graph(monkeypatch):
-    monkeypatch.setenv("ARIADNE_AGENT_CLARIFY", "on")
+    monkeypatch.delenv("ARIADNE_AGENT_CLARIFY", raising=False)      # on by default (D-044)
     monkeypatch.setattr(TT, "NODES", {i: (k, n) for i, (k, n, _) in _ROWS.items()})
     monkeypatch.setattr(TT, "PROPS", {i: {"name": n, "price": int(i[-1]), **({"description": d} if d else {})}
                                       for i, (_, n, d) in _ROWS.items()})
@@ -158,6 +158,16 @@ def test_a_name_found_beside_its_twin_is_shared(go):
     assert env.status == "answered" and env.interpretations[0].by == "only_result"
     assert env.interpretations[0].chosen.id == "HB3" and env.interpretations[0].others[0].id == "TL1"
     assert env.interpretations[0].others[0].kind == "Tool" and env.interpretations[0].others[0].total == 0
+
+
+@pytest.mark.parametrize("value, on", [(None, True), ("", True), ("on", True), ("1", True), ("TRUE", True),
+                                       ("off", False), ("0", False), ("no", False), ("False", False)])
+def test_the_rules_are_on_unless_switched_off(go, monkeypatch, value, on):
+    if value is not None:
+        monkeypatch.setenv("ARIADNE_AGENT_CLARIFY", value)
+    env, rows, _ = go(Q, MINT)
+    assert clarify_on() is on and bool(rows) is on
+    assert ids(env) == ([["DS1"], ["DS2", "DS3"]] if on else [["DS1", "DS2", "DS3"]])
 
 
 def test_no_shared_name_changes_nothing(go, monkeypatch):

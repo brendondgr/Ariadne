@@ -28,12 +28,12 @@ call and the tool calls it makes. A *set* is an exact list of entity ids kept on
 *exit* is a call that ends the run. The *envelope* is what the caller gets back.
 
 **Switches.** The defaults are D-043's (2026-12-14): the loop alone, with the ladder look-up, the
-configuration measured on the held-out banks (EXP-2026-12-009).
+configuration measured on the held-out banks (EXP-2026-12-009). The shared-name rules are on since D-044 (2026-12-27).
 
 | Switch | Default | What it does |
 |---|---|---|
 | `ARIADNE_AGENT_LOOP` | on | § 6, the route. An off value (`0`, `off`, `no`, `false`) means the pipeline alone. `fallback` means the fast path first and the loop when it gives no answer. |
-| `ARIADNE_AGENT_CLARIFY` | off | § 2, the shared-name rules (A). Off: an answer that rests on a shared name is given as the model cited it. |
+| `ARIADNE_AGENT_CLARIFY` | on | § 2, the shared-name rules (A). An off value (`0`, `off`, `no`, `false`): an answer that rests on a shared name is given as the model cited it. |
 | `ARIADNE_GROUND_LADDER` | unset | Unset: the ladder inside the loop's `resolve_entity`, today's look-up in the pipeline and the typed planner (Step 10's default there is unchanged). On: the ladder in both. An off value: today's look-up in both (R5). |
 
 ---
@@ -130,8 +130,8 @@ driven as any run is.
 ### Shared names: decide, or show every one (A)
 
 A *shared name* is a name two or more entities of the graph carry. A *reading* is one of them. These
-rules run when a `finish` has passed the validator and before the run ends, and only with
-`ARIADNE_AGENT_CLARIFY` on. They change nothing the model is shown.
+rules run when a `finish` has passed the validator and before the run ends, unless
+`ARIADNE_AGENT_CLARIFY` is off. They change nothing the model is shown.
 
 **A1. The trigger is evidence.** The look-up of this run reported the name as shared: it refused with
 `ambiguous_anchor`, or found one entity and named another of exactly the same name beside it. The look-up reads
@@ -473,3 +473,5 @@ The files arrive with their phases:
 11. **2026-12-27, A1 (Step 12), after the counted measurement (EXP-2026-12-023), before its code.** "Evilnum" is a group and "EVILNUM" a
    software. The look-up found the one with the capitals written and named no other, so one entry was given silently in 15 of the
    23 wrong runs. It is the only such name in the two graphs.
+12. **2026-12-27, the shared-name rules on by default (Step 12, D-044).** No rule changed. The operator turned them on knowing that the
+   live check of amendment 11 missed its bar on the control questions (26 of 30, bar 29; EXP-2026-12-023).

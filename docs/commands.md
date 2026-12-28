@@ -80,8 +80,8 @@ stale-state (backup + rebuild), transient (retry with backoff), or needs-human
 | `uv run main.py --readings` | Every shared name the runs met, and how each was read, with the reasons |
 
 `--ask` shows its choice when a name in the question belongs to several entries. When the question does not say
-which is meant, it shows each entry's list under the entry's name, up to four lists; above that it asks. This needs
-`ARIADNE_AGENT_CLARIFY=on`, which is off by default. When the input is not a terminal (a pipe, a scheduled job) it never
+which is meant, it shows each entry's list under the entry's name, up to four lists; above that it asks. This is on by
+default; `ARIADNE_AGENT_CLARIFY=off` gives the answer as the model cited it. When the input is not a terminal (a pipe, a scheduled job) it never
 waits. Runs are kept in `data/agent_runs.sqlite3` (`ARIADNE_AGENT_RUNS` names another file).
 
 Without `--plan-llm` / `--query-llm`, and with `ARIADNE_LLM_ENABLED` unset, the
@@ -100,7 +100,7 @@ and schema-derived primitives; the only way a model writes a query is the
 | `uv run app.py --port N --api-port N --host 0.0.0.0` | Override ports and bind address |
 | `uv run app.py --verbose` / `--open` | Show raw child logs / open a browser when ready |
 | `uv run app.py --install` / `--skip-install` | Force `npm install` even if `web/node_modules` exists / never run it |
-| Composer → **Agent** | Off by default. On, the agent loop answers the turn on the graph you pick, and shows each entry's list when a name belongs to several entries, or asks when there are more than four (needs `ARIADNE_AGENT_CLARIFY=on`). A question waits in the thread through a reload or a restart |
+| Composer → **Agent** | Off by default. On, the agent loop answers the turn on the graph you pick, and shows each entry's list when a name belongs to several entries, or asks when there are more than four (`ARIADNE_AGENT_CLARIFY=off` turns this off). A question waits in the thread through a reload or a restart |
 | `cd web && npm run dev` | The web app alone (expects the API on `:16501`) |
 
 ## Evaluation

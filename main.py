@@ -332,7 +332,8 @@ VERSION OVERRIDES (--docker start only)
     agent = parser.add_argument_group(
         "Agent (one question, one graph)",
         "Let the agent loop answer. When a name in the question belongs to several entries and the "
-        "question does not say which is meant, it asks you (with ARIADNE_AGENT_CLARIFY on).",
+        "question does not say which is meant, it shows each entry's list, or asks you when there are "
+        "more than four (ARIADNE_AGENT_CLARIFY=off turns this off).",
     )
     agent.add_argument("--ask", metavar="QUESTION", help="Put a question to the agent loop")
     agent.add_argument("--source", metavar="GRAPH", help="With --ask, the graph to ask (e.g. attack, capec)")

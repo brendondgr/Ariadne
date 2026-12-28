@@ -41,7 +41,7 @@ def open_session(catalog: Catalog, backend: Any, handles: HandleStore, *, intera
     """The session for one run. Only the tools that run are offered: one that would only refuse
     teaches the model nothing, and a question that needs it should end ``not_expressible``.
 
-    With ``ARIADNE_AGENT_CLARIFY`` on, shared names are read by rule (A1-A11), and the model is shown the same tools and prompt whether or not the caller can be asked.
+    Unless ``ARIADNE_AGENT_CLARIFY`` is off, shared names are read by rule (A1-A11), and the model is shown the same tools and prompt whether or not the caller can be asked.
     ``clarify`` overrides the switch. When the question does not say which entry it means, up to
     ``max_lists`` lists are shown together; above that the caller is asked (A6, A7). Only hard evidence decides; with
     ``model_decides`` the run's model may also decide from descriptive words (A5)."""

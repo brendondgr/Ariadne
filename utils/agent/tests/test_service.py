@@ -177,6 +177,13 @@ def test_every_list_is_printed_and_nobody_is_asked(make, capsys, interactive):
     assert "took every entry (every): your question does not say which" in capsys.readouterr().out
 
 
+def test_the_command_with_the_switch_off_gives_the_answer_as_cited(make, capsys, monkeypatch):
+    monkeypatch.setenv("ARIADNE_AGENT_CLARIFY", "off")
+    assert cli.run_ask(Q, "kitchen", runs=make(MINT), interactive=True, read=lambda p: pytest.fail("asked")) == 0
+    out = capsys.readouterr().out
+    assert "Lamb Roast" in out and "Green Tea" in out and "is the name of" not in out and "--switch" not in out
+
+
 def test_people_get_every_list_when_only_words_hint(make):
     with make(MINT, judge=[("HB2", "imported", "it is imported")]) as r:
         env = r.drive(r.start("Which dishes does imported Garden Mint season?", "kitchen", interactive=True))
