@@ -33,7 +33,7 @@ from typing import Any, Callable
 from utils.agent import errors as E
 from utils.agent.catalog import AGG_FNS, ALL_OPS, DIRECTIONS, HANDLE_PATTERN, IMPLEMENTED, NUMERIC, Catalog, words
 from utils.agent.coerce import (Ambiguous, Coercions, NoMatch, coerce_bool, coerce_enum, coerce_int, coerce_name,
-                                coerce_value)
+                                coerce_value, read_time, time_holds, TIME_FORMS)
 from utils.agent.exact import SetSpec, fetch
 from utils.agent.handles import SET_OPS, HandleStore
 from utils.agent.runner import ToolBox
@@ -367,7 +367,11 @@ class Tools:
         try:
             c.args["value"] = coerce_value(v, p.vtype, "value", c.log)
         except NoMatch:
-            examples = {"boolean": ["true", "false"], "list": ["one element, as text"]}.get(p.vtype, [])
+            examples = {"boolean": ["true", "false"], "list": ["one element, as text"],
+                        "date": [TIME_FORMS[0]], "datetime": list(TIME_FORMS)}.get(p.vtype, [])
+            if p.vtype == "date" and read_time(v) is not None:
+                raise Refused(E.choice("invalid_request", f"{p.name} holds dates, and {v!r} has a time of day", "value", v,
+                                       examples, what="a date")) from None
             raise Refused(E.choice("invalid_request", f"value {v!r} is not a {p.vtype}", "value", v,
                                    [p.vtype] + examples, what=f"a value of type {p.vtype}")) from None
 
@@ -587,6 +591,9 @@ class Tools:
         rec = self.handles.get(a["set"])
         p = self._props_for(self._label_of(rec))[a["property"]]
         vals = self._values(list(rec.ids), (p.name,))
+        times = _Times(vals, p.name, a["value"]) if p.vtype in ("date", "datetime") else None
+        if times is not None and times.refused:
+            raise Refused(E.choice("invalid_request", times.refused, "value", a["value"], times.forms, what="a time"))
         keep: list[str] = []
         none = 0
         seen: dict[str, int] = {}
@@ -597,18 +604,20 @@ class Tools:
                 continue
             for x in (v if isinstance(v, list) else [v]):
                 seen[_show(x)] = seen.get(_show(x), 0) + 1
-            if _holds(v, a["op"], a["value"], p.vtype):
+            if times.holds(i, v, a["op"]) if times is not None else _holds(v, a["op"], a["value"], p.vtype):
                 keep.append(i)
         cond = f"{p.name} {a['op']} {a['value']!r}"
+        odd = times.told() if times is not None else {}
         if not keep:
             top = [f"{k} ({n})" for k, n in sorted(seen.items(), key=lambda kv: (-kv[1], kv[0]))[:20]]
             return E.empty({"reason": f"no member of {rec.handle} has {cond}",
                             "fix": ("values this set has: " + E.name_options(top)) if top else
-                            f"no member of {rec.handle} has a value for {p.name}"}, no_value=none)
-        out_rec = self.handles.put(rec.kind, keep, complete=rec.complete, query=f"filter({rec.handle}, {cond})",
+                            f"no member of {rec.handle} has a value for {p.name}"}, no_value=none, **odd)
+        whole = rec.complete and not (times is not None and times.unread)
+        out_rec = self.handles.put(rec.kind, keep, complete=whole, query=f"filter({rec.handle}, {cond})",
                                    origin={"tool": "filter", "set": rec.handle, "property": p.name,
                                            "op": a["op"], "value": a["value"]})
-        out = {"ok": True, **self._view(out_rec), "kept": len(keep), "of": len(rec.ids), "no_value": none}
+        out = {"ok": True, **self._view(out_rec), "kept": len(keep), "of": len(rec.ids), "no_value": none, **odd}
         if not rec.complete:
             out["warning"] = {"code": "partial", "detail": f"{rec.handle} was not complete, so neither is this",
                               "fix": "narrow the set before filtering"}
@@ -804,6 +813,49 @@ def _plain(d: dict[str, Any]) -> dict[str, Any]:
     return {k: [one(x) for x in v] if isinstance(v, list) else one(v) for k, v in sorted(d.items())}
 
 
+class _Times:
+    """One filter's bound against stored times, compared as times and never as text.
+
+    With a zone on both sides moments are compared, else the clocks as written. A bound without a zone is
+    read in the zone the stored values share. What cannot be decided is refused, or counted: a stored value
+    that is no time, or that lacks the zone the bound has, is in no set and makes the set incomplete."""
+
+    def __init__(self, vals: dict[str, dict[str, Any]], prop: str, bound: str) -> None:
+        read = read_time(bound)
+        if read is None:
+            raise ValueError(f"{bound!r} was let through as a time")
+        self.bound, self.unread, self.refused, self.note = read, [], "", ""
+        self.forms = list(TIME_FORMS)
+        self.at = {i: read_time(_show(v[prop])) for i, v in vals.items() if v.get(prop) is not None}
+        zones = {t.zone for t in self.at.values() if t is not None}
+        named = {z for z in zones if z is not None}
+        if read.zone is not None and zones == {None}:
+            self.refused = f"{prop} stores no time zone, so {bound!r} cannot be compared: write it without one"
+            self.forms = list(TIME_FORMS[:2])
+        elif read.zone is None and len(named) > 1:
+            self.refused = f"{prop} holds times in {len(named)} zones, so {bound!r} needs one: write a time of day with its zone"
+            self.forms = list(TIME_FORMS[2:])
+        elif read.zone is None and named:
+            minutes = next(iter(named)) // 60_000_000_000
+            self.note = (f"{bound!r} was read in the zone of the stored values, "
+                         f"{'-' if minutes < 0 else '+'}{abs(minutes) // 60:02d}:{abs(minutes) % 60:02d}")
+
+    def holds(self, i: str, stored: Any, op: str) -> bool:
+        t, shift = self.at.get(i), self.bound.zone
+        if t is None or (shift is not None and t.zone is None):
+            self.unread.append(f"{i} ({_show(stored)})")
+            return False
+        mine = t.start - (t.zone or 0) if shift is not None else t.start
+        return time_holds(mine, op, self.bound.start - (shift or 0), self.bound.end - (shift or 0))
+
+    def told(self) -> dict[str, Any]:
+        out: dict[str, Any] = {"read_as": self.note} if self.note else {}
+        if self.unread:
+            out["not_comparable"] = {"count": len(self.unread), "first": sorted(self.unread)[:20],
+                                     "note": "their value cannot be compared with this time; they are not in the set, and may belong to it"}
+        return out
+
+
 def _holds(v: Any, op: str, want: Any, vtype: str) -> bool:
     """Does the stored value ``v`` satisfy ``op want`` for a property of ``vtype``?"""
     if vtype == "list":
@@ -861,7 +913,7 @@ def backend_for(catalog: Catalog, client: Any, **kw: Any) -> Any:
 
     if hasattr(client, "submit"):
         return GremlinBackend(client, edge_label=catalog.model.edge_label, **kw)
-    return CypherBackend(client, **kw)
+    return CypherBackend(client, labels=catalog.labels(), **kw)
 
 
 __all__ = ["Refused", "Tools", "backend_for", "build_toolbox"]

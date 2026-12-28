@@ -34,14 +34,67 @@ import json
 import math
 import os
 import re
+import threading
+from collections import OrderedDict
+from concurrent.futures import Future
 from dataclasses import dataclass
-from functools import lru_cache
+from functools import wraps
 from pathlib import Path
-from typing import Iterable
+from typing import Any, Callable, Iterable
 
 REPO = Path(__file__).resolve().parents[3]
 
 _WORD_RE = re.compile(r"[a-z0-9]+")
+
+
+class NameListError(RuntimeError):
+    """A graph's name list could not be built. Every caller that waited for that build gets this."""
+
+
+def built_once(maxsize: int = 8) -> Callable[[Callable[[str], Any]], Any]:
+    """Cache ``fn(dataset)`` so that callers who ask at the same time share one build.
+
+    ``functools.lru_cache`` lets each of them build its own. On a graph of 581,306 names 32 questions
+    did, each build slowed the others, and a look-up took 1,040 s where one build alone takes 18.
+    The first caller builds and the others wait for it; two datasets never wait for each other. A failed
+    build is not kept: those who waited get its error, and the next caller tries again.
+    """
+    def wrap(fn: Callable[[str], Any]) -> Any:
+        lock = threading.Lock()
+        built: OrderedDict[str, Future[Any]] = OrderedDict()
+
+        @wraps(fn)
+        def get(dataset: str) -> Any:
+            with lock:
+                got = built.get(dataset)
+                mine = got is None
+                if got is None:
+                    got = built[dataset] = Future()
+                    while len(built) > maxsize:
+                        built.popitem(last=False)
+                else:
+                    built.move_to_end(dataset)
+            if mine:
+                try:
+                    got.set_result(fn(dataset))
+                except BaseException as exc:
+                    with lock:
+                        if built.get(dataset) is got:
+                            del built[dataset]
+                    got.set_exception(NameListError(f"the name list of {dataset} could not be built: "
+                                                    f"{type(exc).__name__}: {exc}"))
+                    if not isinstance(exc, Exception):       # the process is being stopped
+                        raise
+            return got.result()
+
+        def cache_clear() -> None:
+            with lock:
+                built.clear()
+
+        get.cache_clear = cache_clear  # type: ignore[attr-defined]
+        return get
+    return wrap
+
 
 #: BM25 term-frequency saturation and length normalisation. Standard values;
 #: nothing here is tuned to this dataset, deliberately — a threshold fitted to
@@ -293,7 +346,7 @@ def _canonical_docs(dataset: str) -> list[tuple[str, str, str, list[str]]]:
     return docs
 
 
-@lru_cache(maxsize=8)
+@built_once(maxsize=8)
 def descriptions_for(dataset: str) -> dict[str, str]:
     """``entity_id -> first sentence of the canonical description``.
 
@@ -334,7 +387,7 @@ def description_of(dataset: str, entity_id: str) -> str:
     return descriptions_for(dataset).get(entity_id, "")
 
 
-@lru_cache(maxsize=8)
+@built_once(maxsize=8)
 def index_for(dataset: str) -> NameIndex:
     """Process-cached index for one dataset. Built once, read many."""
     return NameIndex(_canonical_docs(dataset))

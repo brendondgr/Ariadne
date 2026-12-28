@@ -183,6 +183,71 @@ def coerce_bool(value: Any, field_: str, log: Coercions | None = None) -> bool:
     raise NoMatch(field_, value)
 
 
+_TIME = re.compile(
+    r"^(?P<y>-?\d{4,})(?:-(?P<mo>\d{2})(?:-(?P<d>\d{2})(?:[T ](?P<h>\d{2}):(?P<mi>\d{2})(?::(?P<s>\d{2})(?:\.(?P<f>\d{1,9}))?)?"
+    r" ?(?P<z>Z|[+-]\d{2}(?::?\d{2})?)?)?)?)?$", re.IGNORECASE)
+#: What a time may look like, for a refusal to show.
+TIME_FORMS = ("2020-04-11", "2020-04-11T20:00:40", "2020-04-11T20:00:40Z", "2020-04-11T20:00:40+02:00")
+_SECOND = 1_000_000_000
+
+
+@dataclass(frozen=True)
+class Time:
+    """A written time: the clock from ``start`` up to, not including, ``end``, in nanoseconds.
+
+    A year, a month or a day is its whole span; a time of day is one moment (``moment``). ``zone`` is its
+    distance from UTC in nanoseconds, ``None`` when none is written."""
+
+    start: int
+    end: int
+    zone: int | None = None
+    moment: bool = False
+
+    @property
+    def midnight(self) -> bool:
+        return self.start % (86_400 * _SECOND) == 0
+
+
+def _days(y: int, m: int, d: int) -> int:
+    """Days since 1970-01-01 in the calendar ISO dates use; any year, so a year before 1 is fine."""
+    y -= m <= 2
+    era, doy = y // 400, (153 * (m + (-3 if m > 2 else 9)) + 2) // 5 + d - 1
+    yoe = y - era * 400
+    return era * 146_097 + yoe * 365 + yoe // 4 - yoe // 100 + doy - 719_468
+
+
+def read_time(text: Any) -> Time | None:
+    """``text`` as a time, or ``None``: a year, a month, a day, or a day with a time of day."""
+    m = _TIME.match(str(text).strip())
+    if m is None:
+        return None
+    y, mo, d = int(m["y"]), int(m["mo"] or 1), int(m["d"] or 1)
+    h, mi, sec = int(m["h"] or 0), int(m["mi"] or 0), int(m["s"] or 0)
+    leap = y % 4 == 0 and (y % 100 != 0 or y % 400 == 0)
+    if not 1 <= mo <= 12 or not 1 <= d <= (31, 29 if leap else 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31)[mo - 1] \
+            or h > 23 or mi > 59 or sec > 59:
+        return None
+    day = 86_400 * _SECOND
+    if m["h"] is None:
+        after = (y + 1, 1, 1) if m["mo"] is None else (y + mo // 12, mo % 12 + 1, 1) if m["d"] is None else None
+        start = _days(y, mo, d) * day
+        return Time(start, _days(*after) * day if after else start + day)
+    at = _days(y, mo, d) * day + (h * 3600 + mi * 60 + sec) * _SECOND + int((m["f"] or "").ljust(9, "0"))
+    zone = None
+    if m["z"]:
+        digits = m["z"][1:].replace(":", "").ljust(4, "0") if m["z"] not in "Zz" else "0000"
+        if int(digits[:2]) > 18 or int(digits[2:]) > 59:
+            return None
+        zone = (-1 if m["z"][0] == "-" else 1) * (int(digits[:2]) * 3600 + int(digits[2:]) * 60) * _SECOND
+    return Time(at, at + 1, zone, True)
+
+
+def time_holds(value: int, op: str, start: int, end: int) -> bool:
+    """``value op [start, end)``: before, in or after the span, so each moment is in exactly one of the three."""
+    return {"<": value < start, "<=": value < end, "=": start <= value < end, "<>": not start <= value < end,
+            ">": value >= end, ">=": value >= start}[op]
+
+
 #: Internal value types (see ``catalog.VALUE_TYPES``).
 NUMERIC_TYPES = ("integer", "number", "number_text")
 
@@ -190,6 +255,8 @@ NUMERIC_TYPES = ("integer", "number", "number_text")
 def coerce_value(value: Any, vtype: str, field_: str, log: Coercions | None = None) -> Any:
     """``value`` fitted to a property's value type, or :class:`NoMatch`.
 
+    A bound for a ``date`` or ``datetime`` must read as a time (:func:`read_time`), and it stays as
+    written. For a ``date`` it may carry a time of day only at midnight, which is then taken off.
     ``integer``/``number``/``number_text`` take numbers or numbers written as
     text (``number_text`` is the card's "numbers stored as text": compared as
     numbers, so a numeric value is what the comparison needs); ``string``,
@@ -218,16 +285,21 @@ def coerce_value(value: Any, vtype: str, field_: str, log: Coercions | None = No
     if vtype == "boolean":
         return coerce_bool(value, field_, log)
     if vtype in ("string", "date", "datetime", "list"):
-        if isinstance(value, str):
-            return value
-        if isinstance(value, (int, float)) and not isinstance(value, bool):
-            out_s = str(value)
-            if log is not None:
-                log.add(field_, value, out_s, "text_from_number")
-            return out_s
-        raise NoMatch(field_, value)
+        if isinstance(value, bool) or not isinstance(value, (str, int, float)):
+            raise NoMatch(field_, value)
+        out_s = value if isinstance(value, str) else str(value)
+        fixed_by = "text_from_number"
+        if vtype in ("date", "datetime"):
+            t = read_time(out_s)
+            if t is None or (vtype == "date" and t.moment and not t.midnight):
+                raise NoMatch(field_, value)
+            if vtype == "date" and t.moment:
+                out_s, fixed_by = re.split(r"[Tt ]", out_s.strip())[0], "date_from_midnight"
+        if out_s != value and log is not None:
+            log.add(field_, value, out_s, fixed_by)
+        return out_s
     raise NoMatch(field_, value)
 
 
-__all__ = ["Ambiguous", "Coercions", "NUMERIC_TYPES", "NoMatch", "coerce_bool", "coerce_enum", "coerce_int",
-           "coerce_name", "coerce_value", "distance", "max_distance", "squash"]
+__all__ = ["Ambiguous", "Coercions", "NUMERIC_TYPES", "NoMatch", "TIME_FORMS", "Time", "coerce_bool", "coerce_enum",
+           "coerce_int", "coerce_name", "coerce_value", "distance", "max_distance", "read_time", "squash", "time_holds"]

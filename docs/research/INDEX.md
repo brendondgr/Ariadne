@@ -106,6 +106,8 @@ that a dead end is walked into once rather than twice.
 | `EXP-2026-12-012` | 2026-12-22 | Era 2 Step 11: Qwen 3.8 27B with thinking on, on the opened held-out set | complete | heldout_qwen38_loop_ladder_thinking_on_right 316.0000 ± 1.0954 (n=5) | — | [era2-agent-loop-heldout-qwen38-thinking](experiments/EXP-2026-12-012-era2-agent-loop-heldout-qwen38-thinking/) |
 | `EXP-2026-12-013` | 2026-12-26 | Era 2 Step 11: NemoChonk Nano, thinking on and off, on the opened held-out set | complete | heldout_nemochonk_loop_ladder_thinking_on_right 325.6000 ± 3.0067 (n=5) | — | [era2-agent-loop-heldout-nemochonk](experiments/EXP-2026-12-013-era2-agent-loop-heldout-nemochonk/) |
 | `EXP-2026-12-015` | 2026-12-26 | Era 2 Step 12: small proof, arm C on 60 development questions | complete | step12_proof_s_asked 15.0000 ± 0.0000 (n=15) | — | [era2-clarify-small-proof](experiments/EXP-2026-12-015-era2-clarify-small-proof/) |
+| `EXP-2026-12-020` | 2026-12-27 | Era 2 Step 14: does Ariadne load and run on graphs it has never seen, without a code change? | complete | main_graphs_promoted 5.0000 ± 0.0000 (n=1) | — | [era2-new-graphs-first-round](experiments/EXP-2026-12-020-era2-new-graphs-first-round/) |
+| `EXP-2026-12-021` | 2026-12-27 | Era 2 Step 14: the same ATT&CK facts in two shapes | complete | links_minus_objects_exact 0.0750 ± 0.0000 (n=1) | — | [era2-attack-two-shapes](experiments/EXP-2026-12-021-era2-attack-two-shapes/) |
 | `EXP-2026-12-023` | 2026-12-27 | Era 2 Step 12: every entry's list instead of a question, against today's loop (pre-registered) | complete | e_apart_sn 0.9554 ± 0.0094 (n=5) | — | [era2-clarify-every-list](experiments/EXP-2026-12-023-era2-clarify-every-list/) |
 | `EXP-2026-07-007` | 2026-07-26 | Arm G — generic primitives only, every hand-written template disabled | superseded → EXP-2026-08-001 | correctness 0.6388 (n=1) | C-003 | [arm-g-templates-disabled](experiments/EXP-2026-07-007-arm-g-templates-disabled/) |
 | `EXP-2026-07-010` | 2026-07-20 | First independent cross-model grading pass (the pre-fix committed baseline) | superseded → EXP-2026-07-001 | correctness 0.8946 (n=1) | C-009 | [independent-eval-baseline](experiments/EXP-2026-07-010-independent-eval-baseline/) |
@@ -115,4 +117,4 @@ that a dead end is walked into once rather than twice.
 | `EXP-2026-09-002` | 2026-09-03 | On a bank covering every shape the sources support, do hand-written templates still hold? | superseded → EXP-2026-09-005 | judged_gap_generic_minus_deterministic 0.1642 ± 0.0000 (n=284) | C-023, C-012 | [expansion-bank-judged](experiments/EXP-2026-09-002-expansion-bank-judged/) |
 | `EXP-2026-12-016` | 2026-12-27 | Era 2 Step 12: asking the caller, five arms on 694 questions (pre-registered) | superseded → EXP-2026-12-023 | none (not recorded) | — | [era2-clarify-measurement](experiments/EXP-2026-12-016-era2-clarify-measurement/) |
 
-**104 experiment(s) on record.**
+**106 experiment(s) on record.**

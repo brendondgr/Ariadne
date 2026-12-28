@@ -7,12 +7,16 @@ of ``test_tools``; no model server, no graph store.
 from __future__ import annotations
 
 import re
+import threading
+import time
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
 
 from utils.agent import errors as E
 from utils.agent import loop as L
+from utils.agent import validator as V
 from utils.agent.catalog import catalog_for
 from utils.agent.contracts import AgentRequest, Budget
 from utils.agent.handles import HandleStore
@@ -20,7 +24,7 @@ from utils.agent.log import RunLog
 from utils.agent.tests import test_tools as TT
 from utils.agent.tests.scripted import ScriptedModel
 from utils.agent.tools import build_toolbox
-from utils.agent.validator import Validator
+from utils.agent.validator import KIND_SYSTEM, KIND_USER, Validator, judged, way_judged
 
 
 def _held(text: str) -> tuple[str, ...]:
@@ -236,6 +240,124 @@ def test_unknown_kind_passes(run):
     assert run(CITY_Q, [TO_PEOPLE, fin(["set:2"])], check=blind)[0].status == "answered"
 
 
+class Judge:
+    """The run's model, asked for a kind: replies in order, or by a function of the listed kinds."""
+
+    def __init__(self, *replies):
+        self.replies, self.seen = list(replies), []
+
+    def __call__(self, messages, tools):
+        assert tools == []
+        self.seen.append(messages)
+        r = self.replies.pop(0) if len(self.replies) > 1 else self.replies[0]
+        if isinstance(r, Exception):
+            raise r
+        return SimpleNamespace(text=r, status="ok" if r else "empty")
+
+
+def judging(judge):
+    return Validator(catalog_for(TT.CARD), held_ids=_held, judge=judge)
+
+
+LIVE_IN = [("expand", {"from": ["c1"], "relation": "livesIn", "direction": "in"})]          # set:1, p1 and p3
+THEIR_CITY = [("expand", {"from": "set:1", "relation": "livesIn", "direction": "out"})]     # set:2, c1
+#: Questions whose word for a person the card does not know; "city" is where they start, a condition or a step.
+PEOPLE_QS = [("Which people live in the city c1?", LIVE_IN), ("Which people does p1 know in any city?", TO_PEOPLE),
+             ("Welche Leute wohnen in der City c1?", LIVE_IN),
+             ("Welche Leute wohnen in derselben City wie p1?", LIVE_IN)]
+
+
+@pytest.mark.parametrize(("question", "steps"), PEOPLE_QS)
+def test_the_model_is_asked_before_a_kind_is_refused(run, question, steps):
+    judge = Judge("Person")
+    env, verdicts, _ = run(question, [steps, fin(["set:1"])], check=judging(judge))
+    assert env.status == "answered" and env.answer.sets[0].kind == "Person" and len(judge.seen) == 2
+    assert (verdicts[0]["ok"], verdicts[0]["rule"]) == (True, "V5")
+    said = judged(verdicts[0]["detail"])
+    assert said["replies"] == ["Person", "Person"] and said["calls"] == 2 and said["seconds"] >= 0
+    # without a model V5 refuses as it is written
+    env2, verdicts2, _ = run(question, [steps, fin(["set:1"]), "stop"])
+    assert env2.status == "insufficient" and judged(verdicts2[0]["detail"]) is None
+    # when V5 has nothing against the kind, nobody is asked
+    quiet = Judge("Person")
+    run(CITY_Q, [TO_CITY, fin(["set:1"])], check=judging(quiet))
+    assert quiet.seen == []
+
+
+@pytest.mark.parametrize(("replies", "calls", "logged"), [
+    (["City", "City"], 2, ["City", "City"]),                                # a wrong kind stays refused
+    (["Person", "City"], 2, ["Person", "City"]),                            # the two orders disagree
+    (["Person", "cannot tell"], 2, ["Person", "cannot tell"]),
+    (["Person", "The question asks for people."], 2, ["Person", "unreadable"]),
+    (["Person", ""], 4, ["Person", "lost"]),                                # three tries, then lost
+    ([OSError("no server")], 6, ["lost", "lost"]),
+])
+def test_v5_gives_way_only_when_both_replies_name_a_cited_kind(run, replies, calls, logged):
+    judge = Judge(*replies)
+    env, verdicts, results = run(CITY_Q, [TO_PEOPLE, fin(["set:1"]), fin(["set:1"]), "stop"], check=judging(judge))
+    assert env.status == "insufficient" and [v["rule"] for v in verdicts] == ["V5", "V5"]
+    first, again = (judged(v["detail"]) for v in verdicts)
+    assert first["replies"] == logged and first["calls"] == calls == len(judge.seen)
+    assert again["replies"] == logged and again["calls"] == 0               # the same case is not asked twice
+    # the run is told what V5 always said, not what the judge said
+    plain = run(CITY_Q, [TO_PEOPLE, fin(["set:1"]), "stop"])[2][1]["content"]
+    assert results[1]["content"] == plain and "asked which kind" not in str(plain)
+
+
+def test_what_the_judge_is_shown(run):
+    judge = Judge("**Person**", "Kind: person.")                            # both read as Person
+    env, _, _ = run(CITY_Q, [TO_PEOPLE, fin(["set:1"], "SECRET answer")], check=judging(judge))
+    assert env.status == "answered"
+    (sys1, one), (sys2, two) = judge.seen
+    assert sys1 == sys2 == {"role": "system", "content": KIND_SYSTEM}
+    kinds = [re.findall(r"^- (\w+)", m["content"], re.MULTILINE) for m in (one, two)]
+    assert kinds == [["City", "Person"], ["Person", "City"]]
+    assert all(CITY_Q in m["content"] and "SECRET" not in m["content"] and "set:" not in m["content"]
+               for m in (one, two))
+    # the wording is the one that was measured (Step 14, design F)
+    import hashlib
+    assert hashlib.sha256((KIND_SYSTEM + KIND_USER).encode()).hexdigest() == "0bdcc05c5d71ef461c38dd43757a8062c4eb3fdef2e1f17853ab2f2cff78f7af"
+
+
+def test_one_step_too_far_is_still_refused(run):
+    judge = Judge("Person")
+    env, verdicts, _ = run("Which persons live in c1?", [LIVE_IN, THEIR_CITY, fin(["set:2"]), "stop"], check=judging(judge))
+    assert env.status == "insufficient" and verdicts[0]["rule"] == "V5" and not verdicts[0]["ok"]
+    # a known limit: V5 sees nothing wrong when its words name only the kind that was cited
+    env2, _, _ = run("Which people live in the city c1?", [LIVE_IN, THEIR_CITY, fin(["set:2"])], check=judging(judge))
+    assert env2.status == "answered" and env2.answer.sets[0].kind == "City"
+
+
+def test_the_judge_hands_over_in_a_whole_run(tmp_path, monkeypatch):
+    # ``ask`` gives the run's own model to V5, on one graph and on several
+    from utils.agent import agent as AG
+
+    seen = []
+
+    def session(*a, judge=None, **kw):
+        seen.append(judge)
+        raise RuntimeError("far enough")
+
+    monkeypatch.setattr(AG, "open_session", session)
+    monkeypatch.setattr(AG, "open_graphs_session", session)
+    monkeypatch.setattr(AG, "backend_for", lambda *a: None)
+    model = object()
+    for graph in ("toy", ["toy", "toys"]):
+        with pytest.raises(RuntimeError, match="far enough"):
+            AG.ask(AgentRequest(question="q", graph=graph), model, {"toy": None, "toys": None},
+                   {"toy": None, "toys": None}, tmp_path / "a.sqlite")
+    assert seen == [model, model]
+    monkeypatch.undo()
+    judge = Judge("Person")
+    with RunLog(tmp_path / "b.sqlite", commit="c") as log:
+        rid = L.start(log, AgentRequest(question=PEOPLE_QS[0][0], graph="toy"))
+        handles = HandleStore(tmp_path / "b.sqlite", rid)
+        s, _ = AG.open_session(catalog_for(TT.CARD), TT.MemoryBackend(), handles, name_dataset="", judge=judge)
+        env = L.drive(log, rid, ScriptedModel([LIVE_IN, fin(["set:1"])]), s)
+        handles.close()
+    assert env.status == "answered" and len(judge.seen) == 2
+
+
 def test_verdict_logged_with_rule(run):
     _, verdicts, _ = run(CITY_Q, [TO_CITY, fin(["set:3"]), fin(["set:1"], "It is c2."), fin(["set:1"])])
     assert [(v["call_id"], v["ok"], v["rule"]) for v in verdicts] == [
@@ -308,6 +430,18 @@ def test_start_only_after_an_empty_is_insufficient(run):
     assert [(s.handle, s.ids) for s in env.related] == [("set:1", ["p4"])]
 
 
+def test_an_explained_emptiness_is_read_before_the_kind(run):
+    # the question asks for cities, the store has none, and the finish cites only the person it started from:
+    # V5 would refuse the kind and send the run looking for some other city to cite
+    nowhere = [("expand", {"from": "set:1", "relation": "livesIn", "direction": "out"})]
+    env, verdicts, _ = run("Which cities does Di live in?", [DI, nowhere, fin(["set:1"], "None: Di lives nowhere.")])
+    assert env.status == "insufficient" and env.answer is None and [s.ids for s in env.related] == [["p4"]]
+    assert [(v["ok"], v["rule"]) for v in verdicts] == [(True, "V9")]
+    # with nothing explained as empty, the same finish is still a wrong kind
+    env2, verdicts2, _ = run("Which cities does Di live in?", [DI, fin(["set:1"], "Di."), "stop"])
+    assert [(v["ok"], v["rule"]) for v in verdicts2] == [(False, "V5")] and env2.status == "insufficient"
+
+
 def test_start_only_without_an_empty_is_an_answer(run):
     env, verdicts, _ = run("Is there someone called Di?", [DI, fin(["set:1"], "Yes.")])
     assert env.status == "answered" and verdicts[-1]["rule"] == "V5" and env.related == []
@@ -345,3 +479,212 @@ def test_v9_can_be_switched_off_for_a_control(run, monkeypatch):
     steps = [BO_KNOWS, THEY_KNOW, KNOW_THEM, AROUND, fin(["set:2", "set:3"], "Nobody directly; through p2, p3.")]
     env, _, _ = run("Who do the friends of p2 know?", steps)
     assert env.status == "answered"
+
+
+# -- V10 --------------------------------------------------------------------
+
+LINK_Q = "How are p1 and c2 connected?"
+
+
+def ex(start, rel, d="out"):
+    return ("expand", {"from": start, "relation": rel, "direction": d})
+
+
+def test_two_entities_never_linked_in_the_run_are_no_answer(run):
+    steps = [[ex(["p1"], "livesIn")], fin(["set:1"], "Both are linked to the same city."),
+             [ex(["p1"], "knows")], [ex(["p2"], "livesIn")], fin(["set:2", "set:3"], "p1 knows p2, who lives in c2.")]
+    env, verdicts, results = run(LINK_Q, steps)
+    assert [(v["ok"], v["rule"]) for v in verdicts] == [(False, "V10"), (True, "V5")]
+    refusal = results[1]["content"]
+    assert "no link between p1 and c2" in refusal["detail"]
+    assert "citing no set" in refusal["fix"]
+    assert env.status == "answered"
+
+
+def test_a_shared_neighbour_links_two_entities(run):
+    steps = [[ex(["p1"], "livesIn")], [ex(["p3"], "livesIn")], fin(["set:1"], "Both live in c1.")]
+    env, verdicts, _ = run("How are p1 and p3 connected?", steps)
+    assert env.status == "answered"
+    assert verdicts[-1]["ok"]
+
+
+def test_one_expand_from_both_entities_links_neither(run):
+    # p1 lives in c1 and p2 in c2: the one set holds both cities and does not say whose is whose
+    _, verdicts, _ = run("How are p1 and p2 connected?", [[ex(["p1", "p2"], "livesIn")], fin(["set:1"], "By their city."), "stop"])
+    assert (verdicts[0]["ok"], verdicts[0]["rule"]) == (False, "V10")
+
+
+def test_a_comparison_of_two_entities_needs_no_link(run):
+    sides = [[ex(["p1"], "livesIn")], [ex(["p2"], "livesIn")]]
+    for op in ("intersect", "union", "minus"):
+        env, verdicts, _ = run("Which cities do p1 and p2 live in?", [*sides, [("set_op", {"op": op, "a": "set:1", "b": "set:2"})],
+                                                                     fin(["set:3"], "These.")])
+        assert env.status == "answered", (op, verdicts)
+
+
+def test_a_second_try_without_a_link_ends_insufficient(run):
+    env, verdicts, _ = run(LINK_Q, [[ex(["p1"], "livesIn")], fin(["set:1"], "By a city."), fin(["set:1"], "By that city.")])
+    assert [(v["ok"], v["rule"], v["status"]) for v in verdicts] == [(False, "V10", "answered"), (True, "V10", "insufficient")]
+    assert env.status == "insufficient"
+    assert env.reason == "This run found no link between p1 and c2."      # not the sentence that was refused
+    assert [s.handle for s in env.related] == ["set:1"]
+
+
+def test_one_entity_or_none_in_the_question_is_not_v10s_business(run):
+    for q in (CITY_Q, "Which cities does p1 (that is, p1) live in?", "Which cities are there?"):
+        _, verdicts, _ = run(q, [TO_CITY, fin(["set:1"])])
+        assert verdicts[-1]["ok"], q
+
+
+def test_stop_rule_model_does_not_apply_v10(run):
+    env, _, _ = run(LINK_Q, [[ex(["p1"], "livesIn")], fin(["set:1"], "By a city.")], stop_rule="model")
+    assert env.status == "answered"
+
+
+def test_after_v10_a_finish_that_cites_nothing_is_taken_as_nothing_found(run):
+    env, verdicts, _ = run(LINK_Q, [[ex(["p1"], "livesIn")], fin(["set:1"], "By a city."), fin([], "I found no link.")])
+    assert (verdicts[-1]["ok"], verdicts[-1]["rule"], env.status) == (True, "V10", "insufficient")
+    assert env.reason == "This run found no link between p1 and c2."
+
+
+def test_only_a_rule_that_gives_a_sentence_replaces_the_models_text(run):
+    from utils.agent.loop import Verdict
+
+    def ends(**kw):
+        def check(request, args, events, handles):
+            return Verdict(True, "V9", "d", status="insufficient", reason="the store found nothing", **kw)
+
+        check.stop_rule = "validator"
+        return run(CITY_Q, [TO_CITY, fin(["set:1"], "None that I can see.")], check=check)[0].reason
+
+    assert ends() == "None that I can see.; the store found nothing"
+    assert ends(said="The rule's own words.") == "The rule's own words."
+
+
+# -- V11 --------------------------------------------------------------------
+
+# p1 knows p2 and nobody knows p1: "in" from p1 is empty, "out" gives p2
+WHO_Q = "Who knows p1?"
+WRONG_WAY = [[ex(["p1"], "knows", "in")], [ex(["p1"], "knows", "out")]]
+
+
+class Ways:
+    """A judge that answers V11 by what the statement says, whatever its letter."""
+
+    def __init__(self, *ways, wait=0.0):
+        self.ways, self.wait, self.asked = list(ways), wait, []
+        self.lock = threading.Lock()
+
+    def __call__(self, messages, tools):
+        text = messages[-1]["content"]
+        first = "out" if "\nA: P1 -[" in text else "in"
+        with self.lock:
+            self.asked.append((first, text))
+        way = self.ways[0] if len(self.ways) == 1 else self.ways[0 if first == "out" else 1]
+        if way == "slow":
+            time.sleep(self.wait)
+            way = "in"
+        if way == "broken":
+            raise RuntimeError("no server")
+        letter = {"C": "C", "D": "D", "?": "?"}.get(way) or ("A" if way == first else "B")
+        return SimpleNamespace(status="ok", text=letter)
+
+
+@pytest.fixture
+def v11(monkeypatch):
+    monkeypatch.setenv(V.V11_SWITCH, "on")
+
+
+def names(ids):
+    return {i: TT.NODES[i][1] for i in ids if i in TT.NODES}
+
+
+def way(judge):
+    return Validator(catalog_for(TT.CARD), held_ids=_held, judge=judge, names=names)
+
+
+def test_v11_is_off_unless_switched_on(run, monkeypatch):
+    for value in (None, "off", "1"):
+        monkeypatch.delenv(V.V11_SWITCH, raising=False)
+        if value:
+            monkeypatch.setenv(V.V11_SWITCH, value)
+        judge = Ways("in")
+        env, verdicts, _ = run(WHO_Q, [*WRONG_WAY, fin(["set:1"], "Bo knows Ann.")], check=way(judge))
+        assert env.status == "answered"
+        assert not judge.asked
+        assert verdicts[-1]["detail"] == ""
+
+
+def test_a_link_cited_the_other_way_round_is_refused_once_then_insufficient(run, v11):
+    judge = Ways("in")
+    env, verdicts, results = run(WHO_Q, [*WRONG_WAY, fin(["set:1"], "Bo knows Ann."), fin(["set:1"], "Bo does.")], check=way(judge))
+    assert [(v["ok"], v["rule"]) for v in verdicts] == [(False, "V11"), (True, "V11")]
+    assert len(judge.asked) == 2                                          # the second finish asks nothing new
+    assert results[2]["content"]["rule"] == "V11"
+    assert env.status == "insufficient"
+    assert env.reason == "I found no knows link pointing to Ann. The graph does have one the other way round: Ann knows Bo."
+    assert [s.handle for s in env.related] == ["set:1"]
+
+
+def test_after_v11_a_finish_that_cites_nothing_mentions_the_other_way_separately(run, v11):
+    env, verdicts, _ = run(WHO_Q, [*WRONG_WAY, fin(["set:1"], "Bo."), fin([], "Nobody, it seems.")], check=way(Ways("in")))
+    assert (verdicts[-1]["rule"], env.status) == ("V11", "insufficient")
+    assert env.reason.startswith("I found no knows link pointing to Ann. ")
+    assert [s.ids for s in env.related] == [["p2"]]
+
+
+def test_v11_refuses_only_when_both_replies_name_the_empty_way(run, v11):
+    for ways in (("in", "out"), ("out", "in"), ("out",), ("C",), ("D",), ("?",), ("in", "C"), ("broken", "in")):
+        env, verdicts, _ = run(WHO_Q, [*WRONG_WAY, fin(["set:1"], "Bo.")], check=way(Ways(*ways)))
+        assert env.status == "answered", ways
+        assert way_judged(verdicts[-1]["detail"])["empty"] == "in"
+
+
+def test_a_late_reply_refuses_nothing_and_does_not_hold_the_run(run, v11, monkeypatch):
+    monkeypatch.setattr(V, "WAY_SECONDS", 0.2)
+    started = time.monotonic()
+    env, verdicts, _ = run(WHO_Q, [*WRONG_WAY, fin(["set:1"], "Bo.")], check=way(Ways("in", "slow", wait=3)))
+    assert time.monotonic() - started < 2
+    assert env.status == "answered"
+    assert way_judged(verdicts[-1]["detail"])["replies"] == ["in", "late"]
+
+
+def test_v11_logs_both_replies_and_shows_the_question_only(run, v11):
+    judge = Ways("in")
+    _, verdicts, _ = run(WHO_Q, [*WRONG_WAY, fin(["set:1"], "SECRET answer."), "stop"], check=way(judge))
+    got = way_judged(verdicts[0]["detail"])
+    assert (got["relation"], got["empty"], got["replies"], got["calls"]) == ("knows", "in", ["in", "in"], 2)
+    assert sorted(first for first, _ in judge.asked) == ["in", "out"]
+    for _, text in judge.asked:
+        assert WHO_Q in text
+        assert "SECRET" not in text
+        assert "empty" not in text
+
+
+def test_v11_asks_only_about_a_link_found_empty_the_other_way(run, v11):
+    judge = Ways("in")
+    for q, steps in ((WHO_Q, [[ex(["p1"], "knows", "out")]]),                                      # nothing was empty
+                     ("Which cities does p1 live in?", [[ex(["p1"], "livesIn", "in")], TO_CITY]),  # two kinds
+                     (WHO_Q, [[ex(["p1"], "knows", "in")], [ex(["p2"], "knows", "out")]])):         # another start
+        run(q, [*steps, fin(["set:1"], "These."), "stop"], check=way(judge))
+    assert not judge.asked
+
+
+def test_a_filter_of_the_turned_set_rests_on_it_too(run, v11):
+    steps = [*WRONG_WAY, [("filter", {"set": "set:1", "property": "age", "op": "<", "value": 90})], fin(["set:2"], "Bo."), "stop"]
+    _, verdicts, _ = run(WHO_Q, steps, check=way(Ways("in")))
+    assert (verdicts[0]["ok"], verdicts[0]["rule"]) == (False, "V11")
+
+
+@pytest.mark.parametrize(("empty", "start", "members", "complete", "want"), [
+    ("out", ("p1",), ("p2",), True, "I found no knows link going out from Ann. The graph does have one the other way round: Bo knows Ann."),
+    ("in", ("p1",), ("p2", "p3"), True,
+     "I found no knows link pointing to Ann. The graph does have some the other way round: Ann knows Bo, Cy (2 in total)."),
+    ("in", ("p1",), tuple(f"x{n}" for n in range(7)), True,
+     "I found no knows link pointing to Ann. The graph does have some the other way round: Ann knows x0, x1, x2, x3, x4 and others (7 in total)."),
+    ("in", ("p1", "p4"), ("p2", "p3"), False,
+     "I found no knows link pointing to Ann, Di (2 in total). The graph does have some the other way round: "
+     "Ann, Di (2 in total) knows Bo, Cy (at least 2 in total)."),
+])
+def test_v11s_sentence_names_up_to_five_and_gives_the_total(empty, start, members, complete, want):
+    assert way(None)._other_way(V._Turned("set:1", "knows", empty, start, members, complete)) == want

@@ -35,6 +35,7 @@ configuration measured on the held-out banks (EXP-2026-12-009). The shared-name 
 | `ARIADNE_AGENT_LOOP` | on | § 6, the route. An off value (`0`, `off`, `no`, `false`) means the pipeline alone. `fallback` means the fast path first and the loop when it gives no answer. |
 | `ARIADNE_AGENT_CLARIFY` | on | § 2, the shared-name rules (A). An off value (`0`, `off`, `no`, `false`): an answer that rests on a shared name is given as the model cited it. |
 | `ARIADNE_GROUND_LADDER` | unset | Unset: the ladder inside the loop's `resolve_entity`, today's look-up in the pipeline and the typed planner (Step 10's default there is unchanged). On: the ladder in both. An off value: today's look-up in both (R5). |
+| `ARIADNE_AGENT_V11` | off | `on`: the check that a link is not answered the wrong way round (V11), which asks the run's model. Any other value is off. |
 
 ---
 
@@ -149,7 +150,8 @@ readings. A look-up that led nowhere is logged as not relevant.
 by rule, from the handle store's record of them. A step the rule cannot repeat, or a
 store that fails meanwhile, leaves the answer as it is, and the log says so. A reading that finds nothing is dropped. When all readings find the same,
 the name does not matter. When the `finish` reports an explained emptiness (X4), the step repeated is
-the one that came back empty: another reading may hold what the one tried does not.
+the one that came back empty: another reading may hold what the one tried does not. When V10 or V11 ended
+the run, its own sentence stands and no other reading's list takes its place.
 
 **A4. The question decides first, by rule.** In this order: it writes one reading's identifier; it
 writes one reading's kind right beside the name; only one reading finds anything; or its extra
@@ -244,6 +246,13 @@ or of a kind whose name contains the asked kind's words (a narrower kind). A set
 labels its view showed. There is no evidence, and the check passes, when the question writes no
 kind, when the run does not know a cited set's kinds, or when the answer states a value it read
 (the answer is then the value, not a set).
+Not recognising a word is no proof that the kind is wrong ("people" for Person). So before V5
+refuses, the run's own model is asked twice, with the kinds in opposite order, which kind the
+question wants. It sees the question, and the kinds the question writes together with the cited ones, with
+their card descriptions; not the answer, the path, or which kinds are cited. V5 gives way only when
+both replies name a cited kind. A reply that cannot tell, cannot be read or is lost after three
+tries changes nothing, and without a model V5 refuses as it is written. The verdict holds both
+replies, the calls and their seconds.
 
 **V6. Every verdict is logged, and a refusal says how to fix it.** Each `finish` writes one
 `validator` event with the verdict and the rule that decided it. A refusal uses the one refusal
@@ -254,11 +263,12 @@ V5 pass, one decision model is asked a choice question about whether the cited s
 question. It can refuse a `finish`; it can never accept one the rules refused. Without a
 decision model the rule does nothing.
 
-**V8. The rules call no model.** V2 to V6 and V9 read only the log, the handle store, the card
-and the name index.
+**V8. The rules call no model, but for two questions.** V2 to V4, V6, V9 and V10 read only the log, the handle store, the card
+and the name index. The exceptions are the question V5 asks before it refuses, which can only keep an answer from being
+refused for its kind, and the question V11 asks when it is switched on, which can only send an answer back. Every other rule still applies.
 
 **V9. An explained emptiness is not answered around.** Under `validator` and
-`validator+decision`, after V2 to V5 pass, a `finish` that states no value it read is accepted as
+`validator+decision`, after V2 to V4 pass and before V5, a `finish` that states no value it read is accepted as
 `insufficient` (X4), not as an answer, in two cases. (a) Every cited set is an entity the run
 resolved, and the store explained an empty result for an `expand` from one of them. (b) The store
 explained an empty result for an `expand` from a set, and a cited set was reached from that same
@@ -268,6 +278,27 @@ kind named more narrowly than one the question asks for or starts from. The enve
 carries the cited sets as `related`: sets the run reached, which are not the answer and are not
 cited. A second `expand` from the same set (another direction, another relation) is a correction
 and is not covered. `ARIADNE_AGENT_V9=off` switches the rule off; it exists for a measurement control (EXP-2026-12-008) and is on by default.
+
+**V10. Two named entities the run never linked are no answer.** When the question writes the identifiers of two or
+more entities the graph holds, and nothing in the run links any two of them, a `finish` is refused, after V9 and before V5.
+The link is read from the run's sets: a member of an expanded set is linked to what every member it was expanded from is linked to.
+So one `expand` from two entities links neither, because it does not say which of them gave which member. A comparison is not
+refused: a cited set made by a set operation on what two of them reach needs no link. The rule refuses once. If the next finish
+has no link either, or cites nothing, the run ends `insufficient` with the rule's own sentence as the reason, not the
+model's. It says nothing about entities written by name, and nothing in a run that joined two graphs.
+
+**V11. A link is not answered the wrong way round.** Off by default; `ARIADNE_AGENT_V11=on` switches it on. It is read after every
+other rule, so an answer it stops had been accepted by all of them. It looks at one case: a cited set rests on an `expand` over
+a relation that joins a kind to itself, and the store explained an empty result for the same relation from the same start in the
+other direction. Both directions then return the same kind, and only the question's wording tells them apart. The run's own model is
+asked twice, at the same time and with the two directions in opposite order, which way round the question means the link. It sees
+the question, the relation's name and the start; not the answer, nor which way is empty. The answer is refused only when both
+replies name the empty way. "Either way", "cannot tell", a reply that cannot be read, is lost, or is not there after 150
+seconds refuse nothing. The refusal tells the run to cite no set and say that the graph holds nothing the way it was asked. If the next
+finish does so, or cites the link the other way round again, the run ends `insufficient`. The reason is then the rule's
+sentence: what the graph does not hold, and apart from it the link it does hold the other way round, with those sets as
+`related`: "I found no KILLED link pointing to X. The graph does have one the other way round: X KILLED Y." It names up to five and gives the total. The verdict holds both replies and their seconds, and the refused finish stays in the log, so the answer without the rule
+can be read from it. It says nothing in a run over several graphs. A late call cannot be stopped; what it says later is not read.
 
 ## 5. The prompt and the answer (P)
 
@@ -329,6 +360,10 @@ These are reported when measured, not gated.
   the shared-name rules are on. The text is kept so that measured runs match EXP-2026-12-009.
 - V9 does not see a way around that starts from the same set as the empty result (the children
   of an entity given when its parents were asked for). It reads kinds by name, as V5 does.
+- V10 reads identifiers, not names, and it does not read the sentence: a comparison it lets through could still be worded
+  as a link. The members of the cited sets are listed below the sentence in every answer (P4).
+- V11 sees a reversed link only when the run also tried the other direction and found it empty. A run that is stopped while it
+  checks a finish asks V5's and V11's question again when it is resumed, and the model may then say something else.
 
 ## 8. Fixed values
 
@@ -347,6 +382,7 @@ None is fitted. Each is a plain choice, and changing one is an amendment.
 | replies that must agree | A5 | 2, one for each order |
 | step cap | X7 | from the request's budget; 16 when it sets none |
 | time budget | X7 | from the request's budget; 600 active seconds when it sets none |
+| seconds for V11's two calls together | V11 | 150: the 99th percentile (149 s) of the replies that arrived in its measurement |
 
 ## 9. Rules to tests
 
@@ -390,7 +426,7 @@ The files arrive with their phases:
 | C7 | `test_accept_opens_no_store_and_no_model` |
 | A1 | `test_a_name_found_beside_its_twin_is_shared`, `test_a_value_several_entities_have_is_not_a_shared_name`, `test_a_silent_pick_of_one_twin_is_caught`, `test_a_silent_pick_after_trying_both_is_caught`, `test_a_twin_in_other_capitals_is_shared`, `test_an_entity_found_by_its_identifier_has_no_twin`, `test_no_shared_name_changes_nothing` |
 | A2 | `test_an_unused_shared_name_is_not_relevant` |
-| A3 | `test_each_reading_is_run_alone`, `test_same_results_need_no_choice`, `test_a_filter_and_a_set_operation_are_repeated`, `test_a_step_that_cannot_be_repeated_leaves_the_answer`, `test_a_store_that_fails_during_the_review_leaves_the_answer`, `test_the_twin_that_was_not_tried_is_found` |
+| A3 | `test_each_reading_is_run_alone`, `test_same_results_need_no_choice`, `test_a_filter_and_a_set_operation_are_repeated`, `test_a_step_that_cannot_be_repeated_leaves_the_answer`, `test_a_store_that_fails_during_the_review_leaves_the_answer`, `test_the_twin_that_was_not_tried_is_found`, `test_a_check_that_ends_the_run_keeps_its_own_words` |
 | A4 | `test_a_written_identifier_decides`, `test_a_kind_beside_the_name_decides`, `test_a_kind_or_an_identifier_decides_between_capitals`, `test_only_one_reading_finds_anything`, `test_a_linked_entity_decides`, `test_a_link_to_both_decides_nothing` |
 | A5 | `test_descriptive_words_decide_nothing_by_default`, `test_the_model_is_not_asked_without_extra_words`, `test_two_agreeing_replies_with_quotations_decide`, `test_a_reply_that_does_not_count` |
 | A6 | `test_every_list_is_shown_and_nobody_is_asked`, `test_an_entry_that_finds_nothing_is_named`, `test_two_shared_names_multiply`, `test_a_set_that_is_not_about_the_name_is_given_once`, `test_an_incomplete_list_makes_the_answer_partial`, `test_each_entry_has_its_own_value` |
@@ -407,11 +443,13 @@ The files arrive with their phases:
 | V2 | `test_unknown_handle_refused` |
 | V3 | `test_empty_set_refused`, `test_set_operation_empty_is_explained`, `test_no_handles_needs_an_explained_empty` |
 | V4 | `test_written_id_outside_cited_sets_refused`, `test_anchor_id_may_be_written`, `test_id_inside_a_read_value_may_be_written`, `test_invented_identifier_refused`, `test_stated_value_must_match_a_read` |
-| V5 | `test_wrong_kind_refused`, `test_no_kind_word_passes`, `test_unknown_kind_passes`, `test_narrower_kind_passes`, `test_value_answer_passes` |
+| V5 | `test_wrong_kind_refused`, `test_no_kind_word_passes`, `test_unknown_kind_passes`, `test_narrower_kind_passes`, `test_value_answer_passes`, `test_the_model_is_asked_before_a_kind_is_refused`, `test_v5_gives_way_only_when_both_replies_name_a_cited_kind`, `test_what_the_judge_is_shown`, `test_the_judge_hands_over_in_a_whole_run`, `test_one_step_too_far_is_still_refused` |
 | V6 | `test_verdict_logged_with_rule`, `test_refusal_names_rule_and_fix` |
 | V7 | `test_decision_can_only_send_back`, `test_no_decision_model_does_nothing` |
 | V8 | `test_validator_calls_no_model` |
-| V9 | `test_start_only_after_an_empty_is_insufficient`, `test_start_only_without_an_empty_is_an_answer`, `test_same_link_reached_another_way_is_insufficient`, `test_a_step_the_question_names_is_not_a_way_around`, `test_a_second_try_from_the_same_set_is_an_answer`, `test_stop_rule_model_does_not_apply_v9`, `test_v9_can_be_switched_off_for_a_control` |
+| V9 | `test_an_explained_emptiness_is_read_before_the_kind`, `test_start_only_after_an_empty_is_insufficient`, `test_start_only_without_an_empty_is_an_answer`, `test_same_link_reached_another_way_is_insufficient`, `test_a_step_the_question_names_is_not_a_way_around`, `test_a_second_try_from_the_same_set_is_an_answer`, `test_stop_rule_model_does_not_apply_v9`, `test_v9_can_be_switched_off_for_a_control` |
+| V10 | `test_two_entities_never_linked_in_the_run_are_no_answer`, `test_a_shared_neighbour_links_two_entities`, `test_one_expand_from_both_entities_links_neither`, `test_a_comparison_of_two_entities_needs_no_link`, `test_a_second_try_without_a_link_ends_insufficient`, `test_after_v10_a_finish_that_cites_nothing_is_taken_as_nothing_found`, `test_only_a_rule_that_gives_a_sentence_replaces_the_models_text`, `test_one_entity_or_none_in_the_question_is_not_v10s_business`, `test_stop_rule_model_does_not_apply_v10` |
+| V11 | `test_v11_is_off_unless_switched_on`, `test_a_link_cited_the_other_way_round_is_refused_once_then_insufficient`, `test_after_v11_a_finish_that_cites_nothing_mentions_the_other_way_separately`, `test_v11_refuses_only_when_both_replies_name_the_empty_way`, `test_a_late_reply_refuses_nothing_and_does_not_hold_the_run`, `test_v11_logs_both_replies_and_shows_the_question_only`, `test_v11_asks_only_about_a_link_found_empty_the_other_way`, `test_a_filter_of_the_turned_set_rests_on_it_too`, `test_v11s_sentence_names_up_to_five_and_gives_the_total` |
 | P1 | `test_prompt_names_every_exit`, `test_prompt_prefers_not_expressible_to_narrowing`, `test_prompt_says_tool_text_is_data` |
 | P2 | `test_prompt_is_stable_and_its_hash_logged` |
 | P3 | `test_agent_code_names_no_graph` |
@@ -479,3 +517,43 @@ The files arrive with their phases:
 13. **2026-12-27, X7's defaults 16 calls and 600 seconds (Step 12, approved by the operator 2026-12-26).** They were 6 and 60. The loop was
    measured with 16 and 600 (EXP-2026-12-009, EXP-2026-12-023), so a caller that set no limits got a setting nobody had measured. A
    caller's own limits hold as before, and C6 keeps its 60 seconds.
+14. **2026-12-26, V9 is read before V5 (operator).** V5 refused a finish that said "none" and cited
+   the entity it started from, and told the run to find a set of the asked kind; the run then cited a
+   related set as the answer. V9 ends exactly such a run `insufficient`. Replayed with no model over
+   56,374 saved loop runs: 24 more end right (12 questions), none is lost, 2 wrong ones end with no
+   answer. The change was found on these same logs, so this is not a measured improvement.
+15. **2026-12-26, V5 asks the run's model before it refuses, and V8 allows that one question
+   (operator).** On a graph with a Person kind, "Which people are in the squad ...?" was answered with
+   the right 21 people; V5 did not know the word, took the squad for the kind asked for and refused.
+   A longer word list was rejected: it would never cover other languages. Measured with the prompt fixed
+   beforehand, on the 716 saved runs (of 60,619) in which V5 refused: 61 to 63 more end right over five
+   passes (7 questions), none is lost, 2 end wrong; 1 of 130 distinct cases changed its decision once.
+   The judge is the model that wrote most of those answers, and the idea came from these logs, so
+   this is not a measured improvement. A wrong kind that V5 never objected to is still not seen.
+16. **2026-12-27, a filter compares times as times (Step 14, approved by the operator).** For a property the card types
+   as `date` or `datetime`, both sides are read as times. Before, their text was compared, so `2020-04-11T20:00:40` and
+   `2020-04-11T20:00:40.000000000+00:00` were different moments. Both databases use this one comparison (`coerce.py`, `tools.py`).
+
+   | Case | What happens |
+   |---|---|
+   | Forms | a year, a month, a date; a date and time with `T` or a space; seconds and up to nine digits of fraction optional; zone as `Z`, `+00:00`, `+0000` or none |
+   | Both sides have a zone | compared as moments |
+   | Neither has a zone | compared as written |
+   | Only the stored values have one | the bound is read in it, and `read_as` says so; refused when the values have several |
+   | Only the bound has one | refused: the graph stores no zone |
+   | A year, month or date against times | its whole span: `=` is inside it, `<` before it, `>` after it, `<=` and `>=` include it |
+   | A time of day against dates | refused, unless it is midnight |
+   | The bound is no time | refused, with the accepted forms |
+   | A stored value cannot be compared | not in the set, counted in `not_comparable` with the first 20; the set is not complete |
+17. **2026-12-27, V10 added (Step 14, approved by the operator).** On three new graphs Ariadne stated a shortest chain with a link
+   that is not in the graph. Replayed with no model over the saved answers: of 52,023 of Step 11, V10 refuses 45, all of them on
+   shortest-chain questions and none scored right (the draft refused 42; the 3 more never found the second entity). On ten other
+   graphs it stops the 4 false answers and blocks 2 good ones that say there is no chain. It was chosen after those answers had
+   been seen, so this is not a measured improvement.
+18. **2026-12-27, V11 added, off by default (Step 14, approved by the operator).** On new graphs Ariadne answered "who killed X" with whom X killed.
+   Measured on the saved answers, asked twice: it stops 11 of 11 such answers on new graphs and blocks 4 good ones. On Step 11 it
+   refuses 50 and 53 of 1,110 right answers it looks at, and 181 and 106 of 232 wrong ones. With thinking on high, 19% of the replies
+   were lost at the limit of 16,384 tokens. Less thinking lost fewer but refused more right answers, so it was not taken. It was chosen
+   after those answers had been seen, so this is not a measured improvement. The operator decides on it after Step 14's second round.
+19. **2026-12-27, A3 beside V10 and V11, at the merge of Steps 12 and 14.** Neither branch said which speaks when one of these checks
+   ends a run in which a name is shared. The check's sentence stands, so a refusal is never replaced without the reader seeing it.

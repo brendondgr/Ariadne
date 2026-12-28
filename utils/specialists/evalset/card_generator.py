@@ -203,6 +203,16 @@ SYS_QUESTION = ("You write one natural question a cybersecurity analyst might as
                 "Follow the constraints exactly. Reply with the question only, on one line.")
 
 
+#: The same for a card that says its graph is for a general reader (``"audience": "general"``). Cards
+#: without the field, ATT&CK's and CAPEC's among them, keep the wording above and below unchanged.
+SYS_QUESTION_GENERAL = ("You write one natural question a person might ask a knowledge graph. "
+                        "Follow the constraints exactly. Reply with the question only, on one line.")
+
+
+def is_general(card: dict) -> bool:
+    return card.get("audience") == "general"
+
+
 def _direction_sentence(card: dict, slot: Slot) -> str:
     g = relation_gloss(card, slot.rel)
     side = "the source" if slot.direction == "out" else "the target"
@@ -215,7 +225,8 @@ def question_rules(card: dict, slot: Slot, ref: str, tier: str) -> list[str]:
     rel_forbidden = forbidden_relation_stems(card, slot.rel)
     lab_forbidden = forbidden_label_stems(slot.target)
     rules = [f"Refer to the known entity exactly as: {ref}", _direction_sentence(card, slot)]
-    plain = (f" Write kinds as an analyst would type them, in plain lower-case words ('{plain_label(slot.target)}')"
+    who = "a person" if is_general(card) else "an analyst"
+    plain = (f" Write kinds as {who} would type them, in plain lower-case words ('{plain_label(slot.target)}')"
              + (f", never as the one-word label '{slot.target}'" if len(words_of(slot.target)) >= 2 else "")
              + ", and do not add the word 'entries' after a kind's name.")
     if tier == "synonym_relation":
@@ -263,7 +274,7 @@ def write_question(writer: Writer, card: dict, slot: Slot, ref: str, tier: str, 
     attempts = []
     msgs_user = user
     for _ in range(2):
-        text = _one_line(writer(SYS_QUESTION, msgs_user))
+        text = _one_line(writer(SYS_QUESTION_GENERAL if is_general(card) else SYS_QUESTION, msgs_user))
         problems = question_problems(card, slot, ref, tier, text, name_forbidden=name_forbidden)
         attempts.append({"text": text, "problems": problems})
         if text and not problems:
@@ -281,6 +292,10 @@ SYS_DESCRIBE = ("You describe things without naming them. Given a cybersecurity 
                 "with the reference only, as a noun phrase.")
 
 
+SYS_REWORD_GENERAL = SYS_REWORD.replace("a cybersecurity catalogue entry", "an entry of a knowledge graph")
+SYS_DESCRIBE_GENERAL = SYS_DESCRIBE.replace("a cybersecurity catalogue entry", "an entry of a knowledge graph")
+
+
 def reference_entry(node: dict, label: str) -> str:
     """What a reference writer sees about the entry."""
     return (f"Entry type: {label}\nName: {node.get('name')}\nIdentifier: {node.get('id')}\n"
@@ -291,8 +306,12 @@ def reference_problems(text: str, forbidden: list[str]) -> list[str]:
     return [w for w in forbidden if w and w.lower() in (text or "").lower()]
 
 
-def write_reference(writer: Writer, node: dict, label: str, tier: str, forbidden: list[str]) -> dict[str, Any]:
-    system = SYS_REWORD if tier == "reworded_name" else SYS_DESCRIBE
+def write_reference(writer: Writer, node: dict, label: str, tier: str, forbidden: list[str], *,
+                    general: bool = False) -> dict[str, Any]:
+    if general:
+        system = SYS_REWORD_GENERAL if tier == "reworded_name" else SYS_DESCRIBE_GENERAL
+    else:
+        system = SYS_REWORD if tier == "reworded_name" else SYS_DESCRIBE
     user = reference_entry(node, label)
     attempts = []
     for _ in range(2):
@@ -423,9 +442,11 @@ def generate(card: dict, registry: Any, backend: Any, writer: Writer, cfg: GenCo
         forb = name_forbidden_words({**node, "id": public(a)}, rare) + ([a] if a != public(a) else [])
         r = {"identifier": {"text": public(a), "ok": True},
              "name": {"text": str(node.get("name") or ""), "ok": bool(node.get("name"))}}
-        r["reworded_name"] = write_reference(writer, node, label, "reworded_name", forb) if node.get("name") \
+        r["reworded_name"] = write_reference(writer, node, label, "reworded_name", forb,
+                                             general=is_general(card)) if node.get("name") \
             else {"text": None, "ok": False}
-        r["description"] = write_reference(writer, node, label, "description", forb) if node.get("description") \
+        r["description"] = write_reference(writer, node, label, "description", forb,
+                                           general=is_general(card)) if node.get("description") \
             else {"text": None, "ok": False}
         r["_forbidden"] = forb
         return item, r
@@ -571,6 +592,8 @@ def generate(card: dict, registry: Any, backend: Any, writer: Writer, cfg: GenCo
         "statistical_median": "What is the median number of {target} entries per {label} in the catalogue?",
         "similarity": "Which {label} is most similar to {a}?",
     }
+    if is_general(card):
+        templates["statistical_median"] = templates["statistical_median"].replace("the catalogue", "the graph")
     oc = 0
     for i, (label, a, target) in enumerate(live_anchors):
         if oc >= cfg.out_of_coverage:

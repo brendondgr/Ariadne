@@ -98,6 +98,8 @@ class Verdict:
     complete: bool = True
     #: for an accepted ``insufficient`` (V9): sets the run reached that are not the answer
     related: tuple[str, ...] = ()
+    #: for an accepted ``insufficient`` (V10, V11): the reason in the rule's words, in place of the model's text
+    said: str = ""
 
 
 Checker = Callable[[AgentRequest, dict[str, Any], list[Event], HandleStore], Verdict]
@@ -334,7 +336,7 @@ def _exit(log: RunLog, run_id: str, req: AgentRequest, call: dict[str, Any], ses
                                                       "cite the sets the answer rests on", rule=verdict.rule))
             return None
         out = None
-        if session.readings is not None and verdict.ids is None:
+        if session.readings is not None and verdict.ids is None and not verdict.said:   # V10, V11 keep their own words
             try:
                 out = session.readings.review(log, run_id, req, call, session.handles, cited(args),
                                               found_nothing=verdict.status == "insufficient")       # A1-A11
@@ -433,7 +435,7 @@ def _answer(log: RunLog, run_id: str, req: AgentRequest, args: dict[str, Any], s
     if read.handles is not None:
         args = {**args, "handles": read.handles}
     if verdict.status == "insufficient" and read.handles is None:
-        reason = "; ".join(x for x in (text, verdict.reason) if x) or "the graph holds nothing for this question"
+        reason = verdict.said or "; ".join(x for x in (text, verdict.reason) if x) or "the graph holds nothing for this question"
         reason += _untried(log, run_id, req, session)
         held = set(session.handles.handles())
         related = [AnswerSet(handle=r.handle, kind=r.kind, total=r.total, complete=r.complete, ids=list(r.ids))

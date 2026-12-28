@@ -27,6 +27,7 @@ from utils.agent.log import RunLog
 from utils.agent.readings import MAX_LISTS, clarify_on
 from utils.agent.tests import test_tools as TT
 from utils.agent.tests.scripted import ScriptedModel
+from utils.agent.validator import Verdict
 from utils.llm.client import RawCompletion
 from utils.llm.toolcalls import finalize
 from utils.specialists.resolve import ladder
@@ -315,6 +316,14 @@ def test_the_twin_that_was_not_tried_is_found(go, monkeypatch):
     env, _, _ = go("Which regions does Many Basil grow in?", basil, interactive=True, p=go.path + "3")
     assert env.status == "needs_clarification"                                           # two of the untried do
     assert [o.id for o in env.clarification.questions[0].options] == ["HC2", "HC3"]
+
+
+def test_a_check_that_ends_the_run_keeps_its_own_words(go, monkeypatch):
+    """V10 and V11 end a run with a sentence of their own: no other entry's list takes its place."""
+    said = "Nothing was found the way you asked."
+    monkeypatch.setattr(L, "_verdict", lambda *a, **k: Verdict(True, "V11", said, status="insufficient", reason=said, said=said))
+    env, rows, _ = go("Which dishes does Lone Dill season?", [look("Lone Dill"), dishes("HB7"), NOTHING])
+    assert env.status == "insufficient" and env.reason.startswith(said) and env.interpretations == [] and rows == []
 
 
 # -- A4 ------------------------------------------------------------------------ #

@@ -23,6 +23,11 @@ Two fetch modes, which must agree (a test checks it):
 Identifiers: graphs name their ids differently (``eid`` in the kill-test
 graphs, ``attack_id``/``id`` in ATT&CK, ``id`` in CAPEC), so each backend takes
 an ordered list of id properties and uses the first one a node has.
+
+Reading the members of a set: where the graph has **one** id property, each id is looked up through the
+store's index on it (:meth:`CypherBackend._members`, :meth:`GremlinBackend._starts`). A read that names no
+kind, or a list of ids on Gremlin, compares every node of the graph instead: on 581,306 nodes that passed
+the time limit from 392 members on. Graphs with several id properties are read as before.
 """
 
 from __future__ import annotations
@@ -30,12 +35,15 @@ from __future__ import annotations
 import re
 import time
 from dataclasses import dataclass, field
-from typing import Any, Callable
+from typing import Any, Callable, Iterable, Iterator
 
 #: The default safety ceiling for one set. Reaching it is a ``complete=False``
 #: result with the exact count reported separately, never a silent cut.
 DEFAULT_CEILING = 2_000_000
 DIRECTIONS = ("out", "in", "both")
+#: Ids looked up in one Gremlin request: the server takes at most 16 bound values. Anchors up to this many
+#: are read as before on both stores, so what a small call shows, and in which order, is unchanged.
+FEW = 15
 _IDENT = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
@@ -90,14 +98,25 @@ class CypherBackend:
     name = "cypher"
 
     def __init__(self, driver: Any, *, id_props: tuple[str, ...] = ("eid", "attack_id", "id"),
-                 database: str | None = None, timeout_s: float = 60.0) -> None:
+                 database: str | None = None, timeout_s: float = 60.0, labels: Iterable[str] = ()) -> None:
+        """``labels``: every kind of node the graph has. Neo4j's index on an id belongs to one kind, so with
+        them a member is looked up under each kind, and without them by comparing every node."""
         self.driver = driver
+        self.labels = tuple(_ident(x, "label") for x in labels)
         self.id_props = tuple(_ident(p, "id property") for p in id_props)
         self.database = database
         self.timeout_s = timeout_s
 
     def _id(self, var: str) -> str:
         return "coalesce(" + ", ".join(f"{var}.{p}" for p in self.id_props) + ")"
+
+    def _members(self, var: str = "n") -> str:
+        """The start of a query that binds ``var`` to the node of each id ``i`` in ``$ids``, in their order."""
+        if len(self.id_props) > 1 or not self.labels:
+            return f"UNWIND $ids AS i MATCH ({var}) WHERE {self._id(var)} = i "
+        each = " UNION ".join(f"WITH i MATCH ({var}:{lab}) WHERE {var}.{self.id_props[0]} = i RETURN {var}"
+                              for lab in self.labels)
+        return f"UNWIND $ids AS i CALL {{ {each} }} "
 
     def _pattern(self, spec: SetSpec) -> str:
         a = f"(a:{spec.seed_label})" if spec.seed_label else "(a)"
@@ -157,14 +176,14 @@ class CypherBackend:
 
     def describe_ids(self, ids: list[str], props: tuple[str, ...] = ("name",)) -> list[dict[str, Any]]:
         cols = ", ".join(f"n.{_ident(p, 'property')} AS {p}" for p in props)
-        q = (f"UNWIND $ids AS i MATCH (n) WHERE {self._id('n')} = i "
+        q = (self._members() +
              f"RETURN i AS id, labels(n)[0] AS label, {cols}")
         return [dict(r) for r in self._rows(q, {"ids": ids})]
 
     def property_values(self, ids: list[str], props: tuple[str, ...]) -> dict[str, dict[str, Any]]:
         """``{id: {property: value}}`` for the ids the store holds. A property a node lacks is absent."""
         names = [_ident(p, "property") for p in props]
-        q = (f"UNWIND $ids AS i MATCH (n) WHERE {self._id('n')} = i "
+        q = (self._members() +
              "RETURN i AS id, [k IN $props | n[k]] AS v")
         out: dict[str, dict[str, Any]] = {}
         for r in self._rows(q, {"ids": list(ids), "props": names}):
@@ -180,10 +199,10 @@ class CypherBackend:
 
     def facet_counts(self, ids: list[str], prop: str | None) -> dict[str, int]:
         if prop is None:
-            q = (f"UNWIND $ids AS i MATCH (n) WHERE {self._id('n')} = i "
+            q = (self._members() +
                  "RETURN labels(n)[0] AS k, count(*) AS c")
         else:
-            q = (f"UNWIND $ids AS i MATCH (n) WHERE {self._id('n')} = i "
+            q = (self._members() +
                  f"UNWIND (CASE WHEN n.{_ident(prop, 'property')} IS NULL THEN [null] "
                  f"WHEN valueType(n.{prop}) STARTS WITH 'LIST' THEN n.{prop} ELSE [n.{prop}] END) AS v "
                  "RETURN toString(v) AS k, count(*) AS c")
@@ -191,15 +210,17 @@ class CypherBackend:
 
     def anchor_facets(self, seeds: tuple[str, ...]) -> list[dict[str, Any]]:
         """Every (relation, direction, neighbour label, count) at the anchors: the nearest valid options."""
-        q = (f"MATCH (a) WHERE {self._id('a')} IN $seeds "
-             "MATCH (a)-[r]-(b) RETURN type(r) AS rel, "
+        many = len(self.id_props) == 1 and self.labels and len(seeds) > FEW
+        start = self._members("a") + "WITH DISTINCT a " if many else f"MATCH (a) WHERE {self._id('a')} IN $ids "
+        q = (start + "MATCH (a)-[r]-(b) RETURN type(r) AS rel, "
              "CASE WHEN startNode(r) = a THEN 'out' ELSE 'in' END AS direction, "
              "labels(b)[0] AS label, count(DISTINCT b) AS n")
-        return [dict(r) for r in self._rows(q, {"seeds": list(seeds)})]
+        return [dict(r) for r in self._rows(q, {"ids": list(seeds)})]
 
     def anchors_found(self, seeds: tuple[str, ...]) -> list[str]:
-        q = f"MATCH (a) WHERE {self._id('a')} IN $seeds RETURN DISTINCT {self._id('a')} AS id"
-        return [str(r["id"]) for r in self._rows(q, {"seeds": list(seeds)})]
+        many = len(self.id_props) == 1 and self.labels and len(seeds) > FEW
+        start = self._members("a") if many else f"MATCH (a) WHERE {self._id('a')} IN $ids "
+        return [str(r["id"]) for r in self._rows(start + f"RETURN DISTINCT {self._id('a')} AS id", {"ids": list(seeds)})]
 
     # -- for the card question generator (Step 6) ----------------------------
 
@@ -250,17 +271,43 @@ class GremlinBackend:
             return f"has('{self.id_props[0]}', within(seeds))"
         return "or(" + ", ".join(f"__.has('{p}', within(seeds))" for p in self.id_props) + ")"
 
+    def _starts(self, ids: Iterable[str]) -> Iterator[tuple[str, dict[str, Any]]]:
+        """Queries that together start at the nodes of ``ids``: ``(start, bindings)``, for the caller to go on from.
+
+        TinkerPop's index answers one id at a time, never a list. So the ids go as single look-ups, a few
+        to a request, and the caller adds up the replies.
+        """
+        ids = list(dict.fromkeys(ids))
+        if len(self.id_props) > 1:
+            yield f"g.V().{self._seed_filter()}", {"seeds": ids}
+            return
+        for k in range(0, len(ids), FEW):
+            some = ids[k:k + FEW]
+            each = ", ".join(f"V().has('{self.id_props[0]}', x{j})" for j in range(len(some)))
+            yield f"g.inject(1).union({each})", {f"x{j}": i for j, i in enumerate(some)}
+
+    def _gather(self, ids: Iterable[str], rest: str) -> list[Any]:
+        return [r for start, bound in self._starts(ids) for r in self._submit(start + rest, bound)]
+
+    def _far_ends(self, spec: SetSpec) -> set[str]:
+        """The ids ``spec`` reaches, gathered seed by seed through the index."""
+        rest = (f".hasLabel('{spec.seed_label}')" if spec.seed_label else "") + self._step(spec)
+        return set(map(str, self._gather(spec.seeds, f"{rest}.{self._id()}.dedup()")))
+
+    def _by_index(self, spec: SetSpec) -> bool:
+        return len(self.id_props) == 1 and len(spec.seeds) > FEW
+
     def edge_label(self, rel: str) -> str:
         """The stored edge label for a card relation name (identity unless configured)."""
         return self._edge_label(rel) if self._edge_label else rel
 
+    def _step(self, spec: SetSpec) -> str:
+        step = {"out": "out", "in": "in", "both": "both"}[spec.direction]
+        return f".{step}('{self.edge_label(spec.rel)}')" + (f".hasLabel('{spec.target_label}')" if spec.target_label else "")
+
     def _walk(self, spec: SetSpec) -> str:
         start = f"g.V().hasLabel('{spec.seed_label}')" if spec.seed_label else "g.V()"
-        step = {"out": "out", "in": "in", "both": "both"}[spec.direction]
-        q = f"{start}.{self._seed_filter()}.{step}('{self.edge_label(spec.rel)}')"
-        if spec.target_label:
-            q += f".hasLabel('{spec.target_label}')"
-        return q
+        return f"{start}.{self._seed_filter()}{self._step(spec)}"
 
     def _submit(self, query: str, bindings: dict[str, Any]) -> list[Any]:
         return self.client.submit(query, bindings=bindings).all().result(timeout=self.timeout_s)
@@ -269,10 +316,15 @@ class GremlinBackend:
         return self._walk(spec) + f".{self._id()}.dedup().order()"
 
     def count(self, spec: SetSpec) -> int:
+        if self._by_index(spec):
+            return len(self._far_ends(spec))
         return int(self._submit(self._walk(spec) + f".{self._id()}.dedup().count()",
                                 {"seeds": list(spec.seeds)})[0])
 
     def stream(self, spec: SetSpec, ceiling: int) -> tuple[list[str], bool]:
+        if self._by_index(spec):
+            far = sorted(self._far_ends(spec))
+            return far[:ceiling], len(far) <= ceiling
         got = self._submit(self.set_query(spec) + ".limit(cap)", {"seeds": list(spec.seeds), "cap": ceiling + 1})
         ids = [str(x) for x in got]
         if len(ids) > ceiling:
@@ -289,10 +341,10 @@ class GremlinBackend:
 
     def describe_ids(self, ids: list[str], props: tuple[str, ...] = ("name",)) -> list[dict[str, Any]]:
         sel = ", ".join(f"'{_ident(p, 'property')}'" for p in props)
-        q = (f"g.V().{self._seed_filter()}.project('id', 'label', {sel})"
+        q = (f".project('id', 'label', {sel})"
              f".by({self._id()}).by(label())" + "".join(
                  f".by(coalesce(__.values('{p}'), __.constant('')))" for p in props))
-        return [dict(r) for r in self._submit(q, {"seeds": list(ids)})]
+        return [dict(r) for r in self._gather(ids, q)]
 
     def property_values(self, ids: list[str], props: tuple[str, ...]) -> dict[str, dict[str, Any]]:
         """``{id: {property: value}}`` for the ids the store holds. A property a node lacks is absent.
@@ -301,9 +353,9 @@ class GremlinBackend:
         list-valued property comes back as its list and a scalar as itself.
         """
         sel = ", ".join(f"'{_ident(p, 'property')}'" for p in props)
-        q = f"g.V().{self._seed_filter()}.project('id', 'v').by({self._id()}).by(valueMap({sel}))"
+        q = f".project('id', 'v').by({self._id()}).by(valueMap({sel}))"
         out: dict[str, dict[str, Any]] = {}
-        for r in self._submit(q, {"seeds": list(ids)}):
+        for r in self._gather(ids, q):
             out[str(r["id"])] = {k: (v[0] if isinstance(v, list) and len(v) == 1 else v)
                                  for k, v in (r["v"] or {}).items()}
         return out
@@ -317,24 +369,39 @@ class GremlinBackend:
 
     def facet_counts(self, ids: list[str], prop: str | None) -> dict[str, int]:
         if prop is None:
-            q = f"g.V().{self._seed_filter()}.groupCount().by(label())"
+            q = ".groupCount().by(label())"
         else:
-            q = (f"g.V().{self._seed_filter()}.groupCount()"
+            q = (".groupCount()"
                  f".by(coalesce(__.values('{_ident(prop, 'property')}'), __.constant('None')))")
-        got = self._submit(q, {"seeds": list(ids)})
-        return {str(k): int(v) for k, v in (got[0] if got else {}).items()}
+        return self._add_up(self._gather(ids, q))
+
+    @staticmethod
+    def _add_up(replies: list[dict[Any, int]]) -> dict[str, int]:
+        out: dict[str, int] = {}
+        for got in replies:
+            for k, v in got.items():
+                out[str(k)] = out.get(str(k), 0) + int(v)
+        return out
 
     def anchor_facets(self, seeds: tuple[str, ...]) -> list[dict[str, Any]]:
         out = []
         for direction, step, edge_end in (("out", "outE", "inV"), ("in", "inE", "outV")):
-            q = (f"g.V().{self._seed_filter()}.{step}().as('e').{edge_end}().as('b')"
-                 ".select('e', 'b').by(label()).by(label()).groupCount()")
-            got = self._submit(q, {"seeds": list(seeds)})
-            for k, v in (got[0] if got else {}).items():
-                out.append({"rel": k["e"], "direction": direction, "label": k["b"], "n": int(v)})
+            rest = (f".{step}().as('e').{edge_end}().as('b')"
+                    ".select('e', 'b').by(label()).by(label()).groupCount()")
+            if len(self.id_props) == 1 and len(seeds) > FEW:
+                got = self._gather(seeds, rest)
+            else:
+                got = self._submit(f"g.V().{self._seed_filter()}{rest}", {"seeds": list(seeds)})
+            seen: dict[tuple[str, str], int] = {}
+            for part in got:
+                for k, v in part.items():
+                    seen[k["e"], k["b"]] = seen.get((k["e"], k["b"]), 0) + int(v)
+            out += [{"rel": e, "direction": direction, "label": b, "n": n} for (e, b), n in seen.items()]
         return out
 
     def anchors_found(self, seeds: tuple[str, ...]) -> list[str]:
+        if len(self.id_props) == 1 and len(seeds) > FEW:
+            return [str(x) for x in self._gather(seeds, f".{self._id()}.dedup()")]
         return [str(x) for x in self._submit(f"g.V().{self._seed_filter()}.{self._id()}.dedup()",
                                              {"seeds": list(seeds)})]
 
