@@ -75,4 +75,72 @@ The main questions follow one link and are easy; 40 of 40 says the tools were bu
 
 ## 6. Reproduction
 
-As in PROTOCOL.md on febe683c (its code is df2a395e). `data/build_metrics.py` makes `data/metrics.json` from the saved reports.
+As in PROTOCOL.md on febe683c (its code is df2a395e). `data/build_metrics.py` makes `data/metrics.json` from the saved reports; `data/build_metrics_round2.py` adds the second round.
+
+## 7. Second round
+
+**All graphs load and pass P1 to P8, private-1 too. This is not a result on unseen graphs:** the code was changed because of the first round, whose
+figures above stay the headline. Code `8ec0fc2c`; the private graphs ran on that plus one change to the test (`1070af81`). Answer check V11 is on.
+From `data/metrics.json`, part `second_round`. Neo4j | Gremlin, lines never added together.
+
+| Graph | Main right, of 40 | The same, V11 off | First round | Harder right, of 12 | Described right | Beyond the tools (6): right, acceptable, wrong, open |
+|---|---|---|---|---|---|---|
+| contact-tracing | 40 \| 40 | 40 \| 40 | 40 \| 40 | 11 \| 12 | 6 \| 6 of 7 | 1, 5, 0, 0 \| 2, 4, 0, 0 |
+| pole | 34 \| 35 | 35 \| 35 | 35 \| 34 | 9 \| 9 | 0 \| 0 of 2 | 1, 5, 0, 0 \| 0, 6, 0, 0 |
+| legis-graph | 40 \| 40 | 40 \| 40 | 40 \| 40 | 11 \| 12 | 5 \| 5 of 5 | 2, 4, 0, 0 \| 1, 5, 0, 0 |
+| graph-data-science | 36 \| 36 | 36 \| 36 | not loaded | 8 \| 8 | 5 \| 5 of 8 | 1, 5, 0, 0 \| 2, 4, 0, 0 |
+| fictional-character | 36 \| 36 | 40 \| 40 | 40 \| 40 | 9 \| 9 | 3 \| 3 of 8 | 0, 6, 0, 0 \| 0, 5, 0, 1 |
+| company | 38 \| 38 | 40 \| 40 | **8** \| 40 | 12 \| 12 | 4 \| 3 of 8 | 0, 6, 0, 0 \| 0, 5, 1, 0 |
+| **The six** | 224 \| 225 of 240 | 231 \| 231 | | 60 \| 62 of 72 | | |
+| The five of round one | 188 \| 189 of 200 | 195 \| 195 | 163 \| 194 | 52 \| 54 of 60 | | |
+| private-1 (apart) | 33 \| 35 | 33 \| 35 | not loaded | 10 \| 10 | 0 \| 1 of 3 | 0, 4, 0, 2 \| 0, 6, 0, 0 |
+| private-2 (apart) | held back | | not loaded | | | |
+
+- graph-data-science and private-1 get their first scores here, on code that was fixed because of them. private-2 passed every step; its scores are held back
+  until the operator has checked 20 answers by hand.
+- The questions are the first round's, byte for byte. One run per question: differences of a few answers may be chance.
+- Settings: 32 model slots, 24 questions at a time, the same for every graph. The first round had another number, so times are not comparable.
+- Main 40, 95% Wilson: the six 0.895 to 0.959 | 0.900 to 0.962; private-1 0.681 to 0.913 | 0.739 to 0.945.
+- **company on Neo4j:** the first look-up took at most 13.6 s, against 1,048 s in round one. No call and no question ran out of time.
+
+### What the main scores hide
+
+One reader read every miss, every answer V10 or V11 stopped, and the opening of every answer scored right. No score was changed. private-1 is not in the
+table: its answers may not leave the computer and were not read.
+
+| Neo4j \| Gremlin | contact-tracing | pole | legis-graph | graph-data-science | fictional-character | company | all |
+|---|---|---|---|---|---|---|---|
+| **Scored right, but false** | 0 \| 1 | 0 \| 0 | 0 \| 0 | 2 \| 0 | 2 \| 2 | 0 \| 0 | 4 \| 3 |
+| The same with V11 off | 0 \| 1 | 0 \| 0 | 0 \| 0 | 2 \| 0 | 6 \| 6 | 2 \| 2 | 10 \| 9 |
+| Missed, and worded against the known answer | 0 \| 0 | 6 \| 5 | 0 \| 0 | 4 \| 4 | 4 \| 4 | 2 \| 2 | 16 \| 15 |
+| True, but scored as an answer where nothing is to be found | 0 \| 0 | 3 \| 3 | 1 \| 1 | 2 \| 2 | 2 \| 2 | 2 \| 2 | 10 \| 10 |
+
+- **Every main miss of the six is a question worded against its known answer.** pole's count holds one question on each database that was not counted in
+  round one; counted as there it is 5 | 4.
+- The last line is about questions with nothing to find, which are not among the 40.
+- Outside the main questions five answers scored right hold a false statement: described, graph-data-science 1 | 3; harder, fictional-character 1 | 0.
+
+### V10 and V11
+
+| Neo4j \| Gremlin | pole | graph-data-science | fictional-character | company | private-1 |
+|---|---|---|---|---|---|
+| V11 asked | 6 \| 5 | 6 \| 5 | 5 \| 6 | 2 \| 2 | 0 \| 1 |
+| V11 refused | 3 \| 2 | 0 \| 0 | 4 \| 4 | 2 \| 2 | 0 \| 1 |
+| Its median extra seconds | 6.4 \| 7.4 | 7.2 \| 11.5 | 3.1 \| 4.0 | 3.0 \| 1.5 | – \| 4.4 |
+| V10 refused | 0 \| 0 | 0 \| 0 | 2 \| 1 | 2 \| 1 | 0 \| 1 |
+
+- **V11 lowers the score because it stops false answers that count as right.** Of its 17 refusals on the six graphs, 13 stopped such an answer, 2 stopped an
+  answer where nothing is to be found, 1 stopped a fair answer that named the direction itself, 1 had no effect. In private-1 it turned one more answer where nothing is to be found
+  into a right exit.
+- It never made a question run out of time. The two longest waits, 72 and 83 s, each had a lost reply.
+- It acts only when the run itself looked the other way and found nothing. The two false answers left on each database in fictional-character passed for that reason.
+- **V10 refused in live runs for the first time.** In the six runs on public graphs no link exists. It stopped 3 invented chains and, needlessly, 3 honest "no chain".
+  **Known gap, left as it is by the operator's decision:** one invented chain passed on its second try (ISSUES.md, F7).
+- Both checks were chosen after the first round's answers were seen. Only Step 15's closed graphs can test them fairly.
+
+### private-1
+
+- By structure, without reading: 4 | 3 of its 7 | 5 main misses write the start's full name, which no other entity has, and the run never reached that entity (F8). In 2 | 2 the start is
+  described in other words, and 1 on Neo4j has another cause.
+- 2 | 1 runs ended in an error. The two on Neo4j are questions beyond the tools: one entity's properties are about 750,000 characters long, and the
+  conversation outgrew the model (F9). The one on Gremlin is a harder question in which the model repeated itself until it was stopped.

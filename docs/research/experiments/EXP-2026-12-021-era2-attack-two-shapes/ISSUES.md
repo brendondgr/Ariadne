@@ -17,7 +17,7 @@
 ## 2026-12-27 — F6: an identifier without a digit is not looked up as one
 **Impact:** P6 is missed on both shapes and both databases (2 of 40 scripted calls); no answer of the model was lost.
 **Cause:** the look-up takes a text for an identifier only when it holds letters and a digit.
-**Resolution:** open; the operator decides.
+**Resolution:** fixed for the second round (af70edb3), approved by the operator. P6 passes there.
 
 ## 2026-12-27 — the first look-ups waited for the name index in the object shape
 **Impact:** up to 71 s on Neo4j; no question ended on its time limit. In the link shape the slowest took 1 s.

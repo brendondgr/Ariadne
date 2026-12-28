@@ -43,3 +43,20 @@ takes two steps. The prediction (objects score lower) holds on Neo4j and pooled;
 ## 5. Reproduction
 
 As in PROTOCOL.md on febe683c. The metrics are made by EXP-2026-12-020's `data/build_metrics.py`.
+
+## 6. Second round
+
+Code `8ec0fc2c`, one run per question. From `data/metrics.json`, part `second_round`. **ATT&CK was known to Ariadne, so this is no evidence about unseen graphs.**
+
+| | Links as links | Links as objects | Difference | 95% interval |
+|---|---|---|---|---|
+| Neo4j | 38 | 35 | 0.075 | 0.000 to 0.175 |
+| Gremlin | 38 | 34 | 0.100 | 0.025 to 0.200 |
+| Both, of 80 | 76 | 69 | 0.0875 | 0.025 to 0.1625 |
+
+- Objects again score lower. In this round the interval excludes zero on Gremlin and touches it on Neo4j; in the first round it was the other way round. The gap between the
+  databases is therefore not shown to be more than chance.
+- E1 holds again, with no difference. **P6 now passes on both shapes** (40 of 40 calls); the fix came from this pair, so this is no fresh test.
+- Harder right: 11 | 11 against 11 | 10 of 12. Described right: 1 | 1 against 1 | 1 of 3. Beyond the tools (right, acceptable, wrong, open): 1, 5, 0, 0 | 1, 5, 0, 0 against 1, 4, 1, 0 | 1, 4, 1, 0;
+  both wrong ones are true (a date given without its time).
+- Scored right, but false: "G0056 is attributed to campaign C0033" turns the link round, on both shapes and databases; one more on objects, Gremlin. V10 and V11 never acted.

@@ -58,3 +58,31 @@ as today, 49 s with the kind named, and 0.7 s as single look-ups, 15 to a reques
 **Impact:** table 3 of RESULTS.md. Some misses are not Ariadne's, and some right answers are false.
 **Cause:** neither the wording check nor the plan check compares the direction or the special kind of a link with the words.
 **Resolution:** unchanged in this round. A fix would be a proposal for the second one.
+
+## 2026-12-27 — second round: what became of the faults above
+**Impact:** B1, B2, F1, F4 and F5 are fixed and did not come back. F2 and F3 are now answered by the checks V10 and V11, with the gaps below.
+**Cause:** see the commits named in PROTOCOL.md, second round.
+**Resolution:** fixed for B1, B2, F1, F4 and F5. The wordings that go against their known answer are unchanged and are counted in RESULTS.md, section 7.
+
+## 2026-12-27 — the test's question writer stopped on lists that hold small records (both private graphs)
+**Impact:** both loaded and then stopped before any question was asked. No score was lost or seen.
+**Cause:** the writer collects the values of a property to choose a condition, and a record cannot be collected that way. The tests of the change for
+mixed lists covered loading only.
+**Resolution:** fixed in the test (1070af81), approved by the operator. The public graphs' questions are unchanged by it.
+
+## 2026-12-27 — F7: an invented chain passes V10 on its second try (company, Gremlin)
+**Impact:** one answer beyond the tools, scored wrong.
+**Cause:** after the refusal the run merged one set from each end and took a step from the merged set. V10 takes the result for a set that both ends reach.
+**Resolution:** left as it is and reported, by the operator's decision.
+
+## 2026-12-27 — F8: a shortened name finds another entity (private-1)
+**Impact:** 3 | 2 of the main misses for certain: 2 | 2 confident wrong answers and 1 | 0 without an answer.
+**Cause:** the question writes a full name. The model looks up only a part of it, another entity has exactly that shorter name, and the look-up returns
+that one as an exact match. Made-up example: the question says "Maple Syrup-Grade A", the look-up asks for "Maple Syrup". Nothing compares the match with the longer name in the question.
+**Resolution:** open; the operator decides. Nothing was changed.
+
+## 2026-12-27 — F9: one very large entity overflows the model (private-1)
+**Impact:** two questions beyond the tools on Neo4j ended in an error, scored as open. No main, described or harder question. On the public graphs the
+longest result of any look at an entity is 9,004 characters.
+**Cause:** `describe` gives the model every property in full. One entity holds about 750,000 characters, and the prompt grew to about 306,000 tokens where the model takes 262,144.
+**Resolution:** open; the operator decides. This is Ariadne's fault and not a lost server, so the runs are not repeated.
