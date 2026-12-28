@@ -24,6 +24,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from utils.agent.log import use_wal
+
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS handles (
     run_id   TEXT NOT NULL,
@@ -111,7 +113,7 @@ class HandleStore:
         self._c = sqlite3.connect(self.path, check_same_thread=False, isolation_level=None, timeout=30)
         self._lock = threading.RLock()
         with self._lock:
-            self._c.execute("PRAGMA journal_mode=WAL")
+            use_wal(self._c)
             self._c.executescript(SCHEMA)
 
     def close(self) -> None:

@@ -79,6 +79,30 @@ def test_concurrent_writers_get_gap_free_ordered_seqs(tmp_path):
     assert len(by_writer) == 8 and all(v == list(range(150)) for v in by_writer.values())
 
 
+def test_a_new_file_can_be_opened_by_several_at_once(tmp_path):
+    """Several first questions together: SQLite refuses some of the switches to WAL on a new file."""
+    from utils.agent.handles import HandleStore
+
+    failed = []
+
+    def open_both(path, gate, n):
+        gate.wait()
+        try:
+            RunLog(path, commit="c").close()
+            HandleStore(path, f"r{n}").close()
+        except Exception as exc:  # noqa: BLE001
+            failed.append(exc)
+
+    for i in range(40):
+        gate = threading.Barrier(4)
+        threads = [threading.Thread(target=open_both, args=(tmp_path / f"{i}.sqlite", gate, n)) for n in range(4)]
+        for t in threads:
+            t.start()
+        for t in threads:
+            t.join()
+    assert failed == []
+
+
 def test_append_overhead_is_small(log):
     rid = log.create_run(REQ)
     n = 300

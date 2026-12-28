@@ -123,6 +123,20 @@ class Event:
                 "tree_commit": self.tree_commit}
 
 
+def use_wal(c: sqlite3.Connection, wait: float = 30.0) -> None:
+    """Switch to write-ahead logging. On a new file SQLite answers "locked" at once, whatever the connection's
+    timeout, when several connections switch together; so the wait is here."""
+    until = time.monotonic() + wait
+    while True:
+        try:
+            c.execute("PRAGMA journal_mode=WAL")
+            return
+        except sqlite3.OperationalError as exc:
+            if "locked" not in str(exc) or time.monotonic() > until:
+                raise
+            time.sleep(0.01)
+
+
 class RunLog:
     """One SQLite file of runs and their events. Safe across threads and processes."""
 
@@ -134,7 +148,7 @@ class RunLog:
         self._c.row_factory = sqlite3.Row
         self._lock = threading.RLock()
         with self._lock:
-            self._c.execute("PRAGMA journal_mode=WAL")
+            use_wal(self._c)
             self._c.execute("PRAGMA synchronous=NORMAL")
             self._c.execute("PRAGMA busy_timeout=30000")
             self._c.executescript(SCHEMA)
@@ -300,4 +314,4 @@ class RunLog:
         }
 
 
-__all__ = ["EVENT_TYPES", "STATES", "Event", "RunLog", "new_run_id", "tree_commit"]
+__all__ = ["EVENT_TYPES", "STATES", "Event", "RunLog", "new_run_id", "tree_commit", "use_wal"]

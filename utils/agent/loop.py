@@ -33,7 +33,7 @@ from utils.agent.contracts import (AgentRequest, Answer, AnswerEnvelope, AnswerS
                                    ClarifyQuestion)
 from utils.agent.handles import HandleStore, SetRecord, Turnstile, in_call
 from utils.agent.log import Event, RunLog
-from utils.agent.readings import Outcome, Readings
+from utils.agent.readings import ReviewResult, Readings
 from utils.agent.rebuild import last_model_call, pending_calls, rebuild, results_by_id
 from utils.agent.runner import ASK_CALLER_SPEC, Model, ToolBox, _active_seconds, _close, _final_envelope, _trace
 from utils.agent.runner import resume, start
@@ -340,7 +340,7 @@ def _exit(log: RunLog, run_id: str, req: AgentRequest, call: dict[str, Any], ses
                                               found_nothing=verdict.status == "insufficient")       # A1-A11
             except Exception as exc:  # noqa: BLE001 - A3, A11: a review that breaks leaves the answer, and says so
                 log.append(run_id, "error", {"where": "readings", "detail": f"{type(exc).__name__}: {exc}"[:400]})
-                out = Outcome()
+                out = ReviewResult()
             if out.clarification is not None:                                                       # A7
                 return _ask(log, run_id, cid, out.clarification, out.asked)
         result(call, {"ok": True})
@@ -421,9 +421,9 @@ def _untried(log: RunLog, run_id: str, req: AgentRequest, session: Session) -> s
 
 
 def _answer(log: RunLog, run_id: str, req: AgentRequest, args: dict[str, Any], session: Session,
-            verdict: Verdict, read: Outcome | None = None) -> AnswerEnvelope:
+            verdict: Verdict, read: ReviewResult | None = None) -> AnswerEnvelope:
     text = str(args.get("answer") or "").strip()
-    read = read or Outcome()
+    read = read or ReviewResult()
     if read.reason:                                         # A7, or a chosen reading that finds nothing
         env = AnswerEnvelope(run_id=run_id, status="insufficient", path="loop", trace=_trace(log.events(run_id)),
                              reason=read.reason, alternatives=read.alternatives, interpretations=read.interpretations)

@@ -99,7 +99,7 @@ class Read:
 
 
 @dataclass
-class Outcome:
+class ReviewResult:
     """What the review says about a ``finish``. With every field at its default: go on as cited."""
 
     handles: list[str] | None = None
@@ -515,7 +515,7 @@ class Readings:
     # -- the whole review ----------------------------------------------------- #
 
     def review(self, log: RunLog, run_id: str, req: AgentRequest, call: dict[str, Any], handles: HandleStore,
-               cited: list[str], *, found_nothing: bool = False) -> Outcome:
+               cited: list[str], *, found_nothing: bool = False) -> ReviewResult:
         """The rules over one accepted ``finish``. With ``found_nothing`` it reported an explained emptiness:
         the steps repeated are then the ones that came back empty (A3)."""
         events = log.events(run_id)
@@ -533,24 +533,24 @@ class Readings:
                       and e.payload.get("call_id") == call["id"]), None)
         if asked is not None and answered_at(events) is None:       # stopped while asking: ask the same again
             keep = ("resume", "questions", "why")
-            return Outcome(clarification=Clarification.model_validate({k: asked[k] for k in keep}))
+            return ReviewResult(clarification=Clarification.model_validate({k: asked[k] for k in keep}))
         groups = self.shared(events)
         if not groups:
-            return Outcome()
+            return ReviewResult()
         try:
             trees = list(dict.fromkeys(self._empty_steps(events, handles, groups) if found_nothing else
                                        [self._tree(handles, h, groups) for h in cited]))
         except (_NotCovered, KeyError) as exc:
             for g in groups:
                 record(g, "not_relevant", why=f"not covered: {exc}")
-            return Outcome()
+            return ReviewResult()
         used = set().union(*(self._touched(t) for t in trees)) if trees else set()
         live_groups = [g for g in groups if g.key in used]
         for g in groups:
             if g.key not in used:
                 record(g, "not_relevant", why="the answer does not rest on it")
         if not live_groups:
-            return Outcome()
+            return ReviewResult()
 
         # what each name stands for while another is read: every reading, until it is settled
         every = {g.key: tuple(sorted(g.store_ids)) for g in live_groups}
@@ -601,9 +601,9 @@ class Readings:
                 record(g, "unanswered", readings=self._row(reads), likelier=choice.likelier, **choice.log)
             return self._report(open_)
         if empty:
-            return Outcome(interpretations=shown, reason=f"nothing was found for {empty}, the reading the question means")
+            return ReviewResult(interpretations=shown, reason=f"nothing was found for {empty}, the reading the question means")
         if not shown and not all_of:
-            return Outcome()
+            return ReviewResult()
         out = self._final(handles, call, [] if found_nothing else cited, trees, live_groups, settled, all_of, shown)
         for e in all_of:
             record(e.shared, "decided", chosen=None, by=e.by, reason=e.reason, readings=self._row(e.reads), **e.log)
@@ -675,7 +675,7 @@ class Readings:
                       and a.payload.get("call_id") == e.payload.get("call_id")), {})
         return dict(zip(asked.get("keys") or [], e.payload.get("told") or []))
 
-    def _put_to_caller(self, run_id: str, open_: list[tuple[Shared, list[Read], list[Read], Choice]]) -> Outcome:
+    def _put_to_caller(self, run_id: str, open_: list[tuple[Shared, list[Read], list[Read], Choice]]) -> ReviewResult:
         questions, readings = [], []
         for g, live, _, _ in open_[:4]:
             order = sorted(live, key=lambda r: (-len(r.ids), r.member.id))
@@ -688,11 +688,11 @@ class Readings:
         many = any(len(live) > 2 for _, live, _, _ in open_)
         clar = Clarification(resume=run_id, questions=distinct_labels(questions),
                              why=f"{'they' if many else 'the two'} lead to different answers")
-        return Outcome(clarification=clar, asked={
+        return ReviewResult(clarification=clar, asked={
             "by": "rule", "keys": [g.key for g, *_ in open_[:4]], "readings": readings,
             "judged": [{**c.log, "likelier": c.likelier} for *_, c in open_[:4]]})
 
-    def _report(self, open_: list[tuple[Shared, list[Read], list[Read], Choice]]) -> Outcome:
+    def _report(self, open_: list[tuple[Shared, list[Read], list[Read], Choice]]) -> ReviewResult:
         alts = []
         for g, live, _, choice in open_:
             for r in live:
@@ -703,14 +703,14 @@ class Readings:
                     likelier=r.member.id == choice.likelier,
                     set=AnswerSet(handle=r.sets[0].handle, kind=kinds, total=len(ids), ids=ids,
                                   complete=all(s.complete for s in r.sets))))
-        return Outcome(alternatives=alts, reason="; ".join(
+        return ReviewResult(alternatives=alts, reason="; ".join(
             f"\"{g.name}\" is the name of {len(live)} entries with different answers" for g, live, _, _ in open_))
 
     # -- A6, A8: the answer ---------------------------------------------------- #
 
     def _final(self, handles: HandleStore, call: dict[str, Any], cited: list[str], trees: list[tuple[Any, ...]],
                groups: list[Shared], settled: dict[str, tuple[str, ...]], all_of: list[Every],
-               shown: list[Interpretation]) -> Outcome:
+               shown: list[Interpretation]) -> ReviewResult:
         drop = frozenset(i.upper() for g in groups if g.key in settled for m in g.members
                          if m.store != settled[g.key] for i in (m.id, *m.store))
         cases: list[tuple[str, dict[str, tuple[str, ...]]]] = [("", {})]
@@ -734,7 +734,7 @@ class Readings:
         now = {i for h in cited for i in handles.get(h).ids}
         want = {i for _, recs in made for r in recs for i in r.ids}
         if not all_of and now == want:
-            return Outcome(interpretations=shown, drop_values_of=drop)
+            return ReviewResult(interpretations=shown, drop_values_of=drop)
         parts, values = [], []
         for (label, recs), (_, pick) in zip(made, cases):
             name = label or ", ".join(x.chosen.label for x in shown if x.chosen)
@@ -746,7 +746,7 @@ class Readings:
             parts.append("\n".join([f"{name}: {found or 'nothing found'}.", *([tells] if tells else []),
                                     *(f"{words(v['property'])}: {_plain(v['value'])}" for v in own)]))
         if not all_of:
-            return Outcome(handles=[r.handle for _, recs in made for r in recs], sentence=" ".join(parts),
+            return ReviewResult(handles=[r.handle for _, recs in made for r in recs], sentence=" ".join(parts),
                            interpretations=shown, drop_values_of=drop, values=values)
         lists = {(e.shared.key, r.member.id): [s for (_, recs), (_, p) in zip(made, cases)
                                                if p[e.shared.key] == r.member.store for s in recs]
@@ -770,7 +770,7 @@ class Readings:
         said = _opening([e for e in all_of if e.by == "every"])
         none = [f"{r.member.name} ({r.member.id})" for e in all_of if e.by == "every" for r in e.reads if not r.ids]
         apart = ([(said, [])] if said else []) + apart + ([(f"Nothing was found for {', '.join(none)}.", [])] if none else [])
-        return Outcome(handles=[h for _, own in apart for h in own], sentence="\n\n".join(p for p, _ in apart), parts=apart,
+        return ReviewResult(handles=[h for _, own in apart for h in own], sentence="\n\n".join(p for p, _ in apart), parts=apart,
                        interpretations=shown, drop_values_of=drop, values=values)
 
     def _own_values(self, call: dict[str, Any], groups: list[Shared], pick: dict[str, tuple[str, ...]]) -> list[dict[str, Any]]:
@@ -880,4 +880,4 @@ def counted(r: SetRecord) -> str:
     return f"{'' if r.complete else 'at least '}{r.total} {'result' if r.total == 1 else 'results'} ({kinds})"
 
 
-__all__ = ["CANNOT_TELL", "MAX_LISTS", "SHOWN", "SWITCH", "Member", "Outcome", "Read", "Readings", "Shared", "clarify_on", "counted"]
+__all__ = ["CANNOT_TELL", "MAX_LISTS", "SHOWN", "SWITCH", "Member", "ReviewResult", "Read", "Readings", "Shared", "clarify_on", "counted"]

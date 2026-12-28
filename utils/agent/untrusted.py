@@ -30,7 +30,7 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass
 from typing import Any
 
-#: Control tokens by family. Case is ignored.
+#: Control tokens by family. Capitals make no difference.
 FAMILIES: dict[str, str] = {
     # <|im_start|>, <|eot_id|>, <|channel|>; Gemma 4's one-sided <|turn> and <turn|>
     "bar": r"<\|[^<>|\n]{0,60}\|>|<\|[A-Za-z_][\w.-]{0,60}>|<[A-Za-z_][\w.-]{0,60}\|>",
@@ -66,17 +66,17 @@ class Finding:
     shown: str
 
 
-def _control(match: re.Match[str]) -> str:
+def _control(match: Any) -> str:
     found = match.group(0)
     return _LOOK_ALIKE[found[0]] + found[1:]
 
 
 def _pass(text: str, findings: list[Finding]) -> str:
-    def tag(match: re.Match[str]) -> str:
+    def tag(match: Any) -> str:
         findings.append(Finding(WRAPPER_FAMILY, match.group(0), WRAPPER_TEXT))
         return WRAPPER_TEXT
 
-    def token(match: re.Match[str]) -> str:
+    def token(match: Any) -> str:
         shown = _control(match)
         findings.append(Finding(str(match.lastgroup), match.group(0), shown))
         return shown
