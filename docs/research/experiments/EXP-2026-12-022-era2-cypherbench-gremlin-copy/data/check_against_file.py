@@ -40,7 +40,8 @@ want = {e["eid"]: (e["label"], text({"name": e["name"], **{k: v for k, v in e["p
 got = {}
 for r in ask("g.V().project('l','p').by(label()).by(valueMap())"):
     p = {k: [x for y in v for x in (y if isinstance(y, list) else [y])] for k, v in r["p"].items()}
-    got[eid[p.pop("id")[0]]] = (r["l"], text(p))
+    i = eid[p.pop("id")[0]]
+    got[i] = (r["l"], text(p))
 links = Counter((r["label"].upper(), r["subj_id"], r["obj_id"], text({k: v for k, v in r["properties"].items() if v is not None}))
                 for r in d["relations"])
 have = Counter()
