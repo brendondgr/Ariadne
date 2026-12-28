@@ -130,7 +130,8 @@ def conditions(facts: Facts, card: dict[str, Any], kind: str, ids: set[str], rng
         elif typ in ("string", "array", "boolean"):
             if typ != "boolean" and facts.mostly_distinct(kind, prop):
                 continue
-            seen = {x for v in have.values() for x in (v if isinstance(v, list) else [v])}
+            # a small record in a list cannot be put in a question
+            seen = {x for v in have.values() for x in (v if isinstance(v, list) else [v]) if not isinstance(x, (dict, list))}
             made = [("includes" if typ == "array" else "is", x) for x in sorted(seen, key=str)
                     if not isinstance(x, str) or (len(x) <= LONGEST_TEXT and re.search(r"[^\d.,\s-]", x))]
         else:

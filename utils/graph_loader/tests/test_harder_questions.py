@@ -78,6 +78,22 @@ def test_a_condition_holds_for_some_uses_no_key_and_needs_values(facts):
     assert got == {"state"}
 
 
+def test_a_small_record_in_a_list_is_passed_over():
+    """A list may hold records, as in ``prizes: [{"year": 2001}]``. The plain values beside them still make a condition."""
+    card, nodes, links = _shop()
+    card["node_properties"] = {"Product": {"tags": {"type": "array"}}}
+    products = {"P1", "P2", "P4", "P5"}
+    for n in nodes:
+        if n["id"] in products:
+            n["properties"]["tags"] = [{"year": 2001, "place": 2}, ["a", "b"], *n["properties"]["tags"]]
+    drawn = [H.conditions(H.Facts(nodes, links), card, "Product", products, random.Random(s)) for s in range(20)]
+    assert {c["value"] for c in drawn if c} == {"hot", "green", "red"}
+    for n in nodes:
+        if n["id"] in products:
+            n["properties"]["tags"] = [{"year": 2001, "place": 2}]
+    assert H.conditions(H.Facts(nodes, links), card, "Product", products, random.Random(1)) is None
+
+
 def test_drawn_plans_keep_the_limits(facts):
     card = _shop()[0]
     used: set[str] = set()
