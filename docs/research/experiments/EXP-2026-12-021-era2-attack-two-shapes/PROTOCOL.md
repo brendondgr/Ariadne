@@ -45,3 +45,9 @@ An interval for links minus objects that lies wholly below zero.
 ## Deviations
 
 None.
+
+## Second round (written on 2026-12-27, before either copy was run again)
+
+Commit `8ec0fc2c`, with the settings, limits and wording of the second round in EXP-2026-12-020. The questions are the first round's. E1 to E3
+are computed the same way, each database first and then pooled, one run per question. ATT&CK's contents were known to Ariadne before, and the
+fix for plain identifiers came from this pair, so P6 on it is no fresh test.

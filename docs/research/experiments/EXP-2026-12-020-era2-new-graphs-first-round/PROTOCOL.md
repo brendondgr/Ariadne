@@ -118,3 +118,39 @@ Fewer than 5 of the 6 main graphs promoted, or fewer than 4 of them without a co
 - The ATT&CK pair ran after graph 6 and before both private graphs.
 - Company's repeat was tried once, at a load of 87, and not run. The first pass stays the headline (RESULTS.md, section 4).
 - No answers of private-2 were drawn for the operator, because the graph was not promoted.
+
+## Second round (written on 2026-12-27, before any graph was run again)
+
+**Second-round commit: `8ec0fc2c`.** The operator approved each fix and the running of every graph again.
+
+**What this round is not.** It is not a test on unseen graphs. The first round's answers were read, and the code was changed because
+of them. The first round stays the headline for unseen graphs. This round shows what the fixes changed on the graphs that led to them.
+
+- The answer checks V10 and V11 were chosen after seeing the first round's answers. Only Step 15's closed graphs can test them fairly.
+- graph-data-science, private-1 and private-2 get their first scores here, but on code that was fixed because of them.
+- openstreetmap and twitter-trolls stay closed.
+
+**What changed in the code since `df2a395e`:** entities without a label (187a8dc3), with several labels (f0a2c292), one name list per graph
+(6a4b9d6c), times compared as times (bd8b9a0c), set members read through the index (11a35961), plain identifiers (af70edb3), properties
+that are sometimes a list (fed6110f, 583de920), V10 (98f2f19d), V11 (7d261389, 8ec0fc2c).
+
+**Settings that differ from the first round**
+- V11 is on (`ARIADNE_AGENT_V11=on`); it is off by default. Every record says so.
+- 32 model slots with 24 questions at a time, the same for every graph. The first round had another number, so times are not comparable.
+  A run that is granted another number is stopped and started again.
+
+**Order:** the ATT&CK pair (EXP-2026-12-021), contact-tracing, pole, legis-graph, graph-data-science, fictional-character, company alone,
+private-1, private-2. The graphs run one after the other without a stop, because nothing may change in between: misses are read afterwards.
+
+**Rules that stay:** checks, scoring, budgets, repeats and lost runs are as above. No code, rule or scoring changes until the round is over. A new
+fault is recorded and reported. Questions must be identical to the first round's; a difference is reported.
+
+**Reported beside every main score, read as strictly as in the first round:** answers scored right that are false, answers scored
+wrong that are true, and questions worded against their known answer. The reading also covers every answer V11 stopped.
+
+**Reported for V11:** the score with the rule off (read from the first answer it refused, which every other rule had accepted), how often it
+was asked and refused, the extra seconds with and without lost replies, and questions that end on their time limit because of it.
+
+**Reported for company:** the seconds of the first look-up on Neo4j, and the questions that ran out of time.
+
+**private-2:** 20 answers are drawn by seed 20261227 before anyone sees its scores. The file stays on this computer, outside every repository.
