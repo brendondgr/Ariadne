@@ -28,11 +28,12 @@ call and the tool calls it makes. A *set* is an exact list of entity ids kept on
 *exit* is a call that ends the run. The *envelope* is what the caller gets back.
 
 **Switches.** The defaults are D-043's (2026-12-14): the loop alone, with the ladder look-up, the
-configuration measured on the held-out banks (EXP-2026-12-009).
+configuration measured on the held-out banks (EXP-2026-12-009). The shared-name rules are on since D-044 (2026-12-27).
 
 | Switch | Default | What it does |
 |---|---|---|
 | `ARIADNE_AGENT_LOOP` | on | § 6, the route. An off value (`0`, `off`, `no`, `false`) means the pipeline alone. `fallback` means the fast path first and the loop when it gives no answer. |
+| `ARIADNE_AGENT_CLARIFY` | on | § 2, the shared-name rules (A). An off value (`0`, `off`, `no`, `false`): an answer that rests on a shared name is given as the model cited it. |
 | `ARIADNE_GROUND_LADDER` | unset | Unset: the ladder inside the loop's `resolve_entity`, today's look-up in the pipeline and the typed planner (Step 10's default there is unchanged). On: the ladder in both. An off value: today's look-up in both (R5). |
 
 ---
@@ -96,6 +97,107 @@ without an exit; or `error` when the reply itself was broken.
 
 **X10. An exit runs last in its turn.** When a turn holds an exit and other calls, the other
 calls run first, then the first exit. Later exits of that turn are not run.
+
+### Pausing and resuming (C)
+
+**C1. A pause lives in the log.** A paused run holds nothing in memory. It is waiting when the last
+thing in its log, state changes aside, is a `needs_clarification` envelope. Any process that can
+open the log can answer it and drive it on. A waiting run does not expire.
+
+**C2. One pause a run.** A run asks once, with one to four questions. After an answer `ask_caller`
+is no longer offered, and calling it is refused with a fix.
+
+**C3. An answer is checked before anything is written.** There is one answer for each question,
+named by the question's position, and it is a shown label, "all of them" where that was offered, or
+the caller's own words. Anything else is refused, the log is unchanged and the run is still waiting.
+Words that equal one option's identifier or label choose that option.
+
+**C4. One answer, one write.** The check that the run is waiting, the caller's answer, its result
+for the model and the state change are one database transaction. Of several answers sent at once,
+one is recorded and the others are told so. A crash leaves the run waiting or answered, never
+between.
+
+**C5. Labels differ.** No two options of a question carry the same label, compared without case,
+and none carries the "all of them" label. A label that would repeat gets a number.
+
+**C6. An answer leaves room to finish.** The budgets continue after an answer; they do not start
+again. When less is left, the run gets the calls and the active seconds of § 8. Waiting is never
+charged.
+
+**C7. Answering does not drive.** Recording an answer opens no store and no model. The run is then
+driven as any run is.
+
+### Shared names: decide, or show every one (A)
+
+A *shared name* is a name two or more entities of the graph carry. A *reading* is one of them. These
+rules run when a `finish` has passed the validator and before the run ends, unless
+`ARIADNE_AGENT_CLARIFY` is off. They change nothing the model is shown.
+
+**A1. The trigger is evidence.** The look-up of this run reported the name as shared: it refused with
+`ambiguous_anchor`, or found one entity and named another of exactly the same name beside it. The look-up reads
+the capitals of a one-word name, so when it found one entity by its name, every entity with that name in other
+capitals counts too. Capitals alone do not decide which is meant. A property
+value that several entities hold is refused the same way and is not a name. A name is also shared
+when the question writes it in full, every entity the run's steps started from by identifier carries it,
+and the name index holds more than one: the model then chose one, or tried several and cited one, without
+being told that they share the name.
+
+**A2. Only a name the answer rests on counts.** A cited set must have been reached from one of the
+readings. A look-up that led nowhere is logged as not relevant.
+
+**A3. Every reading is run alone.** The steps that made the cited sets are repeated from each reading,
+by rule, from the handle store's record of them. A step the rule cannot repeat, or a
+store that fails meanwhile, leaves the answer as it is, and the log says so. A reading that finds nothing is dropped. When all readings find the same,
+the name does not matter. When the `finish` reports an explained emptiness (X4), the step repeated is
+the one that came back empty: another reading may hold what the one tried does not.
+
+**A4. The question decides first, by rule.** In this order: it writes one reading's identifier; it
+writes one reading's kind right beside the name; only one reading finds anything; or its extra
+words hold the full name, or the identifier, of an entity linked to exactly one reading. *Extra
+words* are what is left of the question without the shared name, the kinds and the link in play, and
+small words. A reading is never preferred for having more results or coming first.
+
+**A5. The model may judge, when it is let to, and must show why.** Off by default: extra words that are no
+evidence under A4 then decide nothing. A session that sets `model_decides` turns it on, for a question with extra words. The run's own model
+is asked twice, with the readings in opposite order. It names a reading or says it cannot tell, and
+quotes the question. The choice counts when both replies name the same reading and both quotations
+are in the question and hold an extra word. Anything else is no choice.
+
+**A6. Otherwise every reading's list is shown, and nobody is asked.** This holds up to the number of
+lists in § 8, whether or not the caller could answer. There is one list for each reading that finds something,
+under the entry's name, identifier and the line that tells it apart, in the order of the identifiers. No reading is
+marked as better. A result of two readings stands in both lists, and no list is shortened. A reading that
+finds nothing is named in one line. Two shared names in one question multiply: two times two readings make
+four lists. A cited set that does not come from the name is given once, after the lists. When the answer states a property of the entries themselves, each entry's own value, read
+from the store, stands under its name.
+
+**A7. Above that number the caller is asked, once.** The question and its options are written by rule from
+the graph. At most four readings are shown as options, those with the most results first; the rest can be
+named. "All of them" is offered. A caller who cannot answer is told: the run
+ends `insufficient` with one alternative for each reading, each with its whole result. When exactly one reading was favoured by a reply that did not
+count (A5), it is marked likelier. It is never given as the answer. A run
+that stops `insufficient` without starting from any entity of a shared name the question writes adds
+those entries to its reason. A name only the model tried is not the question's and is not mentioned,
+and `not_expressible` stands as it is: no reading would make the question expressible.
+
+**A8. The answer is the chosen reading's.** Its sets are the ones cited, whatever the model cited. When
+they differ, the sentence is written by rule. When every reading is given (A6, or "all of them"), each
+reading's sets are given apart. No model call follows a choice or an answer.
+
+**A9. The choice is shown and logged.** Whenever a shared name mattered, the envelope says which
+reading was taken, who decided, why, and what the others were. When every reading was given, it says which
+sets belong to which. The log holds one entry for each
+shared name: asked, decided, not relevant or unanswered, with the replies of A5.
+
+**A10. The choice can be undone.** The caller may take another reading after the answer. It becomes a
+finished run of its own, linked to the first, made from the reading's stored result: no model is called,
+and the store is read only to name the entries. The first run and its answer never change. An answer that
+rests on more than one shared name is not switched, because each reading was run with the others as they
+then stood; the refusal says to ask with the identifiers.
+
+**A11. The lists are checked before they go out.** Every reading that finds something has its list, no list
+holds what its reading did not give, and each list names its entry. When one of these fails, the answer
+the validator accepted goes out unchanged, and the log says why.
 
 ## 3. The guards (G)
 
@@ -223,6 +325,8 @@ These are reported when measured, not gated.
 - V5 takes a kind whose name contains the asked kind's words as that kind. Two unrelated kinds
   named that way would pass unseen.
 - V5 has no evidence when the question writes no kind.
+- A look-up that refuses a shared name still says "or ask_caller", a tool the model is not offered while
+  the shared-name rules are on. The text is kept so that measured runs match EXP-2026-12-009.
 - V9 does not see a way around that starts from the same set as the empty result (the children
   of an entity given when its parents were asked for). It reads kinds by name, as V5 does.
 
@@ -236,7 +340,13 @@ None is fitted. Each is a plain choice, and changing one is an amendment.
 | identical calls before the unconditional refusal | G2 | the third (the second, unless the first broke) |
 | repeat refusals before the wrap-up | G3 | 2 |
 | members shown under `rows` and `rows_labelled` | P6 | 10, the view's sample size |
-| step cap | X7 | from the request's budget; 6 and 12 are compared in Step 11 Phase G |
+| model calls left after an answer, at least | C6 | 4 |
+| active seconds left after an answer, at least | C6 | 60 |
+| lists shown together, at most | A6 | 4; a parameter of the session |
+| readings shown as options | A7 | 4, the contract's limit |
+| replies that must agree | A5 | 2, one for each order |
+| step cap | X7 | from the request's budget; 16 when it sets none |
+| time budget | X7 | from the request's budget; 600 active seconds when it sets none |
 
 ## 9. Rules to tests
 
@@ -247,6 +357,8 @@ The files arrive with their phases:
 | Rules | Test file | Phase |
 |---|---|---|
 | T, X, G | `utils/agent/tests/test_loop.py` | C |
+| C | `utils/agent/tests/test_clarify.py` | Step 12, A |
+| A | `utils/agent/tests/test_readings.py` | Step 12, B |
 | V | `utils/agent/tests/test_validator.py` | D |
 | P | `utils/agent/tests/test_prompt.py` | E |
 | R | `utils/agent/tests/test_loop_route.py` | F |
@@ -269,6 +381,24 @@ The files arrive with their phases:
 | X8 | `test_reply_without_calls_ends_the_run`, `test_broken_reply_is_error` |
 | X9 | `test_model_exception_is_an_error_envelope` |
 | X10 | `test_exit_runs_after_the_turns_other_calls` |
+| C1 | `test_a_waiting_run_is_answered_and_finished_by_other_processes`, `test_waiting_reads_the_log_not_the_state` |
+| C2 | `test_a_run_pauses_once` |
+| C3 | `test_a_bad_answer_changes_nothing`, `test_words_that_name_an_option_choose_it`, `test_all_only_where_offered` |
+| C4 | `test_a_crash_at_every_append_of_a_paused_run`, `test_of_two_answers_at_once_one_is_recorded`, `test_a_failed_write_leaves_the_run_waiting` |
+| C5 | `test_labels_are_made_distinct` |
+| C6 | `test_an_answer_at_the_step_cap_leaves_four_calls`, `test_an_answer_at_the_time_budget_leaves_time`, `test_waiting_time_is_not_charged` |
+| C7 | `test_accept_opens_no_store_and_no_model` |
+| A1 | `test_a_name_found_beside_its_twin_is_shared`, `test_a_value_several_entities_have_is_not_a_shared_name`, `test_a_silent_pick_of_one_twin_is_caught`, `test_a_silent_pick_after_trying_both_is_caught`, `test_a_twin_in_other_capitals_is_shared`, `test_an_entity_found_by_its_identifier_has_no_twin`, `test_no_shared_name_changes_nothing` |
+| A2 | `test_an_unused_shared_name_is_not_relevant` |
+| A3 | `test_each_reading_is_run_alone`, `test_same_results_need_no_choice`, `test_a_filter_and_a_set_operation_are_repeated`, `test_a_step_that_cannot_be_repeated_leaves_the_answer`, `test_a_store_that_fails_during_the_review_leaves_the_answer`, `test_the_twin_that_was_not_tried_is_found` |
+| A4 | `test_a_written_identifier_decides`, `test_a_kind_beside_the_name_decides`, `test_a_kind_or_an_identifier_decides_between_capitals`, `test_only_one_reading_finds_anything`, `test_a_linked_entity_decides`, `test_a_link_to_both_decides_nothing` |
+| A5 | `test_descriptive_words_decide_nothing_by_default`, `test_the_model_is_not_asked_without_extra_words`, `test_two_agreeing_replies_with_quotations_decide`, `test_a_reply_that_does_not_count` |
+| A6 | `test_every_list_is_shown_and_nobody_is_asked`, `test_an_entry_that_finds_nothing_is_named`, `test_two_shared_names_multiply`, `test_a_set_that_is_not_about_the_name_is_given_once`, `test_an_incomplete_list_makes_the_answer_partial`, `test_each_entry_has_its_own_value` |
+| A7 | `test_above_the_limit_the_caller_is_asked`, `test_the_caller_is_asked_and_the_choice_is_the_answer`, `test_five_readings_show_four`, `test_labels_and_details_come_from_the_graph`, `test_a_caller_who_cannot_answer_gets_every_reading`, `test_the_likelier_reading_is_marked_not_given`, `test_a_run_that_stops_names_the_entries_it_never_tried`, `test_a_stop_that_is_not_about_the_name_stays_as_it_is` |
+| A8 | `test_no_model_call_follows_a_choice`, `test_all_readings_are_given_apart`, `test_the_callers_own_words_are_read` |
+| A9 | `test_the_choice_is_shown_and_logged`, `test_a_crash_during_the_review_changes_nothing` |
+| A10 | `test_another_reading_is_a_new_linked_run`, `test_a_reading_is_taken_from_an_unanswered_question`, `test_one_entry_is_taken_from_an_answer_with_every_list`, `test_a_switch_that_cannot_be_made_writes_nothing` |
+| A11 | `test_lists_that_do_not_match_their_entries_are_not_given` |
 | G1 | `test_call_identity_ignores_key_order` |
 | G2 | `test_second_identical_call_points_to_its_handle`, `test_call_that_broke_may_run_again`, `test_third_identical_call_refused`, `test_repeat_count_survives_resume` |
 | G3 | `test_two_repeat_refusals_force_wrap_up`, `test_wrap_up_offers_only_exits` |
@@ -320,3 +450,32 @@ The files arrive with their phases:
    `related`. Replayed with no model over the saved logs of 32 loop runs on dev and the tuning
    banks (two models), it changes 8 to 10 of those answers per ladder run for Qwen 4.0 35B and
    one exact answer in all 32 runs.
+5. **2026-12-26, C1 to C7 added (Step 12, Phase A), before their code.** X6 let a run pause, but
+   resuming wrote the answer, its result and the state change one after another, so a crash after
+   the first made the run ask again. When to ask is not covered here; it follows with Step 12's
+   Phase B.
+6. **2026-12-26, A1 to A9 added (Step 12, Phase B), before their code.** The loop answered a shared
+   name for every reading at once and could not ask (EXP-2026-12-009). The operator's order: decide
+   first, ask only when the question does not say. `ask_caller` (X6) stays for a caller that offers it
+   to the model itself; the shared-name rules do not use it, so the model's prompt and tools are the
+   same with the switch on or off.
+7. **2026-12-26, A10 added (Step 12, Phase C), before its tests.** The choice shown under an answer (A9)
+   was of no use without a way to undo it.
+8. **2026-12-27, A6 and A7 rewritten, A11 added (Step 12, plan Amendment 2), before their code.** They asked the
+   caller whenever the question did not say which entry it meant. The operator read 20 questions and found either
+   entry usable in most of them, so every entry's list is now shown and the caller is asked only above four
+   lists. No measurement of the asking rules was run on the counted questions.
+9. **2026-12-27, A5 off by default (Step 12, plan Amendment 2, A2.10), before its code.** The operator chose to see every
+   list unless there is no doubt. It came after a second reading that did not confirm what descriptive words tell a
+   person, and after a small proof in which the model's choice was right in 8 of 8 cases.
+10. **2026-12-27, A1 (Step 12), after the second small proof.** In one of its 60 development runs the model started from
+   both entries of a name, found through a ranked list, and cited one without a word about the other. A1 looked only at
+   runs that started from one entity.
+11. **2026-12-27, A1 (Step 12), after the counted measurement (EXP-2026-12-023), before its code.** "Evilnum" is a group and "EVILNUM" a
+   software. The look-up found the one with the capitals written and named no other, so one entry was given silently in 15 of the
+   23 wrong runs. It is the only such name in the two graphs.
+12. **2026-12-27, the shared-name rules on by default (Step 12, D-044).** No rule changed. The operator turned them on knowing that the
+   live check of amendment 11 missed its bar on the control questions (26 of 30, bar 29; EXP-2026-12-023).
+13. **2026-12-27, X7's defaults 16 calls and 600 seconds (Step 12, approved by the operator 2026-12-26).** They were 6 and 60. The loop was
+   measured with 16 and 600 (EXP-2026-12-009, EXP-2026-12-023), so a caller that set no limits got a setting nobody had measured. A
+   caller's own limits hold as before, and C6 keeps its 60 seconds.

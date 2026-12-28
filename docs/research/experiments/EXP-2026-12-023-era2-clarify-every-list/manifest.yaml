@@ -1,0 +1,88 @@
+# Filled by scripts/new_experiment.py. Every field below is required unless
+# marked optional. Do not delete a field you do not know — record it as null or
+# "unknown" and explain in ISSUES.md. Inventing a value is worse than admitting
+# a gap.
+id: EXP-2026-12-023
+slug: era2-clarify-every-list
+title: "Era 2 Step 12: every entry's list instead of a question, against today's loop (pre-registered)"
+status: complete           # planned | running | complete | failed | superseded
+date_started: 2026-12-27
+date_completed: 2026-12-27
+authors: ["brendondgr", "Claude Opus 5.6"]
+
+purpose: >
+  When a name belongs to several entries and the question does not say which, does the answer hold every entry's list,
+  whole and apart, without harm to questions that have one answer?
+
+hypothesis: >
+  Every list, apart and whole, on 0.90 to 0.97 of S and N, wrong on under 0.05; today's loop does so on under 0.20.
+
+# --- Reproducibility block (all fields mandatory) ---
+code:
+  commit: 28bceef0952eeb06568141fc53deb2cea9982a2b          # 40-char sha, or "unknown" for a back-filled experiment
+  branch: claude/era2-step-12-clarify-98c71c
+  entrypoint: "scripts/era2_step12.py run, for each line of: scripts/era2_step12.py queue; then asking, score, gates (PROTOCOL.md, Procedure)"
+  dirty: false
+config:
+  path: null               # repo-relative path, or null if the run takes no config file
+  hash: null               # sha256:... of that file
+data:
+  name: "694 questions of EXP-2026-12-014 and -009 (S 93, H 80, P1 56, P2 38, N 28, L 40, U 359)"
+  version: "../EXP-2026-12-016-era2-clarify-measurement/data/items.json"
+  split: "counted; U was opened before (EXP-2026-12-009)"
+  n_examples: 694
+  dvc_path: null           # this repository does not use DVC; leave null
+  hash: "sha256:58bc24cecc35912b9dfd8eaa846cbb4f8a793317a4b1ea50bb5e916499723d98"
+seeds: []                  # [] means seeds were not recorded — say so in ISSUES.md
+n_runs: 10                 # SYSTEM runs over the question set — grading passes are not runs
+environment:
+  python: "3.13"
+  lockfile: env/requirements.lock
+  container: null
+compute:
+  hardware: "32-core x86_64 host, 121 GB RAM, carrying other work (load 13 to 65); one model on a relay, 32 questions at a time"
+  wall_clock_hours: 1.59
+  estimated_cost_usd: 0.0
+
+# --- LLM / agentic block (delete entirely if no model was in the loop) ---
+llm:
+  model: "local relay :9090 default-model = Qwen 4.0 35B @2026-12-27 (end-of-turn id 248046, checked in each run)"
+  temperature: null
+  top_p: null
+  max_tokens: null
+  prompt_files: ["utils/agent/prompt.py"]
+  prompt_hash: null
+  tool_schema_hash: null
+  total_input_tokens: 328047959
+  total_output_tokens: 4585647
+  nondeterminism_note: >
+    No temperature or seed is sent; the server samples at its defaults. Five runs per arm.
+
+# --- Results block ---
+metrics:
+  primary: e_apart_sn
+  values:
+    e_apart_sn: {mean: 0.9554, std: 0.0094, n: 5}
+    a_apart_sn: {mean: 0.0711, std: 0.0313, n: 5}
+    e_wrong_sn: {mean: 0.038, std: 0.0074, n: 5}
+    a_wrong_sn: {mean: 0.0992, std: 0.0101, n: 5}
+    e_several_u: {mean: 0.0011, std: 0.0015, n: 5}
+    e_several_h: {mean: 0.0025, std: 0.0056, n: 5}
+    e_exact_u: {mean: 0.8997, std: 0.0034, n: 5}
+    a_exact_u: {mean: 0.8981, std: 0.0083, n: 5}
+    e_link_choice_p1: {mean: 0.8, std: 0.0479, n: 5}
+    e_link_choice_right_p1: {mean: 0.9865, std: 0.0123, n: 5}
+    e_link_choice_sn: {mean: 0.0, std: 0.0000, n: 5}
+    e_exact_p1: {mean: 0.9571, std: 0.0240, n: 5}
+    a_exact_p1: {mean: 0.9571, std: 0.0160, n: 5}
+    e_apart_p2: {mean: 0.9526, std: 0.0220, n: 5}
+  withdrawn: {}            # values later retracted by amendment: {metric: {mean, std, n, withdrawn_on, reason, replaced_by}}
+baselines_compared: ["arm A, the shipped loop with the shared-name rules off"]
+statistical_test: "95% intervals from 2,000 resamples of names"
+
+# --- Linkage ---
+supports_claims: []        # every ID here must exist in ../../CLAIMS.md
+figures: []                # every name here must have a file in figures/ and vice versa
+supersedes: EXP-2026-12-016           # set in BOTH manifests or in neither; the validator checks symmetry
+superseded_by: null
+related: [EXP-2026-12-014, EXP-2026-12-015]

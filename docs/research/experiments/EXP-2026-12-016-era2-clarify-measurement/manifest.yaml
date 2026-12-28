@@ -1,0 +1,59 @@
+# Filled by scripts/new_experiment.py. Every field below is required unless
+# marked optional. Do not delete a field you do not know — record it as null or
+# "unknown" and explain in ISSUES.md. Inventing a value is worse than admitting
+# a gap.
+id: EXP-2026-12-016
+slug: era2-clarify-measurement
+title: "Era 2 Step 12: asking the caller, five arms on 694 questions (pre-registered)"
+status: superseded        # never run: the design it measured was replaced (plan Amendment 2)
+date_started: 2026-12-26
+date_completed: 2026-12-27
+authors: ["brendondgr", "Claude Opus 5.6"]
+
+purpose: >
+  Would asking the caller which entry a shared name means give right answers, without needless questions? Never run.
+
+hypothesis: >
+  See PROTOCOL.md, kept as it was written on 2026-12-26.
+
+# --- Reproducibility block (all fields mandatory) ---
+code:
+  commit: a3072a9d9a867c617fdb725ed6519959c46b6baf          # 40-char sha, or "unknown" for a back-filled experiment
+  branch: claude/era2-step-12-clarify-98c71c
+  entrypoint: "none: never run"
+  dirty: true             # uncommitted changes at run time? if true, explain in ISSUES.md
+config:
+  path: null               # repo-relative path, or null if the run takes no config file
+  hash: null               # sha256:... of that file
+data:
+  name: "Clarification questions and one-reading questions (EXP-2026-12-014, EXP-2026-12-009)"
+  version: "data/items.json"
+  split: "counted; never put to any system here"
+  n_examples: 694
+  dvc_path: null           # this repository does not use DVC; leave null
+  hash: "sha256:58bc24cecc35912b9dfd8eaa846cbb4f8a793317a4b1ea50bb5e916499723d98"  # md5:... or sha256:... of the dataset artifact
+seeds: []                  # [] means seeds were not recorded — say so in ISSUES.md
+n_runs: 1                  # the schema needs at least 1; there were none
+environment:
+  python: "3.13"
+  lockfile: env/requirements.lock
+  container: null
+compute:
+  hardware: "none: never run"
+  wall_clock_hours: 0.0
+  estimated_cost_usd: 0.0
+
+# --- Results block ---
+metrics:
+  primary: none
+  values: {}               # {metric: {mean: 0.0, std: 0.0, n: 1}} — must be non-empty when status: complete
+  withdrawn: {}            # values later retracted by amendment: {metric: {mean, std, n, withdrawn_on, reason, replaced_by}}
+baselines_compared: []
+statistical_test: null
+
+# --- Linkage ---
+supports_claims: []        # every ID here must exist in ../../CLAIMS.md
+figures: []                # every name here must have a file in figures/ and vice versa
+supersedes: null           # set in BOTH manifests or in neither; the validator checks symmetry
+superseded_by: EXP-2026-12-023
+related: []

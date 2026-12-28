@@ -10,6 +10,7 @@
  */
 
 import type {
+  AgentSnapshot,
   Accent,
   AnswerContent,
   AnswerParagraph,
@@ -591,6 +592,9 @@ export interface RunInputs {
   route?: "quick" | "graph" | null;
   /** Latest validation-gate verdict (retries overwrite with the last one). */
   validation?: ValidationResult | null;
+  /** Where the agent's run stands, on an agent turn. */
+  agent?: AgentSnapshot | null;
+  agentError?: string | null;
 }
 
 function emptyEvidence(request: string): FederatedEvidence {
@@ -678,6 +682,7 @@ export function buildRun(inputs: RunInputs): WorkbenchRun {
     rawAnswer: answer,
     events: inputs.events ?? [],
     reply: inputs.reply ?? null,
+    ...(inputs.agent ? { agent: inputs.agent, agentError: inputs.agentError ?? null } : {}),
     route: inputs.route ?? null,
     validation: inputs.validation ?? null,
   };

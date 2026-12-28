@@ -24,13 +24,14 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO))
 
-from utils.agent.contracts import AgentRequest, envelope_from_synthesis, validate_envelope  # noqa: E402
+from utils.agent.contracts import AgentRequest, Budget, envelope_from_synthesis, validate_envelope  # noqa: E402
 from utils.agent.log import RunLog  # noqa: E402
 from utils.agent.runner import RegistryModel, drive, start  # noqa: E402
 from utils.agent.tests.scripted import FOUR_STEPS, ScriptedModel, toolbox  # noqa: E402
 from utils.llm.registry import load  # noqa: E402
 
-REQ = AgentRequest(question="How many matches did Norway play?", graph="wwc")
+# the limits this check was measured with; the defaults are higher since 2026-12-27
+REQ = AgentRequest(question="How many matches did Norway play?", graph="wwc", budget=Budget(steps=6, seconds=60))
 SYSTEM = ("You answer questions about a football (soccer) graph by calling tools. Each tool returns a "
           "result and a set handle (set:N) that later calls can build on. Call finish with the "
           "handles your answer rests on.")

@@ -15,6 +15,7 @@ from utils.agent.contracts import (
     SCHEMA_DIR,
     AgentRequest,
     AnswerEnvelope,
+    Budget,
     envelope_from_synthesis,
     validate_envelope,
 )
@@ -88,9 +89,16 @@ def test_clarification_must_resume_this_run():
 def test_request_defaults_and_federation():
     r = AgentRequest(question="q", graph=["attack", "capec"])
     assert r.graphs == ["attack", "capec"] and r.mode == "auto" and not r.interactive
-    assert r.budget.steps == 6
+    assert (r.budget.steps, r.budget.seconds) == (16, 600)
     with pytest.raises(ValidationError):
         AgentRequest(question="", graph="attack")
+
+
+@pytest.mark.parametrize("asked, steps, seconds", [({}, 16, 600), ({"steps": 3}, 3, 600), ({"seconds": 45}, 16, 45),
+                                                   ({"steps": 3, "seconds": 45}, 3, 45)])
+def test_an_unset_limit_is_the_measured_one_and_a_callers_own_holds(asked, steps, seconds):
+    r = AgentRequest.model_validate({"question": "q", "graph": "attack", "budget": asked})
+    assert r.budget == Budget(steps=steps, seconds=seconds)
 
 
 def test_comparable_drops_clock_keys():

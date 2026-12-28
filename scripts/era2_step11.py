@@ -1268,6 +1268,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--out", required=True)
     s.set_defaults(fn=cmd_score)
     args = ap.parse_args(argv)
+    os.environ["ARIADNE_AGENT_CLARIFY"] = "off"   # Step 11 measured the loop without the shared-name rules (on since D-044)
     return args.fn(args)
 
 

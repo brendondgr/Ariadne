@@ -1,0 +1,4264 @@
+{
+ "meta": {
+  "arm": "E",
+  "commit": "a5a4f283",
+  "load_end": [
+   24.783203125,
+   30.15234375,
+   37.97509765625
+  ],
+  "load_start": [
+   28.224609375,
+   31.80859375,
+   38.99853515625
+  ],
+  "model": "qwen40-35b",
+  "n": 30,
+  "name": "E_r3",
+  "parts": null,
+  "repeat": 3,
+  "seconds": 600.0,
+  "served_model": "qwen40-35b/248046",
+  "set": "docs/research/experiments/EXP-2026-12-023-era2-clarify-every-list/data/live-check/items.json",
+  "started": "2026-12-27T18:38:47-0500",
+  "steps": 16,
+  "stores": {
+   "attack": 4369,
+   "capec": 6374
+  },
+  "wall_s": 61.0,
+  "workers": 16
+ },
+ "rows": [
+  {
+   "alternatives": [],
+   "answer_text": "\"Evilnum\" is the name of 2 entries. Your question doesn't say which, so here are both.\n\nEvilnum (G0120): 3 results (technique).\nEvilnum is a financially motivated threat group that has been active since at least 2018.\n\nTechnique (3):\n- T1105 Ingress Tool Transfer\n- T1539 Steal Web Session Cookie\n- T1555 Credentials from Password Stores\n\nEVILNUM (S0568): 8 results (technique).\nEVILNUM is fully capable backdoor that was first identified in 2018.\n\nTechnique (8):\n- T1033 System Owner/User Discovery\n- T1041 Exfiltration Over C2 Channel\n- T1047 Windows Management Instrumentation\n- T1070 Indicator Removal\n- T1082 System Information Discovery\n- T1105 Ingress Tool Transfer\n- T1112 Modify Registry\n- T1539 Steal Web Session Cookie",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-196ffaea336f",
+   "completion_tokens": 205,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-196ffaea336f",
+   "ids": [
+    "T1033",
+    "T1041",
+    "T1047",
+    "T1070",
+    "T1082",
+    "T1105",
+    "T1112",
+    "T1539",
+    "T1555"
+   ],
+   "interpretations": [
+    {
+     "by": "every",
+     "chosen": null,
+     "lists": {
+      "G0120": [
+       "set:5"
+      ],
+      "S0568": [
+       "set:6"
+      ]
+     },
+     "name": "Evilnum",
+     "reason": "your question does not say which"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 6.0,
+   "part": "S",
+   "prompt_tokens": [
+    8687,
+    8838,
+    9034
+   ],
+   "reason": null,
+   "refusals": [],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:5",
+    "set:6"
+   ],
+   "sets": [
+    [
+     "T1105",
+     "T1539",
+     "T1555"
+    ],
+    [
+     "T1033",
+     "T1041",
+     "T1047",
+     "T1070",
+     "T1082",
+     "T1105",
+     "T1112",
+     "T1539"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Group",
+      "text": "Evilnum"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Evilnum (G0120) uses 3 techniques: Ingress Tool Transfer, Steal Web Session Cookie, and Credentials from Password Stores.",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 6.62,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "\"Evilnum\" is the name of 2 entries. Your question doesn't say which, so here are both.\n\nEvilnum (G0120): 8 results (sub technique).\nEvilnum is a financially motivated threat group that has been active since at least 2018.\n\nSubTechnique (8):\n- T1059.007 JavaScript\n- T1070.004 File Deletion\n- T1204.001 Malicious Link\n- T1219.002 Remote Desktop Software\n- T1497.001 System Checks\n- T1548.002 Bypass User Account Control\n- T1566.002 Spearphishing Link\n- T1574.001 DLL\n\nEVILNUM (S0568): 6 results (sub technique).\nEVILNUM is fully capable backdoor that was first identified in 2018.\n\nSubTechnique (6):\n- T1070.006 Timestomp\n- T1102.003 One-Way Communication\n- T1218.010 Regsvr32\n- T1218.011 Rundll32\n- T1518.001 Security Software Discovery\n- T1547.001 Registry Run Keys / Startup Folder",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-6b9d095f543d",
+   "completion_tokens": 299,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-6b9d095f543d",
+   "ids": [
+    "T1059.007",
+    "T1070.004",
+    "T1070.006",
+    "T1102.003",
+    "T1204.001",
+    "T1218.010",
+    "T1218.011",
+    "T1219.002",
+    "T1497.001",
+    "T1518.001",
+    "T1547.001",
+    "T1548.002",
+    "T1566.002",
+    "T1574.001"
+   ],
+   "interpretations": [
+    {
+     "by": "every",
+     "chosen": null,
+     "lists": {
+      "G0120": [
+       "set:5"
+      ],
+      "S0568": [
+       "set:6"
+      ]
+     },
+     "name": "Evilnum",
+     "reason": "your question does not say which"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 4,
+   "model_s": 8.23,
+   "part": "S",
+   "prompt_tokens": [
+    8693,
+    8844,
+    9122,
+    9344
+   ],
+   "reason": null,
+   "refusals": [
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:5",
+    "set:6"
+   ],
+   "sets": [
+    [
+     "T1059.007",
+     "T1070.004",
+     "T1204.001",
+     "T1219.002",
+     "T1497.001",
+     "T1548.002",
+     "T1566.002",
+     "T1574.001"
+    ],
+    [
+     "T1070.006",
+     "T1102.003",
+     "T1218.010",
+     "T1218.011",
+     "T1518.001",
+     "T1547.001"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Group",
+      "text": "Evilnum"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Evilnum (G0120) uses 8 sub-techniques, listed in set:2.",
+      "handles": [
+       "set:2"
+      ],
+      "values": [
+       {
+        "id": "G0120",
+        "property": "name",
+        "value": "Evilnum"
+       }
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "answer": "Evilnum uses 8 sub-techniques, all listed in set:2.",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "the stated value 'name' of 'G0120' is 'Evilnum', but this run read nothing read",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 8.89,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "\"Evilnum\" is the name of 2 entries. Your question doesn't say which, so here are both.\n\nEvilnum (G0120): 8 results (sub technique).\nEvilnum is a financially motivated threat group that has been active since at least 2018.\nname: Evilnum\n\nSubTechnique (8):\n- T1059.007 JavaScript\n- T1070.004 File Deletion\n- T1204.001 Malicious Link\n- T1219.002 Remote Desktop Software\n- T1497.001 System Checks\n- T1548.002 Bypass User Account Control\n- T1566.002 Spearphishing Link\n- T1574.001 DLL\n\nEVILNUM (S0568): 6 results (sub technique).\nEVILNUM is fully capable backdoor that was first identified in 2018.\nname: EVILNUM\n\nSubTechnique (6):\n- T1070.006 Timestomp\n- T1102.003 One-Way Communication\n- T1218.010 Regsvr32\n- T1218.011 Rundll32\n- T1518.001 Security Software Discovery\n- T1547.001 Registry Run Keys / Startup Folder",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-4e191fdc3021",
+   "completion_tokens": 540,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-4e191fdc3021",
+   "ids": [
+    "T1059.007",
+    "T1070.004",
+    "T1070.006",
+    "T1102.003",
+    "T1204.001",
+    "T1218.010",
+    "T1218.011",
+    "T1219.002",
+    "T1497.001",
+    "T1518.001",
+    "T1547.001",
+    "T1548.002",
+    "T1566.002",
+    "T1574.001"
+   ],
+   "interpretations": [
+    {
+     "by": "every",
+     "chosen": null,
+     "lists": {
+      "G0120": [
+       "set:5"
+      ],
+      "S0568": [
+       "set:6"
+      ]
+     },
+     "name": "Evilnum",
+     "reason": "your question does not say which"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 5,
+   "model_s": 12.99,
+   "part": "N",
+   "prompt_tokens": [
+    8698,
+    8849,
+    9127,
+    9446,
+    10016
+   ],
+   "reason": null,
+   "refusals": [
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:5",
+    "set:6"
+   ],
+   "sets": [
+    [
+     "T1059.007",
+     "T1070.004",
+     "T1204.001",
+     "T1219.002",
+     "T1497.001",
+     "T1548.002",
+     "T1566.002",
+     "T1574.001"
+    ],
+    [
+     "T1070.006",
+     "T1102.003",
+     "T1218.010",
+     "T1218.011",
+     "T1518.001",
+     "T1547.001"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Group",
+      "text": "Evilnum"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Evilnum (G0120) uses 8 sub-techniques: T1059.007 JavaScript, T1070.004 File Deletion, T1204.001 Malicious Link, T1219.002 Remote Desktop Software, T1497.001 System Checks, T1548.002 Bypass User Account Control, T1566.002 Spearphishing Link, and T1574.001 DLL.",
+      "handles": [
+       "set:2"
+      ],
+      "values": [
+       {
+        "id": "G0120",
+        "property": "name",
+        "value": "Evilnum"
+       }
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "target": "G0120"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "answer": "Evilnum (G0120) uses 8 sub-techniques: T1059.007 JavaScript, T1070.004 File Deletion, T1204.001 Malicious Link, T1219.002 Remote Desktop Software, T1497.001 System Checks, T1548.002 Bypass User Account Control, T1566.002 Spearphishing Link, and T1574.001 DLL.",
+      "handles": [
+       "set:2"
+      ],
+      "values": [
+       {
+        "id": "G0120",
+        "property": "name",
+        "value": "Evilnum"
+       }
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [
+    "Evilnum",
+    "EVILNUM"
+   ],
+   "verdicts": [
+    {
+     "detail": "the stated value 'name' of 'G0120' is 'Evilnum', but this run read nothing read",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 14.04,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "\"EVILNUM\" is the name of 2 entries. Your question doesn't say which, so here are both.\n\nEvilnum (G0120): 14 results (software or sub technique or technique).\nEvilnum is a financially motivated threat group that has been active since at least 2018.\n\nSoftware|SubTechnique|Technique (14):\n- S0284 More_eggs\n- S0349 LaZagne\n- S0568 EVILNUM\n- T1059.007 JavaScript\n- T1070.004 File Deletion\n- T1105 Ingress Tool Transfer\n- T1204.001 Malicious Link\n- T1219.002 Remote Desktop Software\n- T1497.001 System Checks\n- T1539 Steal Web Session Cookie\n- T1548.002 Bypass User Account Control\n- T1555 Credentials from Password Stores\n- T1566.002 Spearphishing Link\n- T1574.001 DLL\n\nEVILNUM (S0568): 14 results (sub technique or technique).\nEVILNUM is fully capable backdoor that was first identified in 2018.\n\nSubTechnique|Technique (14):\n- T1033 System Owner/User Discovery\n- T1041 Exfiltration Over C2 Channel\n- T1047 Windows Management Instrumentation\n- T1070 Indicator Removal\n- T1070.006 Timestomp\n- T1082 System Information Discovery\n- T1102.003 One-Way Communication\n- T1105 Ingress Tool Transfer\n- T1112 Modify Registry\n- T1218.010 Regsvr32\n- T1218.011 Rundll32\n- T1518.001 Security Software Discovery\n- T1539 Steal Web Session Cookie\n- T1547.001 Registry Run Keys / Startup Folder",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "LC-04",
+   "completion_tokens": 258,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "LC-04",
+   "ids": [
+    "S0284",
+    "S0349",
+    "S0568",
+    "T1033",
+    "T1041",
+    "T1047",
+    "T1059.007",
+    "T1070",
+    "T1070.004",
+    "T1070.006",
+    "T1082",
+    "T1102.003",
+    "T1105",
+    "T1112",
+    "T1204.001",
+    "T1218.010",
+    "T1218.011",
+    "T1219.002",
+    "T1497.001",
+    "T1518.001",
+    "T1539",
+    "T1547.001",
+    "T1548.002",
+    "T1555",
+    "T1566.002",
+    "T1574.001"
+   ],
+   "interpretations": [
+    {
+     "by": "every",
+     "chosen": null,
+     "lists": {
+      "G0120": [
+       "set:5"
+      ],
+      "S0568": [
+       "set:6"
+      ]
+     },
+     "name": "EVILNUM",
+     "reason": "your question does not say which"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 7.67,
+   "part": "S",
+   "prompt_tokens": [
+    8688,
+    8828,
+    9076
+   ],
+   "reason": null,
+   "refusals": [],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:5",
+    "set:6"
+   ],
+   "sets": [
+    [
+     "S0284",
+     "S0349",
+     "S0568",
+     "T1059.007",
+     "T1070.004",
+     "T1105",
+     "T1204.001",
+     "T1219.002",
+     "T1497.001",
+     "T1539",
+     "T1548.002",
+     "T1555",
+     "T1566.002",
+     "T1574.001"
+    ],
+    [
+     "T1033",
+     "T1041",
+     "T1047",
+     "T1070",
+     "T1070.006",
+     "T1082",
+     "T1102.003",
+     "T1105",
+     "T1112",
+     "T1218.010",
+     "T1218.011",
+     "T1518.001",
+     "T1539",
+     "T1547.001"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "EVILNUM"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": "set:1",
+      "relation": "USES"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "EVILNUM (S0568) uses 14 techniques/sub-techniques, including System Owner/User Discovery, Exfiltration Over C2 Channel, WMI, Indicator Removal (Timestomp), System Information Discovery, One-Way Communication, Ingress Tool Transfer, Modify Registry, and Regsvr32.",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 9.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "\"Evilnum\" is the name of 2 entries. Your question doesn't say which, so here are both.\n\nEvilnum (G0120): 3 results (technique).\nEvilnum is a financially motivated threat group that has been active since at least 2018.\n\nTechnique (3):\n- T1105 Ingress Tool Transfer\n- T1539 Steal Web Session Cookie\n- T1555 Credentials from Password Stores\n\nEVILNUM (S0568): 8 results (technique).\nEVILNUM is fully capable backdoor that was first identified in 2018.\n\nTechnique (8):\n- T1033 System Owner/User Discovery\n- T1041 Exfiltration Over C2 Channel\n- T1047 Windows Management Instrumentation\n- T1070 Indicator Removal\n- T1082 System Information Discovery\n- T1105 Ingress Tool Transfer\n- T1112 Modify Registry\n- T1539 Steal Web Session Cookie",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "LC-05",
+   "completion_tokens": 363,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "LC-05",
+   "ids": [
+    "T1033",
+    "T1041",
+    "T1047",
+    "T1070",
+    "T1082",
+    "T1105",
+    "T1112",
+    "T1539",
+    "T1555"
+   ],
+   "interpretations": [
+    {
+     "by": "every",
+     "chosen": null,
+     "lists": {
+      "G0120": [
+       "set:4"
+      ],
+      "S0568": [
+       "set:5"
+      ]
+     },
+     "name": "Evilnum",
+     "reason": "your question does not say which"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 5,
+   "model_s": 9.45,
+   "part": "S",
+   "prompt_tokens": [
+    8687,
+    8830,
+    9069,
+    9279,
+    9472
+   ],
+   "reason": null,
+   "refusals": [
+    "invalid_request",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:4",
+    "set:5"
+   ],
+   "sets": [
+    [
+     "T1105",
+     "T1539",
+     "T1555"
+    ],
+    [
+     "T1033",
+     "T1041",
+     "T1047",
+     "T1070",
+     "T1082",
+     "T1105",
+     "T1112",
+     "T1539"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Group",
+      "text": "evilnum"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "G0120",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": "G0120",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Evilnum (G0120) uses 3 techniques: Ingress Tool Transfer (T1105), Steal Web Session Cookie (T1539), and Credentials from Password Stores (T1555).",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "answer": "Evilnum uses 3 techniques: Ingress Tool Transfer (T1105), Steal Web Session Cookie (T1539), and Credentials from Password Stores (T1555).",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "the answer names ['G0120'], which no cited set holds",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 10.38,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "\"EVILNUM\" is the name of 2 entries. Your question doesn't say which, so here are both.\n\nEvilnum (G0120): 8 results (sub technique).\nEvilnum is a financially motivated threat group that has been active since at least 2018.\n\nSubTechnique (8):\n- T1059.007 JavaScript\n- T1070.004 File Deletion\n- T1204.001 Malicious Link\n- T1219.002 Remote Desktop Software\n- T1497.001 System Checks\n- T1548.002 Bypass User Account Control\n- T1566.002 Spearphishing Link\n- T1574.001 DLL\n\nEVILNUM (S0568): 6 results (sub technique).\nEVILNUM is fully capable backdoor that was first identified in 2018.\n\nSubTechnique (6):\n- T1070.006 Timestomp\n- T1102.003 One-Way Communication\n- T1218.010 Regsvr32\n- T1218.011 Rundll32\n- T1518.001 Security Software Discovery\n- T1547.001 Registry Run Keys / Startup Folder",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "LC-06",
+   "completion_tokens": 287,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "LC-06",
+   "ids": [
+    "T1059.007",
+    "T1070.004",
+    "T1070.006",
+    "T1102.003",
+    "T1204.001",
+    "T1218.010",
+    "T1218.011",
+    "T1219.002",
+    "T1497.001",
+    "T1518.001",
+    "T1547.001",
+    "T1548.002",
+    "T1566.002",
+    "T1574.001"
+   ],
+   "interpretations": [
+    {
+     "by": "every",
+     "chosen": null,
+     "lists": {
+      "G0120": [
+       "set:5"
+      ],
+      "S0568": [
+       "set:6"
+      ]
+     },
+     "name": "EVILNUM",
+     "reason": "your question does not say which"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 4,
+   "model_s": 7.9,
+   "part": "S",
+   "prompt_tokens": [
+    8692,
+    8858,
+    9043,
+    9283
+   ],
+   "reason": null,
+   "refusals": [
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:5",
+    "set:6"
+   ],
+   "sets": [
+    [
+     "T1059.007",
+     "T1070.004",
+     "T1204.001",
+     "T1219.002",
+     "T1497.001",
+     "T1548.002",
+     "T1566.002",
+     "T1574.001"
+    ],
+    [
+     "T1070.006",
+     "T1102.003",
+     "T1218.010",
+     "T1218.011",
+     "T1518.001",
+     "T1547.001"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Group",
+      "text": "EVILNUM"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "EVILNUM is a Software (not a Group) in this graph; it uses 6 sub-techniques, listed in set:2.",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 8.86,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "\"Evilnum\" is the name of 2 entries. Your question doesn't say which, so here are both.\n\nEvilnum (G0120): 8 results (sub technique).\nEvilnum is a financially motivated threat group that has been active since at least 2018.\n\nSubTechnique (8):\n- T1059.007 JavaScript\n- T1070.004 File Deletion\n- T1204.001 Malicious Link\n- T1219.002 Remote Desktop Software\n- T1497.001 System Checks\n- T1548.002 Bypass User Account Control\n- T1566.002 Spearphishing Link\n- T1574.001 DLL\n\nEVILNUM (S0568): 6 results (sub technique).\nEVILNUM is fully capable backdoor that was first identified in 2018.\n\nSubTechnique (6):\n- T1070.006 Timestomp\n- T1102.003 One-Way Communication\n- T1218.010 Regsvr32\n- T1218.011 Rundll32\n- T1518.001 Security Software Discovery\n- T1547.001 Registry Run Keys / Startup Folder",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "LC-07",
+   "completion_tokens": 591,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "LC-07",
+   "ids": [
+    "T1059.007",
+    "T1070.004",
+    "T1070.006",
+    "T1102.003",
+    "T1204.001",
+    "T1218.010",
+    "T1218.011",
+    "T1219.002",
+    "T1497.001",
+    "T1518.001",
+    "T1547.001",
+    "T1548.002",
+    "T1566.002",
+    "T1574.001"
+   ],
+   "interpretations": [
+    {
+     "by": "every",
+     "chosen": null,
+     "lists": {
+      "G0120": [
+       "set:5"
+      ],
+      "S0568": [
+       "set:6"
+      ]
+     },
+     "name": "Evilnum",
+     "reason": "your question does not say which"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 5,
+   "model_s": 14.12,
+   "part": "S",
+   "prompt_tokens": [
+    8690,
+    8871,
+    9344,
+    9896,
+    10117
+   ],
+   "reason": null,
+   "refusals": [
+    "invalid_request",
+    "invalid_request",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:5",
+    "set:6"
+   ],
+   "sets": [
+    [
+     "T1059.007",
+     "T1070.004",
+     "T1204.001",
+     "T1219.002",
+     "T1497.001",
+     "T1548.002",
+     "T1566.002",
+     "T1574.001"
+    ],
+    [
+     "T1070.006",
+     "T1102.003",
+     "T1218.010",
+     "T1218.011",
+     "T1518.001",
+     "T1547.001"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "evilnum"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "G0120",
+      "relation": "USES",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "from": "S0568",
+      "relation": "USES",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": "G0120",
+      "relation": "USES",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": "S0568",
+      "relation": "USES",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "\"Evilnum\" matches two entities: the group Evilnum (G0120), which uses 8 sub-techniques (set:1), and the software EVILNUM (S0568), which uses 6 sub-techniques (set:2).",
+      "handles": [
+       "set:1",
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "answer": "\"Evilnum\" matches two entities: the group Evilnum, which uses 8 sub-techniques (set:1), and the software EVILNUM, which uses 6 sub-techniques (set:2).",
+      "handles": [
+       "set:1",
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "the answer names ['G0120', 'S0568'], which no cited set holds",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 15.24,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "\"Evilnum\" is the name of 2 entries. Your question doesn't say which, so here are both.\n\nEvilnum (G0120): 3 results (technique).\nEvilnum is a financially motivated threat group that has been active since at least 2018.\n\nTechnique (3):\n- T1105 Ingress Tool Transfer\n- T1539 Steal Web Session Cookie\n- T1555 Credentials from Password Stores\n\nEVILNUM (S0568): 8 results (technique).\nEVILNUM is fully capable backdoor that was first identified in 2018.\n\nTechnique (8):\n- T1033 System Owner/User Discovery\n- T1041 Exfiltration Over C2 Channel\n- T1047 Windows Management Instrumentation\n- T1070 Indicator Removal\n- T1082 System Information Discovery\n- T1105 Ingress Tool Transfer\n- T1112 Modify Registry\n- T1539 Steal Web Session Cookie",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "LC-08",
+   "completion_tokens": 181,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "LC-08",
+   "ids": [
+    "T1033",
+    "T1041",
+    "T1047",
+    "T1070",
+    "T1082",
+    "T1105",
+    "T1112",
+    "T1539",
+    "T1555"
+   ],
+   "interpretations": [
+    {
+     "by": "every",
+     "chosen": null,
+     "lists": {
+      "G0120": [
+       "set:5"
+      ],
+      "S0568": [
+       "set:6"
+      ]
+     },
+     "name": "Evilnum",
+     "reason": "your question does not say which"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 5.73,
+   "part": "S",
+   "prompt_tokens": [
+    8688,
+    8839,
+    9035
+   ],
+   "reason": null,
+   "refusals": [],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:5",
+    "set:6"
+   ],
+   "sets": [
+    [
+     "T1105",
+     "T1539",
+     "T1555"
+    ],
+    [
+     "T1033",
+     "T1041",
+     "T1047",
+     "T1070",
+     "T1082",
+     "T1105",
+     "T1112",
+     "T1539"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Group",
+      "text": "Evilnum"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Evilnum (G0120) uses 3 techniques: Ingress Tool Transfer, Steal Web Session Cookie, and Credentials from Password Stores.",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 6.73,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Evilnum (G0120) uses 3 techniques: Ingress Tool Transfer (T1105), Steal Web Session Cookie (T1539), and Credentials from Password Stores (T1555).\n\nTechnique (3):\n- T1105 Ingress Tool Transfer\n- T1539 Steal Web Session Cookie\n- T1555 Credentials from Password Stores",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "LC-09",
+   "completion_tokens": 198,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "LC-09",
+   "ids": [
+    "T1105",
+    "T1539",
+    "T1555"
+   ],
+   "interpretations": [
+    {
+     "by": "kind",
+     "chosen": "G0120",
+     "lists": {},
+     "name": "Evilnum",
+     "reason": "your question calls it a group"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 6.06,
+   "part": "H",
+   "prompt_tokens": [
+    8689,
+    8840,
+    9036
+   ],
+   "reason": null,
+   "refusals": [],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:2"
+   ],
+   "sets": [
+    [
+     "T1105",
+     "T1539",
+     "T1555"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Group",
+      "text": "Evilnum"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Evilnum (G0120) uses 3 techniques: Ingress Tool Transfer (T1105), Steal Web Session Cookie (T1539), and Credentials from Password Stores (T1555).",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 7.07,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Evilnum (G0120) uses 8 sub-techniques, listed in set:2.\n\nSubTechnique (8):\n- T1059.007 JavaScript\n- T1070.004 File Deletion\n- T1204.001 Malicious Link\n- T1219.002 Remote Desktop Software\n- T1497.001 System Checks\n- T1548.002 Bypass User Account Control\n- T1566.002 Spearphishing Link\n- T1574.001 DLL",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "LC-10",
+   "completion_tokens": 175,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "LC-10",
+   "ids": [
+    "T1059.007",
+    "T1070.004",
+    "T1204.001",
+    "T1219.002",
+    "T1497.001",
+    "T1548.002",
+    "T1566.002",
+    "T1574.001"
+   ],
+   "interpretations": [
+    {
+     "by": "kind",
+     "chosen": "G0120",
+     "lists": {},
+     "name": "Evilnum",
+     "reason": "your question calls it a group"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 5.72,
+   "part": "H",
+   "prompt_tokens": [
+    8692,
+    8843,
+    9121
+   ],
+   "reason": null,
+   "refusals": [],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:2"
+   ],
+   "sets": [
+    [
+     "T1059.007",
+     "T1070.004",
+     "T1204.001",
+     "T1219.002",
+     "T1497.001",
+     "T1548.002",
+     "T1566.002",
+     "T1574.001"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Group",
+      "text": "Evilnum"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Evilnum (G0120) uses 8 sub-techniques, listed in set:2.",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 6.68,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "The Evilnum group uses 3 techniques: Ingress Tool Transfer (T1105), Steal Web Session Cookie (T1539), and Credentials from Password Stores (T1555).\n\nTechnique (3):\n- T1105 Ingress Tool Transfer\n- T1539 Steal Web Session Cookie\n- T1555 Credentials from Password Stores",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "LC-11",
+   "completion_tokens": 192,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "LC-11",
+   "ids": [
+    "T1105",
+    "T1539",
+    "T1555"
+   ],
+   "interpretations": [
+    {
+     "by": "kind",
+     "chosen": "G0120",
+     "lists": {},
+     "name": "Evilnum",
+     "reason": "your question calls it a group"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 5.34,
+   "part": "H",
+   "prompt_tokens": [
+    8690,
+    8841,
+    9037
+   ],
+   "reason": null,
+   "refusals": [],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:2"
+   ],
+   "sets": [
+    [
+     "T1105",
+     "T1539",
+     "T1555"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Group",
+      "text": "Evilnum"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "The Evilnum group uses 3 techniques: Ingress Tool Transfer (T1105), Steal Web Session Cookie (T1539), and Credentials from Password Stores (T1555).",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 6.3,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "EVILNUM (S0568) uses 8 techniques, including System Owner/User Discovery, Exfiltration Over C2 Channel, Windows Management Instrumentation, Indicator Removal, System Information Discovery, Ingress Tool Transfer, Modify Registry, and Steal Web Session Cookie.\n\nTechnique (8):\n- T1033 System Owner/User Discovery\n- T1041 Exfiltration Over C2 Channel\n- T1047 Windows Management Instrumentation\n- T1070 Indicator Removal\n- T1082 System Information Discovery\n- T1105 Ingress Tool Transfer\n- T1112 Modify Registry\n- T1539 Steal Web Session Cookie",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "LC-12",
+   "completion_tokens": 290,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "LC-12",
+   "ids": [
+    "T1033",
+    "T1041",
+    "T1047",
+    "T1070",
+    "T1082",
+    "T1105",
+    "T1112",
+    "T1539"
+   ],
+   "interpretations": [
+    {
+     "by": "kind",
+     "chosen": "S0568",
+     "lists": {},
+     "name": "EVILNUM",
+     "reason": "your question calls it a software"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 4,
+   "model_s": 8.42,
+   "part": "H",
+   "prompt_tokens": [
+    8690,
+    8841,
+    9025,
+    9255
+   ],
+   "reason": null,
+   "refusals": [
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:2"
+   ],
+   "sets": [
+    [
+     "T1033",
+     "T1041",
+     "T1047",
+     "T1070",
+     "T1082",
+     "T1105",
+     "T1112",
+     "T1539"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Software",
+      "text": "EVILNUM"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "EVILNUM (S0568) uses 8 techniques, including System Owner/User Discovery, Exfiltration Over C2 Channel, Windows Management Instrumentation, Indicator Removal, System Information Discovery, Ingress Tool Transfer, Modify Registry, and Steal Web Session Cookie.",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 9.42,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "EVILNUM (S0568) uses 6 sub-techniques: T1070.006 Timestomp, T1102.003 One-Way Communication, T1218.010 Regsvr32, T1218.011 Rundll32, T1518.001 Security Software Discovery, and T1547.001 Registry Run Keys / Startup Folder.\n\nSubTechnique (6):\n- T1070.006 Timestomp\n- T1102.003 One-Way Communication\n- T1218.010 Regsvr32\n- T1218.011 Rundll32\n- T1518.001 Security Software Discovery\n- T1547.001 Registry Run Keys / Startup Folder",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "LC-13",
+   "completion_tokens": 310,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "LC-13",
+   "ids": [
+    "T1070.006",
+    "T1102.003",
+    "T1218.010",
+    "T1218.011",
+    "T1518.001",
+    "T1547.001"
+   ],
+   "interpretations": [
+    {
+     "by": "kind",
+     "chosen": "S0568",
+     "lists": {},
+     "name": "EVILNUM",
+     "reason": "your question calls it a software"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 4,
+   "model_s": 8.12,
+   "part": "H",
+   "prompt_tokens": [
+    8693,
+    8844,
+    9029,
+    9269
+   ],
+   "reason": null,
+   "refusals": [
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:2"
+   ],
+   "sets": [
+    [
+     "T1070.006",
+     "T1102.003",
+     "T1218.010",
+     "T1218.011",
+     "T1518.001",
+     "T1547.001"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Software",
+      "text": "EVILNUM"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "EVILNUM (S0568) uses 6 sub-techniques: T1070.006 Timestomp, T1102.003 One-Way Communication, T1218.010 Regsvr32, T1218.011 Rundll32, T1518.001 Security Software Discovery, and T1547.001 Registry Run Keys / Startup Folder.",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 9.42,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "EVILNUM (S0568) uses 8 techniques, including System Owner/User Discovery, Exfiltration Over C2 Channel, Windows Management Instrumentation, Indicator Removal, System Information Discovery, Ingress Tool Transfer, Modify Registry, and Steal Web Session Cookie.\n\nTechnique (8):\n- T1033 System Owner/User Discovery\n- T1041 Exfiltration Over C2 Channel\n- T1047 Windows Management Instrumentation\n- T1070 Indicator Removal\n- T1082 System Information Discovery\n- T1105 Ingress Tool Transfer\n- T1112 Modify Registry\n- T1539 Steal Web Session Cookie",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "LC-14",
+   "completion_tokens": 260,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "LC-14",
+   "ids": [
+    "T1033",
+    "T1041",
+    "T1047",
+    "T1070",
+    "T1082",
+    "T1105",
+    "T1112",
+    "T1539"
+   ],
+   "interpretations": [
+    {
+     "by": "kind",
+     "chosen": "S0568",
+     "lists": {},
+     "name": "EVILNUM",
+     "reason": "your question calls it a software"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 4,
+   "model_s": 6.98,
+   "part": "H",
+   "prompt_tokens": [
+    8690,
+    8841,
+    9025,
+    9255
+   ],
+   "reason": null,
+   "refusals": [
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:2"
+   ],
+   "sets": [
+    [
+     "T1033",
+     "T1041",
+     "T1047",
+     "T1070",
+     "T1082",
+     "T1105",
+     "T1112",
+     "T1539"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Software",
+      "text": "EVILNUM"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "EVILNUM (S0568) uses 8 techniques, including System Owner/User Discovery, Exfiltration Over C2 Channel, Windows Management Instrumentation, Indicator Removal, System Information Discovery, Ingress Tool Transfer, Modify Registry, and Steal Web Session Cookie.",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 8.27,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "EVILNUM (S0568) uses 8 techniques, including System Owner/User Discovery, Exfiltration Over C2 Channel, Windows Management Instrumentation, and Steal Web Session Cookie.\n\nTechnique (8):\n- T1033 System Owner/User Discovery\n- T1041 Exfiltration Over C2 Channel\n- T1047 Windows Management Instrumentation\n- T1070 Indicator Removal\n- T1082 System Information Discovery\n- T1105 Ingress Tool Transfer\n- T1112 Modify Registry\n- T1539 Steal Web Session Cookie",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "LC-15",
+   "completion_tokens": 465,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "LC-15",
+   "ids": [
+    "T1033",
+    "T1041",
+    "T1047",
+    "T1070",
+    "T1082",
+    "T1105",
+    "T1112",
+    "T1539"
+   ],
+   "interpretations": [],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 6,
+   "model_s": 12.0,
+   "part": "H",
+   "prompt_tokens": [
+    8695,
+    8857,
+    9041,
+    9271,
+    9510,
+    10280
+   ],
+   "reason": null,
+   "refusals": [
+    "invalid_request",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:2"
+   ],
+   "sets": [
+    [
+     "T1033",
+     "T1041",
+     "T1047",
+     "T1070",
+     "T1082",
+     "T1105",
+     "T1112",
+     "T1539"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Software",
+      "text": "S0568"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "EVILNUM (S0568) uses 8 techniques, including System Owner/User Discovery, Exfiltration Over C2 Channel, Windows Management Instrumentation, and Steal Web Session Cookie.",
+      "handles": [
+       "set:2"
+      ],
+      "values": [
+       {
+        "id": "S0568",
+        "property": "name",
+        "value": "EVILNUM"
+       }
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "target": "S0568"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "answer": "EVILNUM (S0568) uses 8 techniques, including System Owner/User Discovery, Exfiltration Over C2 Channel, Windows Management Instrumentation, and Steal Web Session Cookie.",
+      "handles": [
+       "set:2"
+      ],
+      "values": [
+       {
+        "id": "S0568",
+        "property": "name",
+        "value": "EVILNUM"
+       }
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [
+    "EVILNUM"
+   ],
+   "verdicts": [
+    {
+     "detail": "the stated value 'name' of 'S0568' is 'EVILNUM', but this run read nothing read",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 12.98,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Evilnum (G0120) uses 8 sub-techniques: T1059.007, T1070.004, T1204.001, T1219.002, T1497.001, T1548.002, T1566.002 and T1574.001.\n\nSubTechnique (8):\n- T1059.007 JavaScript\n- T1070.004 File Deletion\n- T1204.001 Malicious Link\n- T1219.002 Remote Desktop Software\n- T1497.001 System Checks\n- T1548.002 Bypass User Account Control\n- T1566.002 Spearphishing Link\n- T1574.001 DLL",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "LC-16",
+   "completion_tokens": 249,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "LC-16",
+   "ids": [
+    "T1059.007",
+    "T1070.004",
+    "T1204.001",
+    "T1219.002",
+    "T1497.001",
+    "T1548.002",
+    "T1566.002",
+    "T1574.001"
+   ],
+   "interpretations": [
+    {
+     "by": "identifier",
+     "chosen": "G0120",
+     "lists": {},
+     "name": "Evilnum",
+     "reason": "your question writes G0120"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 6.48,
+   "part": "H",
+   "prompt_tokens": [
+    8697,
+    8848,
+    9126
+   ],
+   "reason": null,
+   "refusals": [],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:2"
+   ],
+   "sets": [
+    [
+     "T1059.007",
+     "T1070.004",
+     "T1204.001",
+     "T1219.002",
+     "T1497.001",
+     "T1548.002",
+     "T1566.002",
+     "T1574.001"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Group",
+      "text": "Evilnum"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Evilnum (G0120) uses 8 sub-techniques: T1059.007, T1070.004, T1204.001, T1219.002, T1497.001, T1548.002, T1566.002 and T1574.001.",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 7.45,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "EVILNUM (S0568): 8 results (technique) and 6 results (sub technique).\nname: EVILNUM\n\nTechnique (8):\n- T1033 System Owner/User Discovery\n- T1041 Exfiltration Over C2 Channel\n- T1047 Windows Management Instrumentation\n- T1070 Indicator Removal\n- T1082 System Information Discovery\n- T1105 Ingress Tool Transfer\n- T1112 Modify Registry\n- T1539 Steal Web Session Cookie\n\nSubTechnique (6):\n- T1070.006 Timestomp\n- T1102.003 One-Way Communication\n- T1218.010 Regsvr32\n- T1218.011 Rundll32\n- T1518.001 Security Software Discovery\n- T1547.001 Registry Run Keys / Startup Folder",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-8d4348f1382c",
+   "completion_tokens": 1227,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-8d4348f1382c",
+   "ids": [
+    "T1033",
+    "T1041",
+    "T1047",
+    "T1070",
+    "T1070.006",
+    "T1082",
+    "T1102.003",
+    "T1105",
+    "T1112",
+    "T1218.010",
+    "T1218.011",
+    "T1518.001",
+    "T1539",
+    "T1547.001"
+   ],
+   "interpretations": [
+    {
+     "by": "link",
+     "chosen": "S0568",
+     "lists": {},
+     "name": "Evilnum",
+     "reason": "your question names Regsvr32, which is linked to this one only"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 7,
+   "model_s": 21.27,
+   "part": "P1",
+   "prompt_tokens": [
+    8695,
+    8984,
+    9503,
+    9878,
+    10156,
+    10408,
+    10978
+   ],
+   "reason": null,
+   "refusals": [
+    "empty",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:11",
+    "set:12"
+   ],
+   "sets": [
+    [
+     "T1033",
+     "T1041",
+     "T1047",
+     "T1070",
+     "T1082",
+     "T1105",
+     "T1112",
+     "T1539"
+    ],
+    [
+     "T1070.006",
+     "T1102.003",
+     "T1218.010",
+     "T1218.011",
+     "T1518.001",
+     "T1547.001"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "Evilnum"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "text": "Regsvr32"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "from": "set:2",
+      "relation": "USES"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "op": "=",
+      "property": "stix_type",
+      "set": "set:3",
+      "value": "technique"
+     },
+     "name": "filter"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Evilnum (G0120), which uses Regsvr32 (T1218.010), uses 3 techniques (set:5) and 8 sub-techniques (set:6).",
+      "handles": [
+       "set:5",
+       "set:6"
+      ],
+      "values": [
+       {
+        "id": "G0120",
+        "property": "name",
+        "value": "Evilnum"
+       }
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "target": "G0120"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "answer": "Evilnum (G0120), which uses Regsvr32 (T1218.010), uses 3 techniques (set:5) and 8 sub-techniques (set:6).",
+      "handles": [
+       "set:5",
+       "set:6"
+      ],
+      "values": [
+       {
+        "id": "G0120",
+        "property": "name",
+        "value": "Evilnum"
+       }
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [
+    "EVILNUM"
+   ],
+   "verdicts": [
+    {
+     "detail": "the stated value 'name' of 'G0120' is 'Evilnum', but this run read nothing read",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 22.25,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Evilnum (G0120) does use Bypass User Account Control (T1548.002), so its full technique set applies: 3 techniques (T1105 Ingress Tool Transfer, T1539 Steal Web Session Cookie, T1555 Credentials from Password Stores) and 8 sub-techniques (T1059.007 JavaScript, T1070.004 File Deletion, T1204.001 Malicious Link, T1219.002 Remote Desktop Software, T1497.001 System Checks, T1548.002 Bypass User Account Control, T1566.002 Spearphishing Link, T1574.001 DLL).\n\nmixed (14):\n- S0284 More_eggs\n- S0349 LaZagne\n- S0568 EVILNUM\n- T1059.007 JavaScript\n- T1070.004 File Deletion\n- T1105 Ingress Tool Transfer\n- T1204.001 Malicious Link\n- T1219.002 Remote Desktop Software\n- T1497.001 System Checks\n- T1539 Steal Web Session Cookie\n- T1548.002 Bypass User Account Control\n- T1555 Credentials from Password Stores\n- T1566.002 Spearphishing Link\n- T1574.001 DLL\n\nTechnique (3):\n- T1105 Ingress Tool Transfer\n- T1539 Steal Web Session Cookie\n- T1555 Credentials from Password Stores\n\nSubTechnique (8):\n- T1059.007 JavaScript\n- T1070.004 File Deletion\n- T1204.001 Malicious Link\n- T1219.002 Remote Desktop Software\n- T1497.001 System Checks\n- T1548.002 Bypass User Account Control\n- T1566.002 Spearphishing Link\n- T1574.001 DLL",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-6b1b18d0f496",
+   "completion_tokens": 1386,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-6b1b18d0f496",
+   "ids": [
+    "S0284",
+    "S0349",
+    "S0568",
+    "T1059.007",
+    "T1070.004",
+    "T1105",
+    "T1204.001",
+    "T1219.002",
+    "T1497.001",
+    "T1539",
+    "T1548.002",
+    "T1555",
+    "T1566.002",
+    "T1574.001"
+   ],
+   "interpretations": [
+    {
+     "by": "link",
+     "chosen": "G0120",
+     "lists": {},
+     "name": "Evilnum",
+     "reason": "your question names Bypass User Account Control, which is linked to this one only"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 5,
+   "model_s": 21.97,
+   "part": "P1",
+   "prompt_tokens": [
+    8697,
+    8997,
+    9251,
+    9505,
+    9934
+   ],
+   "reason": null,
+   "refusals": [],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:3",
+    "set:5",
+    "set:6"
+   ],
+   "sets": [
+    [
+     "S0284",
+     "S0349",
+     "S0568",
+     "T1059.007",
+     "T1070.004",
+     "T1105",
+     "T1204.001",
+     "T1219.002",
+     "T1497.001",
+     "T1539",
+     "T1548.002",
+     "T1555",
+     "T1566.002",
+     "T1574.001"
+    ],
+    [
+     "T1105",
+     "T1539",
+     "T1555"
+    ],
+    [
+     "T1059.007",
+     "T1070.004",
+     "T1204.001",
+     "T1219.002",
+     "T1497.001",
+     "T1548.002",
+     "T1566.002",
+     "T1574.001"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Group",
+      "text": "Evilnum"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "text": "Bypass User Account Control"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": "set:1",
+      "relation": "USES"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "set:2",
+      "relation": "USES",
+      "to_label": "Group"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Evilnum (G0120) does use Bypass User Account Control (T1548.002), so its full technique set applies: 3 techniques (T1105 Ingress Tool Transfer, T1539 Steal Web Session Cookie, T1555 Credentials from Password Stores) and 8 sub-techniques (T1059.007 JavaScript, T1070.004 File Deletion, T1204.001 Malicious Link, T1219.002 Remote Desktop Software, T1497.001 System Checks, T1548.002 Bypass User Account Control, T1566.002 Spearphishing Link, T1574.001 DLL).",
+      "handles": [
+       "set:3",
+       "set:5",
+       "set:6"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 22.8,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "EVILNUM (S0568): 8 results (technique).\nname: EVILNUM\n\nTechnique (8):\n- T1033 System Owner/User Discovery\n- T1041 Exfiltration Over C2 Channel\n- T1047 Windows Management Instrumentation\n- T1070 Indicator Removal\n- T1082 System Information Discovery\n- T1105 Ingress Tool Transfer\n- T1112 Modify Registry\n- T1539 Steal Web Session Cookie",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "LC-19",
+   "completion_tokens": 4037,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "LC-19",
+   "ids": [
+    "T1033",
+    "T1041",
+    "T1047",
+    "T1070",
+    "T1082",
+    "T1105",
+    "T1112",
+    "T1539"
+   ],
+   "interpretations": [
+    {
+     "by": "link",
+     "chosen": "S0568",
+     "lists": {},
+     "name": "Evilnum",
+     "reason": "your question names Rundll32, which is linked to this one only"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 16,
+   "model_s": 52.6,
+   "part": "P1",
+   "prompt_tokens": [
+    8694,
+    8983,
+    9179,
+    9457,
+    9743,
+    10492,
+    10681,
+    10931,
+    11446,
+    11999,
+    12446,
+    12700,
+    12829,
+    13061,
+    13382,
+    14152
+   ],
+   "reason": null,
+   "refusals": [
+    "empty",
+    "empty",
+    "invalid_request",
+    "empty",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:18"
+   ],
+   "sets": [
+    [
+     "T1033",
+     "T1041",
+     "T1047",
+     "T1070",
+     "T1082",
+     "T1105",
+     "T1112",
+     "T1539"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "Evilnum"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "text": "Rundll32"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "op": "=",
+      "property": "attack_id",
+      "set": "set:4",
+      "value": "T1218.011"
+     },
+     "name": "filter"
+    },
+    {
+     "arguments": {
+      "label": "Software",
+      "text": "Rundll32"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "G0120"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Software"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "set:2",
+      "relation": "USES",
+      "to_label": "Group"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "op": "=",
+      "property": "attack_id",
+      "set": "set:7",
+      "value": "G0120"
+     },
+     "name": "filter"
+    },
+    {
+     "arguments": {
+      "from": "set:6",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": "set:6",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": "set:6",
+      "relation": "USES",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "op": "=",
+      "property": "attack_id",
+      "set": "set:9",
+      "value": "T1218.011"
+     },
+     "name": "filter"
+    },
+    {
+     "arguments": {
+      "op": "=",
+      "property": "attack_id",
+      "set": "set:8",
+      "value": "T1218.011"
+     },
+     "name": "filter"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "set:10",
+      "relation": "USES",
+      "to_label": "Software"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "a": "set:11",
+      "b": "set:6",
+      "op": "intersect"
+     },
+     "name": "set_op"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": "set:12",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "The Evilnum software that uses Rundll32 is S0568 EVILNUM (the only software used by the Evilnum group that uses sub-technique T1218.011); its techniques are the 8 in set:13. For reference, the Evilnum group itself (G0120) uses 3 techniques (set:3).",
+      "handles": [
+       "set:13",
+       "set:3",
+       "set:12"
+      ],
+      "values": [
+       {
+        "id": "S0568",
+        "property": "name",
+        "value": "EVILNUM"
+       },
+       {
+        "id": "T1218.011",
+        "property": "name",
+        "value": "Rundll32"
+       }
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "target": "S0568"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "answer": "The Evilnum software that uses Rundll32 is S0568 EVILNUM \u2014 the only software used by the Evilnum group that uses sub-technique T1218.011 \u2014 and its techniques are the 8 in set:13. For reference, the Evilnum group itself (G0120) uses 3 techniques (set:3).",
+      "handles": [
+       "set:13",
+       "set:3",
+       "set:12"
+      ],
+      "values": [
+       {
+        "id": "S0568",
+        "property": "name",
+        "value": "EVILNUM"
+       }
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [
+    "EVILNUM"
+   ],
+   "verdicts": [
+    {
+     "detail": "the stated value 'name' of 'S0568' is 'EVILNUM', but this run read nothing read",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 54.26,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Evilnum does use LaZagne, and the sub-techniques it uses are the 8 in set:3 (T1059.007 JavaScript, T1070.004 File Deletion, T1204.001 Malicious Link, T1219.002 Remote Desktop Software, T1497.001 System Checks, T1548.002 Bypass User Account Control, T1566.002 Spearphishing Link, T1574.001 DLL).\n\nSubTechnique (8):\n- T1059.007 JavaScript\n- T1070.004 File Deletion\n- T1204.001 Malicious Link\n- T1219.002 Remote Desktop Software\n- T1497.001 System Checks\n- T1548.002 Bypass User Account Control\n- T1566.002 Spearphishing Link\n- T1574.001 DLL\n\nSoftware (3):\n- S0284 More_eggs\n- S0349 LaZagne\n- S0568 EVILNUM",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "LC-20",
+   "completion_tokens": 943,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "LC-20",
+   "ids": [
+    "S0284",
+    "S0349",
+    "S0568",
+    "T1059.007",
+    "T1070.004",
+    "T1204.001",
+    "T1219.002",
+    "T1497.001",
+    "T1548.002",
+    "T1566.002",
+    "T1574.001"
+   ],
+   "interpretations": [
+    {
+     "by": "link",
+     "chosen": "G0120",
+     "lists": {},
+     "name": "Evilnum",
+     "reason": "your question names LaZagne, which is linked to this one only"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 5,
+   "model_s": 17.42,
+   "part": "P1",
+   "prompt_tokens": [
+    8696,
+    8991,
+    9447,
+    9636,
+    9983
+   ],
+   "reason": null,
+   "refusals": [
+    "invalid_request",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:3",
+    "set:4"
+   ],
+   "sets": [
+    [
+     "T1059.007",
+     "T1070.004",
+     "T1204.001",
+     "T1219.002",
+     "T1497.001",
+     "T1548.002",
+     "T1566.002",
+     "T1574.001"
+    ],
+    [
+     "S0284",
+     "S0349",
+     "S0568"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Group",
+      "text": "Evilnum"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Software",
+      "text": "LaZagne"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "from": "set:2",
+      "relation": "USES",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Software"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Evilnum (G0120) does use LaZagne (S0349), and the sub-techniques it uses are the 8 in set:3 \u2014 e.g. T1059.007 JavaScript, T1070.004 File Deletion, T1204.001 Malicious Link, T1219.002 Remote Desktop Software, T1497.001 System Checks, T1548.002 Bypass User Account Control, T1566.002 Spearphishing Link, T1574.001 DLL.",
+      "handles": [
+       "set:3",
+       "set:4"
+      ],
+      "values": [
+       {
+        "id": "G0120",
+        "property": "name",
+        "value": "Evilnum"
+       }
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "answer": "Evilnum does use LaZagne, and the sub-techniques it uses are the 8 in set:3 (T1059.007 JavaScript, T1070.004 File Deletion, T1204.001 Malicious Link, T1219.002 Remote Desktop Software, T1497.001 System Checks, T1548.002 Bypass User Account Control, T1566.002 Spearphishing Link, T1574.001 DLL).",
+      "handles": [
+       "set:3",
+       "set:4"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "the stated value 'name' of 'G0120' is 'Evilnum', but this run read nothing read",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 18.07,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "\"Local Account\" is the name of 2 entries. Your question doesn't say which, so here are both.\n\nLocal Account (T1087.001): 1 result (technique).\nAdversaries may attempt to get a listing of local system accounts.\n\nTechnique (1):\n- T1087 Account Discovery\n\nLocal Account (T1136.001): 1 result (technique).\nAdversaries may create a local account to maintain access to victim systems.\n\nTechnique (1):\n- T1136 Create Account",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-5bba2f29e53b",
+   "completion_tokens": 329,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-5bba2f29e53b",
+   "ids": [
+    "T1087",
+    "T1136"
+   ],
+   "interpretations": [
+    {
+     "by": "every",
+     "chosen": null,
+     "lists": {
+      "T1087.001": [
+       "set:4"
+      ],
+      "T1136.001": [
+       "set:5"
+      ]
+     },
+     "name": "Local Account",
+     "reason": "your question does not say which"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 7.0,
+   "part": "S",
+   "prompt_tokens": [
+    8689,
+    8937,
+    9112
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:4",
+    "set:5"
+   ],
+   "sets": [
+    [
+     "T1087"
+    ],
+    [
+     "T1136"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "SubTechnique",
+      "text": "Local Account"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1087.001",
+       "T1136.001"
+      ],
+      "relation": "HAS_SUBTECHNIQUE",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Two techniques contain a \"Local Account\" sub-technique: Account Discovery (T1087, parent of T1087.001) and Create Account (T1136, parent of T1136.001).",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 7.24,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "\"Spearphishing Attachment\" is the name of 2 entries. Your question doesn't say which, so here are both.\n\nSpearphishing Attachment (T1566.001): 1 result (detection strategy).\nAdversaries may send spearphishing emails with a malicious attachment in an attempt to gain access to victim systems.\n\nDetectionStrategy (1):\n- DET0236 Detection Strategy for Spearphishing Attachment across OS Platforms\n\nSpearphishing Attachment (T1598.002): 1 result (detection strategy).\nAdversaries may send spearphishing messages with a malicious attachment to elicit sensitive information that can be used during targeting.\n\nDetectionStrategy (1):\n- DET0865 Detection of Spearphishing Attachment",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-63d11b738503",
+   "completion_tokens": 325,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-63d11b738503",
+   "ids": [
+    "DET0236",
+    "DET0865"
+   ],
+   "interpretations": [
+    {
+     "by": "every",
+     "chosen": null,
+     "lists": {
+      "T1566.001": [
+       "set:4"
+      ],
+      "T1598.002": [
+       "set:5"
+      ]
+     },
+     "name": "Spearphishing Attachment",
+     "reason": "your question does not say which"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 7.62,
+   "part": "S",
+   "prompt_tokens": [
+    8690,
+    8956,
+    9140
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:4",
+    "set:5"
+   ],
+   "sets": [
+    [
+     "DET0236"
+    ],
+    [
+     "DET0865"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Technique",
+      "text": "Spearphishing Attachment"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1566.001",
+       "T1598.002"
+      ],
+      "relation": "DETECTS",
+      "to_label": "DetectionStrategy"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Two detection strategies detect Spearphishing Attachment (both the T1566.001 and T1598.002 sub-techniques of that name): DET0236 \"Detection Strategy for Spearphishing Attachment across OS Platforms\" and DET0865 \"Detection of Spearphishing Attachment\".",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 7.89,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "\"Carbanak\" is the name of 2 entries. Your question doesn't say which, so here are both.\n\nCarbanak (G0008): 3 results (technique).\nCarbanak is a cybercriminal group that has used Carbanak malware to target financial institutions since at least 2013.\n\nTechnique (3):\n- T1078 Valid Accounts\n- T1219 Remote Access Tools\n- T1686 Disable or Modify System Firewall\n\nCarbanak (S0030): 7 results (technique).\nCarbanak is a full-featured, remote backdoor used by a group of the same name (Carbanak).\n\nTechnique (7):\n- T1003 OS Credential Dumping\n- T1012 Query Registry\n- T1027 Obfuscated Files or Information\n- T1030 Data Transfer Size Limits\n- T1057 Process Discovery\n- T1113 Screen Capture\n- T1219 Remote Access Tools",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-4f3436b525e1",
+   "completion_tokens": 210,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-4f3436b525e1",
+   "ids": [
+    "T1003",
+    "T1012",
+    "T1027",
+    "T1030",
+    "T1057",
+    "T1078",
+    "T1113",
+    "T1219",
+    "T1686"
+   ],
+   "interpretations": [
+    {
+     "by": "every",
+     "chosen": null,
+     "lists": {
+      "G0008": [
+       "set:5"
+      ],
+      "S0030": [
+       "set:6"
+      ]
+     },
+     "name": "Carbanak",
+     "reason": "your question does not say which"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 4.92,
+   "part": "S",
+   "prompt_tokens": [
+    8691,
+    8884,
+    9077
+   ],
+   "reason": null,
+   "refusals": [],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:5",
+    "set:6"
+   ],
+   "sets": [
+    [
+     "T1078",
+     "T1219",
+     "T1686"
+    ],
+    [
+     "T1003",
+     "T1012",
+     "T1027",
+     "T1030",
+     "T1057",
+     "T1113",
+     "T1219"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Group",
+      "text": "Carbanak"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Carbanak (G0008) uses 3 techniques: Valid Accounts (T1078), Remote Access Tools (T1219), and Disable or Modify System Firewall (T1686).",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 5.18,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "\"Cloud Account\" is the name of 2 entries. Your question doesn't say which, so here are both.\n\nCloud Account (T1087.004): 1 result (technique).\nAdversaries may attempt to get a listing of cloud accounts.\n\nTechnique (1):\n- T1087 Account Discovery\n\nCloud Account (T1136.003): 1 result (technique).\nAdversaries may create a cloud account to maintain access to victim systems.\n\nTechnique (1):\n- T1136 Create Account",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-cb5d575f4fbe",
+   "completion_tokens": 413,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-cb5d575f4fbe",
+   "ids": [
+    "T1087",
+    "T1136"
+   ],
+   "interpretations": [
+    {
+     "by": "every",
+     "chosen": null,
+     "lists": {
+      "T1087.004": [
+       "set:4"
+      ],
+      "T1136.003": [
+       "set:5"
+      ]
+     },
+     "name": "Cloud Account",
+     "reason": "your question does not say which"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 8.9,
+   "part": "S",
+   "prompt_tokens": [
+    8686,
+    8934,
+    9109
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:4",
+    "set:5"
+   ],
+   "sets": [
+    [
+     "T1087"
+    ],
+    [
+     "T1136"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "SubTechnique",
+      "text": "Cloud Account"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1087.004",
+       "T1136.003"
+      ],
+      "relation": "HAS_SUBTECHNIQUE",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Two techniques contain a sub-technique named \"Cloud Account\": Account Discovery (T1087, parent of T1087.004) and Create Account (T1136, parent of T1136.003).",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 9.42,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "\"FunnyDream\" is the name of 2 entries. Your question doesn't say which, so here are both.\n\nFunnyDream (C0007): 7 results (technique).\nFunnyDream was a suspected Chinese cyber espionage campaign that targeted government and foreign organizations in Malaysia, the Philippines, Taiwan, Vietnam, ...\n\nTechnique (7):\n- T1016 System Network Configuration Discovery\n- T1018 Remote System Discovery\n- T1047 Windows Management Instrumentation\n- T1049 System Network Connections Discovery\n- T1057 Process Discovery\n- T1082 System Information Discovery\n- T1105 Ingress Tool Transfer\n\nFunnyDream (S1044): 23 results (technique).\nFunnyDream is a backdoor with multiple components that was used during the FunnyDream campaign since at least 2019, primarily for execution and exfiltration.\n\nTechnique (23):\n- T1001 Data Obfuscation\n- T1005 Data from Local System\n- T1010 Application Window Discovery\n- T1012 Query Registry\n- T1016 System Network Configuration Discovery\n- T1018 Remote System Discovery\n- T1025 Data from Removable Media\n- T1033 System Owner/User Discovery\n- T1041 Exfiltration Over C2 Channel\n- T1047 Windows Management Instrumentation\n- T1057 Process Discovery\n- T1070 Indicator Removal\n- T1083 File and Directory Discovery\n- T1090 Proxy\n- T1095 Non-Application Layer Protocol\n- T1105 Ingress Tool Transfer\n- T1106 Native API\n- T1113 Screen Capture\n- T1119 Automated Collection\n- T1120 Peripheral Device Discovery\n- T1124 System Time Discovery\n- T1572 Protocol Tunneling\n- T1680 Local Storage Discovery",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-318ff5557866",
+   "completion_tokens": 617,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-318ff5557866",
+   "ids": [
+    "T1001",
+    "T1005",
+    "T1010",
+    "T1012",
+    "T1016",
+    "T1018",
+    "T1025",
+    "T1033",
+    "T1041",
+    "T1047",
+    "T1049",
+    "T1057",
+    "T1070",
+    "T1082",
+    "T1083",
+    "T1090",
+    "T1095",
+    "T1105",
+    "T1106",
+    "T1113",
+    "T1119",
+    "T1120",
+    "T1124",
+    "T1572",
+    "T1680"
+   ],
+   "interpretations": [
+    {
+     "by": "every",
+     "chosen": null,
+     "lists": {
+      "C0007": [
+       "set:5"
+      ],
+      "S1044": [
+       "set:6"
+      ]
+     },
+     "name": "FunnyDream",
+     "reason": "your question does not say which"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 5,
+   "model_s": 11.18,
+   "part": "S",
+   "prompt_tokens": [
+    8688,
+    8891,
+    9366,
+    9819,
+    10099
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor",
+    "invalid_request",
+    "invalid_request",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:5",
+    "set:6"
+   ],
+   "sets": [
+    [
+     "T1016",
+     "T1018",
+     "T1047",
+     "T1049",
+     "T1057",
+     "T1082",
+     "T1105"
+    ],
+    [
+     "T1001",
+     "T1005",
+     "T1010",
+     "T1012",
+     "T1016",
+     "T1018",
+     "T1025",
+     "T1033",
+     "T1041",
+     "T1047",
+     "T1057",
+     "T1070",
+     "T1083",
+     "T1090",
+     "T1095",
+     "T1105",
+     "T1106",
+     "T1113",
+     "T1119",
+     "T1120",
+     "T1124",
+     "T1572",
+     "T1680"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "FunnyDream"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": [
+       "S1044"
+      ],
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "from": [
+       "C0007"
+      ],
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": [
+       "S1044"
+      ],
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": [
+       "C0007"
+      ],
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "\"FunnyDream\" is ambiguous: the Software S1044 uses 23 techniques (set:1), while the Campaign C0007 uses 7 techniques (set:2). Both sets are cited.",
+      "handles": [
+       "set:1",
+       "set:2"
+      ],
+      "values": [
+       {
+        "id": "S1044",
+        "property": "name",
+        "value": "FunnyDream (Software)"
+       },
+       {
+        "id": "C0007",
+        "property": "name",
+        "value": "FunnyDream (Campaign)"
+       }
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "answer": "\"FunnyDream\" is ambiguous: the Software S1044 uses 23 techniques (set:1), while the Campaign C0007 uses 7 techniques (set:2). Both sets are cited.",
+      "handles": [
+       "set:1",
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "the stated value 'name' of 'S1044' is 'FunnyDream (Software)', but this run read nothing read",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 11.7,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "One analytic implements Detection of DNS Server (DET0862): Analytic 1994 (AN1994).\n\nAnalytic (1):\n- AN1994 Analytic 1994",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-6fc13f53eeeb",
+   "completion_tokens": 254,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-6fc13f53eeeb",
+   "ids": [
+    "AN1994"
+   ],
+   "interpretations": [
+    {
+     "by": "identifier",
+     "chosen": "DET0862",
+     "lists": {},
+     "name": "Detection of DNS Server",
+     "reason": "your question writes DET0862"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 4,
+   "model_s": 6.43,
+   "part": "H",
+   "prompt_tokens": [
+    8694,
+    8927,
+    9083,
+    9262
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:1"
+   ],
+   "sets": [
+    [
+     "AN1994"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "DetectionStrategy",
+      "text": "Detection of DNS Server"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "DET0862",
+      "relation": "HAS_ANALYTIC"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": "DET0862",
+      "relation": "HAS_ANALYTIC"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "One analytic implements Detection of DNS Server (DET0862): Analytic 1994 (AN1994).",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 6.73,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Yes \u2014 one campaign. \"Code Repositories\" names two sub-techniques (T1213.003, Collection, and T1593.003, Reconnaissance); only T1213.003 is used by a campaign, the SolarWinds Compromise (C0024), while T1593.003 has no campaigns attached.\n\nCampaign (1):\n- C0024 SolarWinds Compromise",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-e518b7137cff",
+   "completion_tokens": 910,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-e518b7137cff",
+   "ids": [
+    "C0024"
+   ],
+   "interpretations": [
+    {
+     "by": "only_result",
+     "chosen": "T1213.003",
+     "lists": {},
+     "name": "Code Repositories",
+     "reason": "the other finds nothing"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 7,
+   "model_s": 16.42,
+   "part": "H",
+   "prompt_tokens": [
+    8689,
+    8942,
+    9103,
+    9345,
+    9643,
+    9837,
+    11857
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor",
+    "invalid_request",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:1"
+   ],
+   "sets": [
+    [
+     "C0024"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Software",
+      "text": "Code Repositories"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1213.003",
+       "T1593.003"
+      ],
+      "relation": "USES",
+      "to_label": "Campaign"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "from": [
+       "C0024"
+      ],
+      "relation": "USES",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": [
+       "C0024"
+      ],
+      "relation": "USES",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "op": "=",
+      "property": "id",
+      "set": "set:2",
+      "value": [
+       "T1213.003",
+       "T1593.003"
+      ]
+     },
+     "name": "filter"
+    },
+    {
+     "arguments": {
+      "target": "T1213.003"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "T1593.003"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "answer": "Yes \u2014 one campaign. \"Code Repositories\" names two sub-techniques (T1213.003, Collection, and T1593.003, Reconnaissance); only T1213.003 is used by a campaign, the SolarWinds Compromise (C0024), while T1593.003 has no campaigns attached.",
+      "handles": [
+       "set:1"
+      ],
+      "values": [
+       {
+        "id": "T1213.003",
+        "property": "name",
+        "value": "Code Repositories"
+       },
+       {
+        "id": "T1593.003",
+        "property": "name",
+        "value": "Code Repositories"
+       }
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [
+    "Code Repositories"
+   ],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 17.14,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "One software uses T1648 (Serverless Execution): Pacu (S1091).\n\nSoftware (1):\n- S1091 Pacu",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CG-e058a526bb53",
+   "completion_tokens": 259,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CG-e058a526bb53",
+   "ids": [
+    "S1091"
+   ],
+   "interpretations": [],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 6.01,
+   "part": "U",
+   "prompt_tokens": [
+    8690,
+    8855,
+    9005
+   ],
+   "reason": null,
+   "refusals": [],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:2"
+   ],
+   "sets": [
+    [
+     "S1091"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Technique",
+      "text": "T1648"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Software"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "One software uses T1648 (Serverless Execution): Pacu (S1091).",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 6.2,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "The pattern is \"WSDL Scanning\" \u2014 probing a web service's WSDL interface definition to reveal invocation details \u2014 and it has 5 mitigations: protect or limit access to the WSDL file, review the functions the WSDL exposes for injection vulnerabilities, ensure the WSDL does not expose unintended functions/APIs, watch the function naming convention (guessable names are entry points), and validate received messages against the WSDL schema (an incomplete solution).\n\nMitigation (5):\n- capec:attack-pattern:95:mitigation:1\n- capec:attack-pattern:95:mitigation:2\n- capec:attack-pattern:95:mitigation:3\n- capec:attack-pattern:95:mitigation:4\n- capec:attack-pattern:95:mitigation:5",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CG-9626705a820c",
+   "completion_tokens": 752,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CG-9626705a820c",
+   "ids": [
+    "CAPEC ATTACK PATTERN 95 MITIGATION 1",
+    "CAPEC ATTACK PATTERN 95 MITIGATION 2",
+    "CAPEC ATTACK PATTERN 95 MITIGATION 3",
+    "CAPEC ATTACK PATTERN 95 MITIGATION 4",
+    "CAPEC ATTACK PATTERN 95 MITIGATION 5"
+   ],
+   "interpretations": [],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 7,
+   "model_s": 13.74,
+   "part": "U",
+   "prompt_tokens": [
+    6885,
+    7281,
+    7439,
+    7682,
+    7851,
+    8774,
+    9015
+   ],
+   "reason": null,
+   "refusals": [
+    "not_in_card",
+    "invalid_request",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:1"
+   ],
+   "sets": [
+    [
+     "CAPEC ATTACK PATTERN 95 MITIGATION 1",
+     "CAPEC ATTACK PATTERN 95 MITIGATION 2",
+     "CAPEC ATTACK PATTERN 95 MITIGATION 3",
+     "CAPEC ATTACK PATTERN 95 MITIGATION 4",
+     "CAPEC ATTACK PATTERN 95 MITIGATION 5"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "web service interface definition WSDL probing"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "text": "WSDL"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "CAPEC-95",
+      "relation": "HAS_MITIGATION"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": "CAPEC-95",
+      "relation": "HAS_MITIGATION"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "target": "set:1"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "capec:attack-pattern:95:mitigation:1"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "capec:attack-pattern:95:mitigation:2"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "capec:attack-pattern:95:mitigation:3"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "capec:attack-pattern:95:mitigation:4"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "capec:attack-pattern:95:mitigation:5"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "answer": "The pattern is CAPEC-95 \"WSDL Scanning\" (probing a web service's WSDL interface definition to reveal invocation details), and it has 5 mitigations: protect/limit access to the WSDL file, review the functions the WSDL exposes for injection vulnerabilities, ensure the WSDL doesn't expose unintended functions/APIs, watch the function naming convention (guessable names are entry points), and validate received messages against the WSDL schema (an incomplete solution).",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "answer": "The pattern is \"WSDL Scanning\" \u2014 probing a web service's WSDL interface definition to reveal invocation details \u2014 and it has 5 mitigations: protect or limit access to the WSDL file, review the functions the WSDL exposes for injection vulnerabilities, ensure the WSDL does not expose unintended functions/APIs, watch the function naming convention (guessable names are entry points), and validate received messages against the WSDL schema (an incomplete solution).",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "the answer names ['CAPEC-95'], which no cited set holds",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 14.47,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "The Symlink Attack (CAPEC-132) requires the skill \"To create symlinks\" (skill level: Low) \u2014 the other required skill, identifying files and creating symlinks during the file-operation time window, is the High-level one.\n\nSkill (1):\n- capec:attack-pattern:132:skill:1",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CG-36c6f3e5e738",
+   "completion_tokens": 861,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CG-36c6f3e5e738",
+   "ids": [
+    "CAPEC ATTACK PATTERN 132 SKILL 1"
+   ],
+   "interpretations": [],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 7,
+   "model_s": 14.18,
+   "part": "U",
+   "prompt_tokens": [
+    6891,
+    7798,
+    7955,
+    8154,
+    8518,
+    9024,
+    9189
+   ],
+   "reason": null,
+   "refusals": [
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:2"
+   ],
+   "sets": [
+    [
+     "CAPEC ATTACK PATTERN 132 SKILL 1"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "symbolic link victim opens endpoint instead of expected file"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "text": "symbolic link"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "CAPEC-132",
+      "relation": "REQUIRES_SKILL"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": "CAPEC-132",
+      "relation": "REQUIRES_SKILL"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "target": "capec:attack-pattern:132:skill:1"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "capec:attack-pattern:132:skill:2"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "capec:attack-pattern:132"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "op": "contains_text",
+      "property": "description",
+      "set": "set:1",
+      "value": "create symlinks"
+     },
+     "name": "filter"
+    },
+    {
+     "arguments": {
+      "answer": "The Symlink Attack (CAPEC-132) requires the skill \"To create symlinks\" (skill level: Low) \u2014 the other required skill, identifying files and creating symlinks during the file-operation time window, is the High-level one.",
+      "handles": [
+       "set:2"
+      ],
+      "values": [
+       {
+        "id": "capec:attack-pattern:132:skill:1",
+        "property": "description",
+        "value": "To create symlinks"
+       },
+       {
+        "id": "capec:attack-pattern:132:skill:1",
+        "property": "level",
+        "value": "Low"
+       }
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [
+    "To create symlinks",
+    "Low"
+   ],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 15.03,
+   "wrap_up": false
+  }
+ ]
+}

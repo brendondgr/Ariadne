@@ -49,7 +49,8 @@ export function buildRunFromStoredTurn(
         grounded: payload.route === "graph",
       };
     }
-    acc.route = acc.route ?? payload.route;
+    // An agent turn's content is its run, not a pipeline route.
+    acc.route = acc.route ?? (acc.agent ? null : payload.route);
     acc.validation = acc.validation ?? payload.validation;
     acc.status = (payload.status as WorkbenchRun["status"]) || acc.status;
     if (typeof payload.exit_code === "number") acc.exitCode = payload.exit_code as WorkbenchRun["exitCode"];

@@ -297,13 +297,14 @@ def test_interactive_run_pauses_and_resumes_where_it_asked(log):
     assert paused.clarification.questions[0].options[0].label == "Norway (women)"
     assert log.run(rid)["state"] == "needs_clarification"
     assert drive(log, rid, ScriptedModel(steps), toolbox()) == paused        # still waiting
-    resume(log, rid, {"Which Norway?": "Norway (women)"})
+    resume(log, rid, [{"choice": "Norway (women)"}])
     msgs = rebuild(log.events(rid))
-    assert json.loads(msgs[-1]["content"]) == {"answers": {"Which Norway?": "Norway (women)"}}
+    assert json.loads(msgs[-1]["content"]) == {"answers": [
+        {"question": "Women's or men's team?", "chosen": "Norway (women)"}]}
     env = drive(log, rid, ScriptedModel(steps), toolbox())
     assert env.status == "answered" and env.trace.tools[0] == "ask_caller"
     with pytest.raises(ValueError):
-        resume(log, rid, {})                                                  # not paused any more
+        resume(log, rid, [])                                                  # not paused any more
 
 
 def test_non_interactive_run_never_pauses(log):
@@ -330,7 +331,7 @@ def test_a_crash_while_paused_resumes_cleanly(tmp_path):
         rid = start(lg, req)
         drive(lg, rid, ScriptedModel(steps), toolbox())
     with RunLog(path, commit="c") as lg:                     # a new process, later
-        resume(lg, rid, {"Which Norway?": "Norway (women)"})
+        resume(lg, rid, [{"choice": "Norway (women)"}])
     with RunLog(path, commit="c") as lg:
         assert drive(lg, rid, ScriptedModel(steps), toolbox()).status == "answered"
 

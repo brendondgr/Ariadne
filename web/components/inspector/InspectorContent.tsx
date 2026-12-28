@@ -30,7 +30,8 @@ export function InspectorContent({ run, onClose }: { run: WorkbenchRun; onClose:
             <span className="text-[12px] text-[#c9c6bd]">— {turnLabel}</span>
           </div>
           <div className="flex items-center gap-1.5">
-            <RunController />
+            {/* replays the pipeline's stages; an agent answer has none */}
+            {!run.agent && <RunController />}
             <button
               type="button"
               onClick={onClose}
@@ -42,22 +43,31 @@ export function InspectorContent({ run, onClose }: { run: WorkbenchRun; onClose:
             </button>
           </div>
         </div>
-        <InspectorTabs />
+        {!run.agent && <InspectorTabs />}
       </div>
 
-      <ProgressMeter run={run} />
+      {run.agent ? (
+        // The tabs and the meter describe the pipeline, which did not run here.
+        <p className="px-4 pt-1 text-[13px] leading-relaxed text-text-muted">
+          The steps behind an agent answer aren’t shown here yet.
+        </p>
+      ) : (
+        <>
+          <ProgressMeter run={run} />
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-3.5">
-        {/* Remount + fade the active tab on switch. No exit animation / no
-            AnimatePresence mode="wait" here: the trace tab's heavy nested-motion
-            subtree never settled its exit, which stalled tab switching. */}
-        <motion.div key={activeTab} variants={tabFade} initial="hidden" animate="show">
-          {activeTab === "trace" && <TraceTab run={run} />}
-          {activeTab === "evidence" && <EvidenceTab evidence={run.evidence} />}
-          {activeTab === "join" && <JoinIndexTab candidates={run.joinIndex} joinKey={run.joinKey} />}
-          {activeTab === "raw" && <RawJsonTab run={run} />}
-        </motion.div>
-      </div>
+          <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6 pt-3.5">
+            {/* Remount + fade the active tab on switch. No exit animation / no
+                AnimatePresence mode="wait" here: the trace tab's heavy nested-motion
+                subtree never settled its exit, which stalled tab switching. */}
+            <motion.div key={activeTab} variants={tabFade} initial="hidden" animate="show">
+              {activeTab === "trace" && <TraceTab run={run} />}
+              {activeTab === "evidence" && <EvidenceTab evidence={run.evidence} />}
+              {activeTab === "join" && <JoinIndexTab candidates={run.joinIndex} joinKey={run.joinKey} />}
+              {activeTab === "raw" && <RawJsonTab run={run} />}
+            </motion.div>
+          </div>
+        </>
+      )}
     </div>
   );
 }

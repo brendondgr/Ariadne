@@ -19,6 +19,7 @@ from utils.agent.contracts import AgentRequest, AnswerEnvelope
 from utils.agent.handles import HandleStore
 from utils.agent.log import RunLog
 from utils.agent.multigraph import Graphs
+from utils.agent.readings import MAX_LISTS, Judge, Readings, clarify_on
 from utils.agent.prompt import prompt_hash, system_prompt
 from utils.agent.runner import ToolBox
 from utils.agent.tools import Tools, backend_for
@@ -34,13 +35,22 @@ def _needs_handle(spec: dict[str, Any]) -> bool:
 def open_session(catalog: Catalog, backend: Any, handles: HandleStore, *, interactive: bool = False,
                  stop_rule: str = "validator", result_form: str = "views",
                  decide: Callable[..., bool | None] | None = None, name_dataset: str | None = None,
-                 parallel: int = L.PARALLEL) -> tuple[L.Session, Tools]:
+                 parallel: int = L.PARALLEL, judge: Judge | None = None,
+                 clarify: bool | None = None, max_lists: int = MAX_LISTS,
+                 model_decides: bool = False) -> tuple[L.Session, Tools]:
     """The session for one run. Only the tools that run are offered: one that would only refuse
-    teaches the model nothing, and a question that needs it should end ``not_expressible``."""
+    teaches the model nothing, and a question that needs it should end ``not_expressible``.
+
+    Unless ``ARIADNE_AGENT_CLARIFY`` is off, shared names are read by rule (A1-A11), and the model is shown the same tools and prompt whether or not the caller can be asked.
+    ``clarify`` overrides the switch. When the question does not say which entry it means, up to
+    ``max_lists`` lists are shown together; above that the caller is asked (A6, A7). Only hard evidence decides; with
+    ``model_decides`` the run's model may also decide from descriptive words (A5)."""
     if result_form not in L.RESULT_FORMS:
         raise ValueError(f"result_form must be one of {L.RESULT_FORMS}")
     tools = Tools(catalog, backend, handles, name_dataset=name_dataset, for_loop=True)
     rows = result_form != "views"
+    clarify = (clarify_on() if clarify is None else clarify) and not rows and backend is not None
+    interactive = interactive and not clarify
     box = ToolBox()
     for name, tool in tools.toolbox().tools.items():
         # a rows-form run is shown no handle, so a tool that must be given one is not offered
@@ -54,6 +64,8 @@ def open_session(catalog: Catalog, backend: Any, handles: HandleStore, *, intera
         box=box, handles=handles, check=check, stop_rule="model" if rows else stop_rule, system=system,
         compose=None if rows else A.composer_for(backend), shape=A.rows_form(result_form) if rows else None,
         finish_spec=finish_spec, parallel=parallel, prompt_hash=prompt_hash(system),
+        readings=Readings(catalog, tools, judge=judge if model_decides else None, max_lists=max_lists) if clarify else None,
+        offer_ask=not clarify,
         extra={"result_form": result_form})
     return session, tools
 
@@ -117,13 +129,17 @@ def ask(request: AgentRequest, model: Any, catalogs: dict[str, Catalog], clients
         if len(names) == 1:
             g = names[0]
             handles = HandleStore(log_path, rid)
+            if any(e.type == "clarification" and e.payload.get("by") == "rule" for e in log.events(rid)):
+                session_kw["clarify"] = True        # a run the rules paused is finished by them, whatever the switch says now
             try:
                 session, _ = open_session(catalogs[g], backend_for(catalogs[g], clients[g]), handles,
-                                          interactive=request.interactive, **session_kw)
+                                          interactive=request.interactive, judge=model, **session_kw)
                 return L.drive(log, rid, model, session)
             finally:
                 handles.close()
         session_kw.pop("result_form", None)
+        for k in ("max_lists", "model_decides"):            # the shared-name rules read one graph
+            session_kw.pop(k, None)
         session, _, close = open_graphs_session(
             {g: catalogs[g] for g in names}, {g: backend_for(catalogs[g], clients[g]) for g in names},
             log_path, rid, interactive=request.interactive, **session_kw)

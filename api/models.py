@@ -349,6 +349,41 @@ class ConversationQueryRequest(BaseModel):
     verify: bool = False
     narrate: bool = False
     thinking_budget: int | None = Field(default=None, ge=0, le=65536)
+    #: Let the agent loop answer this turn (Era 2, Step 12). Off by default: the
+    #: turn then runs exactly as before and ``graph`` is not read.
+    agent: bool = False
+    #: With ``agent``: the one graph the question is put to.
+    graph: str | None = None
+
+    @model_validator(mode="after")
+    def _agent_needs_a_graph(self) -> "ConversationQueryRequest":
+        if self.agent and not self.graph:
+            raise ValueError("an agent turn needs a graph")
+        return self
+
+
+class AgentInfoResponse(BaseModel):
+    """What the composer's Agent switch offers."""
+
+    graphs: list[str]
+    #: May the agent ask back when a name is shared (``ARIADNE_AGENT_CLARIFY``, on by default)?
+    asks: bool
+
+
+class AgentAnswerRequest(BaseModel):
+    conversation_id: str = Field(min_length=1)
+    run_id: str = Field(min_length=1)
+    #: One answer for each question the run asked; checked against the run
+    #: (``utils.agent.contracts.ClarifyAnswer``). Omitted: carry on a run that was
+    #: interrupted.
+    answers: list[dict] | None = None
+
+
+class AgentSwitchRequest(BaseModel):
+    conversation_id: str = Field(min_length=1)
+    run_id: str = Field(min_length=1)
+    #: The identifier of the other reading.
+    reading: str = Field(min_length=1)
 
 
 # ---------------------------------------------------------------------------

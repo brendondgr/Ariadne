@@ -1,0 +1,512 @@
+[
+ {
+  "id": "CL-2ef99a5ae5a4",
+  "ask": "Relation DETECTS: A DetectionStrategy detects a Technique or SubTechnique. The known entity is the source of that relation. The question asks for every sub-technique on the other side; call them 'sub-technique' or 'sub-techniques'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Detection of Domains",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Detection of Domains\" is (such as 'detection strategy').",
+   "The question must also contain this name exactly: Analytic 1995 (a analytic). Use it to say which \"Detection of Domains\" is meant: the one linked to it by HAS_ANALYTIC (A DetectionStrategy is implemented by an Analytic (DetectionStrategy -> Analytic, from x_mitre_analytic_refs).). Ask nothing about that second entity."
+  ]
+ },
+ {
+  "id": "CL-97296d80dbe9",
+  "ask": "Relation USES: A Group or Software uses a Technique/SubTechnique; a Technique uses Software. The known entity is the source of that relation. The question asks for every technique on the other side; call them 'technique' or 'techniques'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: AppleJeus",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"AppleJeus\" is (such as 'software').",
+   "The question must also contain this name exactly: Launch Daemon (a sub-technique). Use it to say which \"AppleJeus\" is meant: the one linked to it by USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.). Ask nothing about that second entity."
+  ]
+ },
+ {
+  "id": "CL-9f59ad5b6046",
+  "ask": "Relation HAS_ANALYTIC: A DetectionStrategy is implemented by an Analytic (DetectionStrategy -> Analytic, from x_mitre_analytic_refs). The known entity is the source of that relation. The question asks for every analytic on the other side; call them 'analytic' or 'analytics'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Detection of Server",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Detection of Server\" is (such as 'detection strategy').",
+   "Add a short phrase of context that says nothing about the known entity itself: who it is for, when it is needed, how it will be used or how it should be sorted. Use a different phrase in every question."
+  ]
+ },
+ {
+  "id": "CL-cb5d575f4fbe",
+  "ask": "Relation HAS_SUBTECHNIQUE: A Technique contains a SubTechnique. The known entity is the target of that relation. The question asks for every technique on the other side; call them 'technique' or 'techniques'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Cloud Account",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Cloud Account\" is (such as 'sub-technique').",
+   "Add nothing else about the known entity: no hint, context or purpose."
+  ]
+ },
+ {
+  "id": "CL-7c559af1b1a9",
+  "ask": "Relation MITIGATES: A Mitigation reduces risk for a Technique. The known entity is the target of that relation. The question asks for every mitigation on the other side; call them 'mitigation' or 'mitigations'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Web Services",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Web Services\" is (such as 'sub-technique').",
+   "Add nothing else about the known entity: no hint, context or purpose."
+  ]
+ },
+ {
+  "id": "CL-514f3547449b",
+  "ask": "Relation USES: A Group or Software uses a Technique/SubTechnique; a Technique uses Software. The known entity is the target of that relation. The question asks for every group on the other side; call them 'group' or 'groups'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Domains",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Domains\" is (such as 'sub-technique').",
+   "Add nothing else about the known entity: no hint, context or purpose."
+  ]
+ },
+ {
+  "id": "CL-68b201aebe26",
+  "ask": "Relation DETECTS: A DetectionStrategy detects a Technique or SubTechnique. The known entity is the target of that relation. The question asks for every detection strategy on the other side; call them 'detection strategy' or 'detection strategies'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Domains",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Domains\" is (such as 'sub-technique').",
+   "Add nothing else about the known entity: no hint, context or purpose."
+  ]
+ },
+ {
+  "id": "CL-14f6b8d36f12",
+  "ask": "Relation DETECTS: A DetectionStrategy detects a Technique or SubTechnique. The known entity is the source of that relation. The question asks for every sub-technique on the other side; call them 'sub-technique' or 'sub-techniques'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Detection of DNS Server",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Detection of DNS Server\" is (such as 'detection strategy').",
+   "Add nothing else about the known entity: no hint, context or purpose."
+  ]
+ },
+ {
+  "id": "CL-bec887a1e8ea",
+  "ask": "Relation MITIGATES: A Mitigation reduces risk for a Technique. The known entity is the target of that relation. The question asks for every mitigation on the other side; call them 'mitigation' or 'mitigations'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Spearphishing Attachment",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Spearphishing Attachment\" is (such as 'sub-technique').",
+   "Add nothing else about the known entity: no hint, context or purpose."
+  ]
+ },
+ {
+  "id": "CL-eb047ee3bd31",
+  "ask": "Relation DETECTS: A DetectionStrategy detects a Technique or SubTechnique. The known entity is the target of that relation. The question asks for every detection strategy on the other side; call them 'detection strategy' or 'detection strategies'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Social Media Accounts",
+   "The question must also contain the identifier T1585.001, right beside the name."
+  ]
+ },
+ {
+  "id": "CL-3394afef1fc9",
+  "ask": "Relation USES: A Group or Software uses a Technique/SubTechnique; a Technique uses Software. The known entity is the target of that relation. The question asks for every group on the other side; call them 'group' or 'groups'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Spearphishing Attachment",
+   "The question must also contain the identifier T1598.002, right beside the name."
+  ]
+ },
+ {
+  "id": "CL-972537ecc3a0",
+  "ask": "Relation HAS_SUBTECHNIQUE: A Technique contains a SubTechnique. The known entity is the target of that relation. The question asks for every technique on the other side; call them 'technique' or 'techniques'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Spearphishing Link",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Spearphishing Link\" is (such as 'sub-technique').",
+   "The question must also contain this name exactly: Night Dragon (a campaign). Use it to say which \"Spearphishing Link\" is meant: the one linked to it by USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.). Ask nothing about that second entity."
+  ]
+ },
+ {
+  "id": "CL-8d5e077f6ef5",
+  "ask": "Relation USES: A Group or Software uses a Technique/SubTechnique; a Technique uses Software. The known entity is the target of that relation. The question asks for every group on the other side; call them 'group' or 'groups'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Digital Certificates",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Digital Certificates\" is (such as 'sub-technique').",
+   "Add nothing else about the known entity: no hint, context or purpose."
+  ]
+ },
+ {
+  "id": "CL-53b0cef21f59",
+  "ask": "Relation HAS_SUBTECHNIQUE: A Technique contains a SubTechnique. The known entity is the target of that relation. The question asks for every technique on the other side; call them 'technique' or 'techniques'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Serverless",
+   "The question must also contain the identifier T1583.007, right beside the name."
+  ]
+ },
+ {
+  "id": "CL-9e905e08ec3c",
+  "ask": "Relation HAS_TECHNIQUE: A Tactic contains a Technique. The known entity is the target of that relation. The question asks for every tactic on the other side; call them 'tactic' or 'tactics'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Steganography",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Steganography\" is (such as 'sub-technique').",
+   "Add nothing else about the known entity: no hint, context or purpose."
+  ]
+ },
+ {
+  "id": "CL-72909c91fd45",
+  "ask": "Relation MITIGATES: A Mitigation reduces risk for a Technique. The known entity is the target of that relation. The question asks for every mitigation on the other side; call them 'mitigation' or 'mitigations'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Spearphishing Link",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Spearphishing Link\" is (such as 'sub-technique').",
+   "Add nothing else about the known entity: no hint, context or purpose."
+  ]
+ },
+ {
+  "id": "CL-dd06ac261378",
+  "ask": "Relation USES: A Group or Software uses a Technique/SubTechnique; a Technique uses Software. The known entity is the target of that relation. The question asks for every campaign on the other side; call them 'campaign' or 'campaigns'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Domain Account",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Domain Account\" is (such as 'sub-technique').",
+   "Add nothing else about the known entity: no hint, context or purpose."
+  ]
+ },
+ {
+  "id": "CL-1a019a4bb50a",
+  "ask": "Relation USES: A Group or Software uses a Technique/SubTechnique; a Technique uses Software. The known entity is the target of that relation. The question asks for every software on the other side; call them 'software' or 'software'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Code Repositories",
+   "The question must also contain the identifier T1593.003, right beside the name."
+  ]
+ },
+ {
+  "id": "CL-f3ce294ca57e",
+  "ask": "Relation DETECTS: A DetectionStrategy detects a Technique or SubTechnique. The known entity is the source of that relation. The question asks for every sub-technique on the other side; call them 'sub-technique' or 'sub-techniques'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Detection of DNS Server",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Detection of DNS Server\" is (such as 'detection strategy').",
+   "The question must also contain this name exactly: Analytic 2023 (a analytic). Use it to say which \"Detection of DNS Server\" is meant: the one linked to it by HAS_ANALYTIC (A DetectionStrategy is implemented by an Analytic (DetectionStrategy -> Analytic, from x_mitre_analytic_refs).). Ask nothing about that second entity."
+  ]
+ },
+ {
+  "id": "CL-4819fdfde22a",
+  "ask": "Relation HAS_SUBTECHNIQUE: A Technique contains a SubTechnique. The known entity is the target of that relation. The question asks for every technique on the other side; call them 'technique' or 'techniques'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Email Accounts",
+   "The question must also contain the identifier T1585.002, right beside the name."
+  ]
+ },
+ {
+  "id": "CL-0cd8b02c40f3",
+  "ask": "Relation USES: A Group or Software uses a Technique/SubTechnique; a Technique uses Software. The known entity is the target of that relation. The question asks for every group on the other side; call them 'group' or 'groups'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Social Media Accounts",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Social Media Accounts\" is (such as 'sub-technique').",
+   "The question must also contain this name exactly: Establish Accounts (a technique). Use it to say which \"Social Media Accounts\" is meant: the one linked to it by HAS_SUBTECHNIQUE (A Technique contains a SubTechnique.). Ask nothing about that second entity."
+  ]
+ },
+ {
+  "id": "CL-910eb66044ad",
+  "ask": "Relation USES: A Group or Software uses a Technique/SubTechnique; a Technique uses Software. The known entity is the target of that relation. The question asks for every software on the other side; call them 'software' or 'software'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Spearphishing Link",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Spearphishing Link\" is (such as 'sub-technique').",
+   "Add a short phrase of context that says nothing about the known entity itself: who it is for, when it is needed, how it will be used or how it should be sorted. Use a different phrase in every question."
+  ]
+ },
+ {
+  "id": "CL-0b5bceac6afe",
+  "ask": "Relation USES: A Group or Software uses a Technique/SubTechnique; a Technique uses Software. The known entity is the source of that relation. The question asks for every technique on the other side; call them 'technique' or 'techniques'.",
+  "meant": "AppleJeus is a North Korean state-sponsored threat group attributed to the Reconnaissance General Bureau. Associated with the broader Lazarus Group umbrella of actors, AppleJeus has been active since at least 2018 and is closely aligned in resources with TEMP.hermit, another DPRK-affiliated group under the same umbrella. The group’s primary mission is to generate and launder revenue to provide financial support to the government. AppleJeus primarily targets the cryptocurrency industry and is most notably responsible for the 3CX Supply Chain Attack. The group traditionally deploys malicious cryptocurrency software in combination with Phishing. From these compromised environments, it selectively deploys additional backdoors to enable extended operations against high-value financial targets.",
+  "not_meant": [
+   "AppleJeus is a family of downloaders initially discovered in 2018 embedded within trojanized cryptocurrency applications. AppleJeus has been used by Lazarus Group, targeting companies in the energy, finance, government, industry, technology, and telecommunications sectors, and several countries including the United States, United Kingdom, South Korea, Australia, Brazil, New Zealand, and Russia. AppleJeus has been used to distribute the FALLCHILL RAT."
+  ],
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: AppleJeus",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"AppleJeus\" is (such as 'group').",
+   "Several things are called \"AppleJeus\". Say in a few of your own words which one is meant, from the text 'meant', so that a reader who knows all of them can tell. Do not copy a run of four words from it, and do not name another entry of the catalogue. Keep it to a short phrase inside the question."
+  ]
+ },
+ {
+  "id": "CL-c62654fe5a65",
+  "ask": "Relation HAS_SUBTECHNIQUE: A Technique contains a SubTechnique. The known entity is the target of that relation. The question asks for every technique on the other side; call them 'technique' or 'techniques'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Server",
+   "The question must also contain the identifier T1583.004, right beside the name."
+  ]
+ },
+ {
+  "id": "CL-771487bb9cfd",
+  "ask": "Relation USES: A Group or Software uses a Technique/SubTechnique; a Technique uses Software. The known entity is the source of that relation. The question asks for every sub-technique on the other side; call them 'sub-technique' or 'sub-techniques'.",
+  "meant": "EVILNUM is fully capable backdoor that was first identified in 2018. EVILNUM is used by the APT group Evilnum which has the same name.",
+  "not_meant": [
+   "Evilnum is a financially motivated threat group that has been active since at least 2018."
+  ],
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Evilnum",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Evilnum\" is (such as 'software').",
+   "Several things are called \"Evilnum\". Say in a few of your own words which one is meant, from the text 'meant', so that a reader who knows all of them can tell. Do not copy a run of four words from it, and do not name another entry of the catalogue. Keep it to a short phrase inside the question."
+  ]
+ },
+ {
+  "id": "CL-c875ab26b315",
+  "ask": "Relation USES: A Group or Software uses a Technique/SubTechnique; a Technique uses Software. The known entity is the target of that relation. The question asks for every group on the other side; call them 'group' or 'groups'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Email Accounts",
+   "The question must also contain the identifier T1585.002, right beside the name."
+  ]
+ },
+ {
+  "id": "CL-0189a9aafc75",
+  "ask": "Relation USES: A Group or Software uses a Technique/SubTechnique; a Technique uses Software. The known entity is the target of that relation. The question asks for every group on the other side; call them 'group' or 'groups'.",
+  "meant": "Adversaries may register for web services that can be used during targeting. A variety of popular websites exist for adversaries to register for a web-based service that can be abused during later stages of the adversary lifecycle, such as during Command and Control (Web Service), Exfiltration Over Web Service, or Phishing. Using common services, such as those offered by Google, GitHub, or Twitter, makes it easier for adversaries to hide in expected noise. By utilizing a web service, adversaries can make it difficult to physically tie back operations to them.",
+  "not_meant": [
+   "Adversaries may compromise access to third-party web services that can be used during targeting. A variety of popular websites exist for legitimate users to register for web-based services, such as GitHub, Twitter, Dropbox, Google, SendGrid, etc. Adversaries may try to take ownership of a legitimate user's access to a web service and use that web service as infrastructure in support of cyber operations. Such web services can be abused during later stages of the adversary lifecycle, such as during Command and Control (Web Service), Exfiltration Over Web Service, or Phishing. Using common services, such as those offered by Google or Twitter, makes it easier for adversaries to hide in expected "
+  ],
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Web Services",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Web Services\" is (such as 'sub-technique').",
+   "Several things are called \"Web Services\". Say in a few of your own words which one is meant, from the text 'meant', so that a reader who knows all of them can tell. Do not copy a run of four words from it, and do not name another entry of the catalogue. Keep it to a short phrase inside the question."
+  ]
+ },
+ {
+  "id": "CL-2b724fd0c523",
+  "ask": "Relation MITIGATES: A Mitigation reduces risk for a Technique. The known entity is the target of that relation. The question asks for every mitigation on the other side; call them 'mitigation' or 'mitigations'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Cloud Account",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Cloud Account\" is (such as 'sub-technique').",
+   "Add nothing else about the known entity: no hint, context or purpose."
+  ]
+ },
+ {
+  "id": "CL-b5f6c0937047",
+  "ask": "Relation USES: A Group or Software uses a Technique/SubTechnique; a Technique uses Software. The known entity is the target of that relation. The question asks for every campaign on the other side; call them 'campaign' or 'campaigns'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Cloud Accounts",
+   "The question must also contain the identifier T1585.003, right beside the name."
+  ]
+ },
+ {
+  "id": "CL-3b275346436f",
+  "ask": "Relation USES: A Group or Software uses a Technique/SubTechnique; a Technique uses Software. The known entity is the source of that relation. The question asks for every technique on the other side; call them 'technique' or 'techniques'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Machete",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Machete\" is (such as 'software').",
+   "The question must also contain this name exactly: Masquerade Task or Service (a sub-technique). Use it to say which \"Machete\" is meant: the one linked to it by USES (A Group or Software uses a Technique/SubTechnique; a Technique uses Software.). Ask nothing about that second entity."
+  ]
+ },
+ {
+  "id": "CL-75ab6829a324",
+  "ask": "Relation USES: A Group or Software uses a Technique/SubTechnique; a Technique uses Software. The known entity is the target of that relation. The question asks for every group on the other side; call them 'group' or 'groups'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Spearphishing Voice",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Spearphishing Voice\" is (such as 'sub-technique').",
+   "Add nothing else about the known entity: no hint, context or purpose."
+  ]
+ },
+ {
+  "id": "CL-8641e36c99f4",
+  "ask": "Relation USES: A Group or Software uses a Technique/SubTechnique; a Technique uses Software. The known entity is the source of that relation. The question asks for every sub-technique on the other side; call them 'sub-technique' or 'sub-techniques'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: FunnyDream",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"FunnyDream\" is (such as 'software').",
+   "Add a short phrase of context that says nothing about the known entity itself: who it is for, when it is needed, how it will be used or how it should be sorted. Use a different phrase in every question."
+  ]
+ },
+ {
+  "id": "CL-f3ed8647c80b",
+  "ask": "Relation USES: A Group or Software uses a Technique/SubTechnique; a Technique uses Software. The known entity is the target of that relation. The question asks for every group on the other side; call them 'group' or 'groups'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Code Repositories",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Code Repositories\" is (such as 'sub-technique').",
+   "Add nothing else about the known entity: no hint, context or purpose."
+  ]
+ },
+ {
+  "id": "CL-ad1adf2b47dd",
+  "ask": "Relation HAS_SUBTECHNIQUE: A Technique contains a SubTechnique. The known entity is the target of that relation. The question asks for every technique on the other side; call them 'technique' or 'techniques'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Botnet",
+   "The question must also contain the identifier T1583.005, right beside the name."
+  ]
+ },
+ {
+  "id": "CL-29754cb9f55f",
+  "ask": "Relation HAS_SUBTECHNIQUE: A Technique contains a SubTechnique. The known entity is the target of that relation. The question asks for every technique on the other side; call them 'technique' or 'techniques'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Social Media Accounts",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Social Media Accounts\" is (such as 'sub-technique').",
+   "Add nothing else about the known entity: no hint, context or purpose."
+  ]
+ },
+ {
+  "id": "CL-d12c4b258e62",
+  "ask": "Relation DETECTS: A DetectionStrategy detects a Technique or SubTechnique. The known entity is the target of that relation. The question asks for every detection strategy on the other side; call them 'detection strategy' or 'detection strategies'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Web Services",
+   "The question must also contain the identifier T1583.006, right beside the name."
+  ]
+ },
+ {
+  "id": "CL-44c9eb54571a",
+  "ask": "Relation HAS_SUBTECHNIQUE: A Technique contains a SubTechnique. The known entity is the target of that relation. The question asks for every technique on the other side; call them 'technique' or 'techniques'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Web Services",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Web Services\" is (such as 'sub-technique').",
+   "Add nothing else about the known entity: no hint, context or purpose."
+  ]
+ },
+ {
+  "id": "CL-23bec1f4b253",
+  "ask": "Relation HAS_ANALYTIC: A DetectionStrategy is implemented by an Analytic (DetectionStrategy -> Analytic, from x_mitre_analytic_refs). The known entity is the source of that relation. The question asks for every analytic on the other side; call them 'analytic' or 'analytics'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Detection of Botnet",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Detection of Botnet\" is (such as 'detection strategy').",
+   "Add a short phrase of context that says nothing about the known entity itself: who it is for, when it is needed, how it will be used or how it should be sorted. Use a different phrase in every question."
+  ]
+ },
+ {
+  "id": "CL-af8f69bcac76",
+  "ask": "Relation HAS_SUBTECHNIQUE: A Technique contains a SubTechnique. The known entity is the target of that relation. The question asks for every technique on the other side; call them 'technique' or 'techniques'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Virtual Private Server",
+   "The question must also contain the identifier T1583.003, right beside the name."
+  ]
+ },
+ {
+  "id": "CL-14f4972e2b96",
+  "ask": "Relation HAS_ANALYTIC: A DetectionStrategy is implemented by an Analytic (DetectionStrategy -> Analytic, from x_mitre_analytic_refs). The known entity is the source of that relation. The question asks for every analytic on the other side; call them 'analytic' or 'analytics'.",
+  "rules": [
+   "Write one question, on one line, as a security analyst would type it to a knowledge graph. Vary how the questions of your batch open and are built; do not start them all with 'Which'.",
+   "Write kinds in plain lower-case words, never as a one-word label, and never add 'entries' after a kind.",
+   "Do not change what is asked: the same relation, the same direction, the same kind of thing asked for.",
+   "The question must contain the name exactly as written here: Detection of Domains",
+   "Write no identifier (such as T1234, S0001 or DET0001) anywhere.",
+   "Do not say what kind of thing \"Detection of Domains\" is (such as 'detection strategy').",
+   "Add nothing else about the known entity: no hint, context or purpose."
+  ]
+ }
+]

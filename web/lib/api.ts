@@ -7,6 +7,8 @@
  */
 
 import type {
+  AgentAnswer,
+  AgentInfo,
   AdminActionBody,
   AdminEvent,
   ApiConfig,
@@ -132,6 +134,8 @@ export interface QueryRequestBody {
    *  coverage — and it costs ~1,340x the deterministic composer, so it is
    *  opt-in per question. */
   narrate?: boolean;
+  /** Let the agent loop answer, on this one graph. Absent: the turn runs as ever. */
+  agent?: { graph: string };
 }
 
 /** Parse one raw SSE frame (`event:`/`data:` lines) into `{ type, data }`. */
@@ -266,6 +270,32 @@ export interface ConversationQueryBody {
   /** Reasoning tokens for whichever seams run. Omit to leave the server's
    *  configured value alone. */
   thinking_budget?: number | null;
+  /** Let the agent loop answer this turn, on `graph`. */
+  agent?: true;
+  graph?: string;
+}
+
+/** `GET /api/agent` — the graphs an agent turn can be put to. */
+export function getAgentInfo(signal?: AbortSignal): Promise<AgentInfo> {
+  return getJson<AgentInfo>("/api/agent", { signal });
+}
+
+/** Answer a waiting agent turn, or carry on an interrupted one (no `answers`). */
+export function streamAgentAnswer(
+  body: { conversation_id: string; run_id: string; answers?: AgentAnswer[] },
+  onEvent: (event: QueryEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  return postSseStream("/api/agent/answer", body, (frame) => onEvent(frame as QueryEvent), signal);
+}
+
+/** Show another reading's answer as a new turn. */
+export function streamAgentSwitch(
+  body: { conversation_id: string; run_id: string; reading: string },
+  onEvent: (event: QueryEvent) => void,
+  signal?: AbortSignal,
+): Promise<void> {
+  return postSseStream("/api/agent/switch", body, (frame) => onEvent(frame as QueryEvent), signal);
 }
 
 /**

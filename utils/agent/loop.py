@@ -28,10 +28,12 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from utils.agent import errors as E
+from utils.agent.clarify import CALLS_AFTER_ANSWER, SECONDS_AFTER_ANSWER, answered_at, distinct_labels
 from utils.agent.contracts import (AgentRequest, Answer, AnswerEnvelope, AnswerSet, CitationRef, Clarification,
                                    ClarifyQuestion)
 from utils.agent.handles import HandleStore, SetRecord, Turnstile, in_call
 from utils.agent.log import Event, RunLog
+from utils.agent.readings import Outcome, Readings
 from utils.agent.rebuild import last_model_call, pending_calls, rebuild, results_by_id
 from utils.agent.runner import ASK_CALLER_SPEC, Model, ToolBox, _active_seconds, _close, _final_envelope, _trace
 from utils.agent.runner import resume, start
@@ -141,6 +143,10 @@ class Session:
     finish_spec: dict[str, Any] = field(default_factory=lambda: FINISH_SPEC)
     parallel: int = PARALLEL
     prompt_hash: str | None = None
+    #: reads shared names before a run ends (A1-A11); ``None`` leaves the answer as cited
+    readings: Readings | None = None
+    #: may the model itself be offered ``ask_caller`` in an interactive run? Not when the rules ask (A7)
+    offer_ask: bool = True
     extra: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -197,7 +203,8 @@ def _guard(events: list[Event], call: dict[str, Any]) -> dict[str, Any] | None:
 def _unclosed_exits(events: list[Event]) -> list[dict[str, Any]]:
     """An exit that has its accepting result but no envelope yet (the process died in between)."""
     last = last_model_call(events)
-    if last is None or any(e.type == "envelope" and e.seq > last.seq for e in events):
+    if last is None or any(e.type == "envelope" and e.seq > last.seq and e.payload.get("status") != "needs_clarification"
+                           for e in events):
         return []
     ok = {e.payload["id"] for e in events if e.type == "tool_result" and e.seq > last.seq
           and isinstance(e.payload.get("content"), dict) and e.payload["content"].get("ok") is True}
@@ -326,8 +333,18 @@ def _exit(log: RunLog, run_id: str, req: AgentRequest, call: dict[str, Any], ses
             result(call, verdict.refusal or E.refusal("invalid_request", verdict.detail or "the answer was refused",
                                                       "cite the sets the answer rests on", rule=verdict.rule))
             return None
+        out = None
+        if session.readings is not None and verdict.ids is None:
+            try:
+                out = session.readings.review(log, run_id, req, call, session.handles, cited(args),
+                                              found_nothing=verdict.status == "insufficient")       # A1-A11
+            except Exception as exc:  # noqa: BLE001 - A3, A11: a review that breaks leaves the answer, and says so
+                log.append(run_id, "error", {"where": "readings", "detail": f"{type(exc).__name__}: {exc}"[:400]})
+                out = Outcome()
+            if out.clarification is not None:                                                       # A7
+                return _ask(log, run_id, cid, out.clarification, out.asked)
         result(call, {"ok": True})
-        return _answer(log, run_id, req, args, session, verdict)
+        return _answer(log, run_id, req, args, session, verdict, out)
 
     if name == "not_expressible":
         part, needs = str(args.get("part") or "").strip(), str(args.get("needs") or "").strip()
@@ -342,21 +359,33 @@ def _exit(log: RunLog, run_id: str, req: AgentRequest, call: dict[str, Any], ses
         return _close(log, run_id, env, "done")
 
     # ask_caller
-    if not req.interactive:
+    if not req.interactive or not session.offer_ask:
         result(call, E.refusal("invalid_request", "this run is not interactive; nobody can answer",
                                "choose the most likely reading and say so, or finish with what you have",
                                [E.problem("call", name)]))
         return None
+    if answered_at(events) is not None:                     # C2
+        result(call, E.refusal("invalid_request", "the caller has already answered once in this run",
+                               "use the caller's answer; choose the most likely reading of anything else and say so",
+                               [E.problem("call", name)]))
+        return None
     try:
         clar = Clarification(resume=run_id, why=str(args.get("why") or ""),
-                             questions=[ClarifyQuestion.model_validate(q) for q in args.get("questions") or []])
+                             questions=distinct_labels([ClarifyQuestion.model_validate(q)
+                                                        for q in args.get("questions") or []]))
     except Exception as exc:  # noqa: BLE001 - the model's question was malformed
         result(call, E.refusal("invalid_request", f"malformed questions: {exc}"[:400],
                                "1-4 questions, each with a header, the question and 2-4 options",
                                [E.problem("questions", args.get("questions"))]))
         return None
-    if not any(e.type == "clarification" and e.payload.get("call_id") == cid for e in events):
-        log.append(run_id, "clarification", {"phase": "asked", "call_id": cid, **clar.model_dump(mode="json")})
+    return _ask(log, run_id, cid, clar)
+
+
+def _ask(log: RunLog, run_id: str, cid: str, clar: Clarification, more: dict[str, Any] | None = None) -> AnswerEnvelope:
+    """X6: log the question once and pause."""
+    if not any(e.type == "clarification" and e.payload.get("phase") == "asked" and e.payload.get("call_id") == cid
+               for e in log.events(run_id)):
+        log.append(run_id, "clarification", {"phase": "asked", "call_id": cid, **clar.model_dump(mode="json"), **(more or {})})
     env = AnswerEnvelope(run_id=run_id, status="needs_clarification", path="loop", clarification=clar,
                          trace=_trace(log.events(run_id)))
     return _close(log, run_id, env, "needs_clarification")
@@ -380,11 +409,32 @@ def _verdict(log: RunLog, run_id: str, req: AgentRequest, call: dict[str, Any], 
     return verdict
 
 
+def _untried(log: RunLog, run_id: str, req: AgentRequest, session: Session) -> str:
+    """A7: what a run that stopped without an answer adds to its reason about a shared name it never tried."""
+    if session.readings is None:
+        return ""
+    try:
+        said = session.readings.untried(log.events(run_id), req.question)
+    except Exception:  # noqa: BLE001 - the reason stands without it
+        said = ""
+    return f"; {said}" if said else ""
+
+
 def _answer(log: RunLog, run_id: str, req: AgentRequest, args: dict[str, Any], session: Session,
-            verdict: Verdict) -> AnswerEnvelope:
+            verdict: Verdict, read: Outcome | None = None) -> AnswerEnvelope:
     text = str(args.get("answer") or "").strip()
-    if verdict.status == "insufficient":
+    read = read or Outcome()
+    if read.reason:                                         # A7, or a chosen reading that finds nothing
+        env = AnswerEnvelope(run_id=run_id, status="insufficient", path="loop", trace=_trace(log.events(run_id)),
+                             reason=read.reason, alternatives=read.alternatives, interpretations=read.interpretations)
+        return _close(log, run_id, env, "done")
+    if read.sentence is not None:                           # A8
+        text = read.sentence
+    if read.handles is not None:
+        args = {**args, "handles": read.handles}
+    if verdict.status == "insufficient" and read.handles is None:
         reason = "; ".join(x for x in (text, verdict.reason) if x) or "the graph holds nothing for this question"
+        reason += _untried(log, run_id, req, session)
         held = set(session.handles.handles())
         related = [AnswerSet(handle=r.handle, kind=r.kind, total=r.total, complete=r.complete, ids=list(r.ids))
                    for r in (session.handles.get(h) for h in verdict.related if h in held)]
@@ -401,14 +451,19 @@ def _answer(log: RunLog, run_id: str, req: AgentRequest, args: dict[str, Any], s
         sets = [AnswerSet(handle=r.handle, kind=r.kind, total=r.total, complete=r.complete, ids=list(r.ids))
                 for r in records]
         if session.compose is not None:
-            text = session.compose(req, text, records)
-    answer = Answer(text=text, sets=sets, **({"values": list(verdict.values)} if verdict.values else {}))
+            by = {r.handle: r for r in records}
+            text = "\n\n".join(session.compose(req, said, [by[h] for h in own if h in by])
+                               for said, own in read.parts or [(text, list(by))])
+    own = {(str(v["id"]).upper(), v["property"]) for v in read.values}                              # A6
+    values = [v for v in verdict.values if str(v.get("id")).upper() not in read.drop_values_of
+              and (str(v.get("id")).upper(), v.get("property")) not in own] + read.values
+    answer = Answer(text=text, sets=sets, **({"values": values} if values else {}))
     status = "answered" if all(s.complete for s in sets) else "partial"
     citations = [CitationRef(id=i, source=req.graphs[0])
                  for i in dict.fromkeys(i for s in sets for i in s.ids)]
     events = log.events(run_id)
     env = AnswerEnvelope(run_id=run_id, status=status, path="loop", answer=answer, citations=citations,
-                         trace=_trace(events))
+                         trace=_trace(events), interpretations=read.interpretations)
     if not any(e.type == "answer" for e in events):
         log.append(run_id, "answer", {"text": text, "handles": [s.handle for s in sets]})
     return _close(log, run_id, env, "done")
@@ -417,6 +472,16 @@ def _answer(log: RunLog, run_id: str, req: AgentRequest, args: dict[str, Any], s
 # --------------------------------------------------------------------------- #
 # The loop
 # --------------------------------------------------------------------------- #
+
+
+def _budget(req: AgentRequest, events: list[Event]) -> tuple[int, float]:
+    """X7, C6: the step cap and the time budget, with room to finish after the caller's answer."""
+    answer = answered_at(events)
+    if answer is None:
+        return req.budget.steps, req.budget.seconds
+    before = [e for e in events if e.seq < answer.seq]
+    return (max(req.budget.steps, sum(e.type == "model_call" for e in before) + CALLS_AFTER_ANSWER),
+            max(req.budget.seconds, _active_seconds(before) + SECONDS_AFTER_ANSWER))
 
 
 def drive(log: RunLog, run_id: str, model: Model, session: Session) -> AnswerEnvelope:
@@ -440,12 +505,14 @@ def drive(log: RunLog, run_id: str, model: Model, session: Session) -> AnswerEnv
             continue
 
         steps = sum(1 for e in events if e.type == "model_call")
-        spent = (f"step budget of {req.budget.steps} model calls" if steps >= req.budget.steps else
-                 f"time budget of {req.budget.seconds:g} s" if _active_seconds(events) >= req.budget.seconds else "")
+        max_steps, max_seconds = _budget(req, events)
+        spent = (f"step budget of {max_steps} model calls" if steps >= max_steps else
+                 f"time budget of {max_seconds:g} s" if _active_seconds(events) >= max_seconds else "")
         if spent:
             refused = _last_refused_finish(events)
             reason = f"{spent} spent without an accepted exit" + (f"; the last finish was refused ({refused})"
                                                                    if refused else "")
+            reason += _untried(log, run_id, req, session)
             env = AnswerEnvelope(run_id=run_id, status="insufficient", path="loop", trace=_trace(events),
                                  reason=reason)
             return _close(log, run_id, env, "done")
@@ -455,8 +522,9 @@ def drive(log: RunLog, run_id: str, model: Model, session: Session) -> AnswerEnv
         if wrap_up:
             messages.append({"role": "user", "content": WRAP_UP_NOTE})
         started = time.monotonic()
+        may_ask = req.interactive and session.offer_ask and answered_at(events) is None      # C2
         try:
-            reply = model(messages, specs_for(session.box, req.interactive, exits_only=wrap_up,
+            reply = model(messages, specs_for(session.box, may_ask, exits_only=wrap_up,
                                               finish_spec=session.finish_spec))
         except Exception as exc:  # noqa: BLE001 - X9: a failure of the loop is an envelope
             why = f"the model call failed: {type(exc).__name__}: {exc}"[:400]
@@ -478,6 +546,7 @@ def drive(log: RunLog, run_id: str, model: Model, session: Session) -> AnswerEnv
         if not reply.tool_calls:
             broken = reply.status != "ok"
             why = f"the model's reply was {reply.status}" if broken else "the model stopped without an exit"
+            why += "" if broken else _untried(log, run_id, req, session)
             env = AnswerEnvelope(run_id=run_id, status="error" if broken else "insufficient", path="loop",
                                  trace=_trace(log.events(run_id)),
                                  reason=why + (f": {reply.error}" if reply.error else ""))

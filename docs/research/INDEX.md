@@ -10,6 +10,7 @@ that a dead end is walked into once rather than twice.
 
 | ID | Date | Title | Status | Primary metric | Claims | Link |
 |---|---|---|---|---|---|---|
+| `EXP-2026-12-014` | 2026-12-26 | Era 2 Step 12: a question set for clarification, 335 counted and 174 development questions | running | step12_set_gold_differs_from_store 0.0000 ± 0.0000 (n=1075) | — | [era2-clarify-question-set](experiments/EXP-2026-12-014-era2-clarify-question-set/) |
 | `EXP-2026-07-001` | 2026-07-26 | Arm A — fully deterministic pipeline (planning, extraction, synthesis) | complete | correctness 0.9972 (n=1) | C-001, C-004 | [arm-a-deterministic](experiments/EXP-2026-07-001-arm-a-deterministic/) |
 | `EXP-2026-07-002` | 2026-07-26 | Arm B — LLM planning with deterministic extraction and an LLM writer | complete | correctness 0.8505 (n=1) | C-002, C-003, C-016 | [arm-b-llm-planned](experiments/EXP-2026-07-002-arm-b-llm-planned/) |
 | `EXP-2026-07-003` | 2026-07-26 | Arm C — authored plan with an LLM writer reading raw evidence | complete | correctness 0.9690 (n=1) | C-002, C-005 | [arm-c-llm-writer-evidence](experiments/EXP-2026-07-003-arm-c-llm-writer-evidence/) |
@@ -103,11 +104,14 @@ that a dead end is walked into once rather than twice.
 | `EXP-2026-12-011` | 2026-12-14 | Era 2 Step 11: the loop on the opened held-out set with a second model, Qwen 3.8 27B | complete | heldout_qwen38_loop_ladder_exact_of_answerable 0.8685 ± 0.0000 (n=5) | — | [era2-agent-loop-heldout-second-model](experiments/EXP-2026-12-011-era2-agent-loop-heldout-second-model/) |
 | `EXP-2026-12-012` | 2026-12-22 | Era 2 Step 11: Qwen 3.8 27B with thinking on, on the opened held-out set | complete | heldout_qwen38_loop_ladder_thinking_on_right 316.0000 ± 1.0954 (n=5) | — | [era2-agent-loop-heldout-qwen38-thinking](experiments/EXP-2026-12-012-era2-agent-loop-heldout-qwen38-thinking/) |
 | `EXP-2026-12-013` | 2026-12-26 | Era 2 Step 11: NemoChonk Nano, thinking on and off, on the opened held-out set | complete | heldout_nemochonk_loop_ladder_thinking_on_right 325.6000 ± 3.0067 (n=5) | — | [era2-agent-loop-heldout-nemochonk](experiments/EXP-2026-12-013-era2-agent-loop-heldout-nemochonk/) |
+| `EXP-2026-12-015` | 2026-12-26 | Era 2 Step 12: small proof, arm C on 60 development questions | complete | step12_proof_s_asked 15.0000 ± 0.0000 (n=15) | — | [era2-clarify-small-proof](experiments/EXP-2026-12-015-era2-clarify-small-proof/) |
+| `EXP-2026-12-023` | 2026-12-27 | Era 2 Step 12: every entry's list instead of a question, against today's loop (pre-registered) | complete | e_apart_sn 0.9554 ± 0.0094 (n=5) | — | [era2-clarify-every-list](experiments/EXP-2026-12-023-era2-clarify-every-list/) |
 | `EXP-2026-07-007` | 2026-07-26 | Arm G — generic primitives only, every hand-written template disabled | superseded → EXP-2026-08-001 | correctness 0.6388 (n=1) | C-003 | [arm-g-templates-disabled](experiments/EXP-2026-07-007-arm-g-templates-disabled/) |
 | `EXP-2026-07-010` | 2026-07-20 | First independent cross-model grading pass (the pre-fix committed baseline) | superseded → EXP-2026-07-001 | correctness 0.8946 (n=1) | C-009 | [independent-eval-baseline](experiments/EXP-2026-07-010-independent-eval-baseline/) |
 | `EXP-2026-07-011` | 2026-07-26 | Portability audit — what survives a dataset that is not MITRE | superseded → EXP-2026-08-011 | — | C-010 | [portability-audit](experiments/EXP-2026-07-011-portability-audit/) |
 | `EXP-2026-08-003` | 2026-08-10 | Do the schema-driven primitives generalise to questions nobody wrote templates for? | superseded → EXP-2026-08-004 | gold_in_evidence 0.8952 (n=1) | C-003, C-014 | [arm-h-blind-holdout](experiments/EXP-2026-08-003-arm-h-blind-holdout/) |
 | `EXP-2026-08-005` | 2026-08-18 | Is the blind holdout's directional loss a property of these templates, or of a missing schema-driven check? | superseded → EXP-2026-08-006 | blind_gold_in_evidence 0.8952 (n=1) | C-001, C-003, C-010, C-014 | [binding-direction-portability](experiments/EXP-2026-08-005-binding-direction-portability/) |
 | `EXP-2026-09-002` | 2026-09-03 | On a bank covering every shape the sources support, do hand-written templates still hold? | superseded → EXP-2026-09-005 | judged_gap_generic_minus_deterministic 0.1642 ± 0.0000 (n=284) | C-023, C-012 | [expansion-bank-judged](experiments/EXP-2026-09-002-expansion-bank-judged/) |
+| `EXP-2026-12-016` | 2026-12-27 | Era 2 Step 12: asking the caller, five arms on 694 questions (pre-registered) | superseded → EXP-2026-12-023 | none (not recorded) | — | [era2-clarify-measurement](experiments/EXP-2026-12-016-era2-clarify-measurement/) |
 
-**99 experiment(s) on record.**
+**103 experiment(s) on record.**

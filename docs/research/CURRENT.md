@@ -54,6 +54,7 @@ this file says which number is *current*.
 | `EXP-2026-08-003` | Do the schema-driven primitives generalise to questions nobody wrote templates for? | `EXP-2026-08-004` | Does making the cross-source bridge an outer join close the residual blind-set gap without regressing? |
 | `EXP-2026-08-005` | Is the blind holdout's directional loss a property of these templates, or of a missing schema-driven check? | `EXP-2026-08-006` | Does the outer-join bridge close the residual blind gap in the default cascade without regressing it? |
 | `EXP-2026-09-002` | On a bank covering every shape the sources support, do hand-written templates still hold? | `EXP-2026-09-005` | Does the generic-over-deterministic gap survive repairing the deterministic arm's retrieval defects? |
+| `EXP-2026-12-016` | Era 2 Step 12: asking the caller, five arms on 694 questions (pre-registered) | `EXP-2026-12-023` | Era 2 Step 12: every entry's list instead of a question, against today's loop (pre-registered) |
 
 ## Current headlines — one per experiment that is still the latest word
 
@@ -152,5 +153,7 @@ this file says which number is *current*.
 | [`EXP-2026-12-011`](experiments/EXP-2026-12-011-era2-agent-loop-heldout-second-model/) | 2026-12-14 | `heldout_qwen38_loop_ladder_exact_of_answerable` | 0.8685 ± 0.0000 (n=5) | — | — |
 | [`EXP-2026-12-012`](experiments/EXP-2026-12-012-era2-agent-loop-heldout-qwen38-thinking/) | 2026-12-22 | `heldout_qwen38_loop_ladder_thinking_on_right` | 316.0000 ± 1.0954 (n=5) | — | — |
 | [`EXP-2026-12-013`](experiments/EXP-2026-12-013-era2-agent-loop-heldout-nemochonk/) | 2026-12-26 | `heldout_nemochonk_loop_ladder_thinking_on_right` | 325.6000 ± 3.0067 (n=5) | — | — |
+| [`EXP-2026-12-015`](experiments/EXP-2026-12-015-era2-clarify-small-proof/) | 2026-12-26 | `step12_proof_s_asked` | 15.0000 ± 0.0000 (n=15) | — | — |
+| [`EXP-2026-12-023`](experiments/EXP-2026-12-023-era2-clarify-every-list/) | 2026-12-27 | `e_apart_sn` | 0.9554 ± 0.0094 (n=5) | — | `EXP-2026-12-016` |
 
-**25 withdrawn figure(s), 6 superseded experiment(s), 93 current headline(s).**
+**25 withdrawn figure(s), 7 superseded experiment(s), 95 current headline(s).**

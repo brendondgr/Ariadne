@@ -1208,3 +1208,28 @@ fired on seven question-runs with an answer in five held-out runs; a second mode
 six unopened `card-2026-11-16-*-heldout` banks suffice for Step 15.
 
 **Reversible:** two environment variables.
+
+## D-044 — The shared-name rules are on by default: every entry's list, although the live check missed one bar (2026-12-27)
+
+**By the operator, 2026-12-27.**
+- **`ARIADNE_AGENT_CLARIFY` unset means on**, for `ask()`, the command line (`main.py --ask`) and the
+  workbench's agent turns. An off value gives the answer as the model cited it, as before.
+- When a name belongs to several entries and the question does not say which, the answer shows each
+  entry's list, up to four; above that it asks. Only hard evidence decides for one entry: an
+  identifier, the kind beside the name, the only entry with results, or a link.
+- **The workbench's Agent switch stays off by default.** That is a separate decision.
+
+**Why:**
+- The counted measurement passed every gate (EXP-2026-12-023): every entry's list on 0.955 of the
+  ambiguous questions against 0.071 for the loop without the rules, and no harm to clear questions (+0.002).
+- **Known when deciding: the live check of the capitals fix did not pass.** Seven of eight bars hold; the
+  control questions gave 26 of 30 against a bar of 29. The code before the fix gives the same 30 control
+  answers, so the fix is not the cause. The check stays recorded as missed.
+
+**What this does not cover:**
+- A question put to several graphs at once: the rules read one graph.
+- A caller of `ask()` that lets the model itself ask (`interactive`, rule X6) now gets the rules
+  instead. The switch set to off, or `clarify=False`, keeps the old way.
+- Nothing in the pipeline or the federated API route calls the loop, so their answers do not change.
+
+**Reversible:** one environment variable.

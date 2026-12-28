@@ -1,0 +1,8084 @@
+{
+ "meta": {
+  "arm": "asking",
+  "commit": "49b6e16e",
+  "from_logs": "data/step12-logs/023-proof/E_r1",
+  "limit": 1,
+  "load_end": [
+   0
+  ],
+  "load_start": [
+   0
+  ],
+  "n": 60,
+  "name": "asking_r1",
+  "wall_s": 0.0,
+  "workers": 12
+ },
+ "rows": [
+  {
+   "alternatives": [],
+   "answer_text": "Botnet (T1583.005): 3 results (group).\n\nGroup (3):\n- G0004 Ke3chang\n- G0125 HAFNIUM\n- G1023 APT5",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-70c907a2df7a",
+   "completion_tokens": 777,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-70c907a2df7a",
+   "ids": [
+    "G0004",
+    "G0125",
+    "G1023"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "T1583.005",
+     "lists": {},
+     "name": "Botnet",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 6,
+   "model_s": 17.21,
+   "options": [
+    [
+     "T1584.005",
+     "T1583.005"
+    ]
+   ],
+   "part": "S",
+   "prompt_tokens": [
+    8690,
+    8937,
+    9296,
+    9454,
+    9820,
+    10156
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor",
+    "empty",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:7"
+   ],
+   "sets": [
+    [
+     "G0004",
+     "G0125",
+     "G1023"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Technique",
+      "text": "Botnet"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "SubTechnique",
+      "text": "T1583.005"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "SubTechnique",
+      "text": "T1584.005"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "set:1",
+       "set:2"
+      ],
+      "relation": "USES",
+      "to_label": "Group"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Group"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "set:2",
+      "relation": "USES",
+      "to_label": "Group"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Two sub-techniques are named \"Botnet\": T1583.005 (Resource Development) is used by 3 groups \u2014 Ke3chang, HAFNIUM, APT5 \u2014 and T1584.005 (Initial Access) is used by 5 groups \u2014 Axiom, Sandworm Team, APT-C-36, HAFNIUM, Volt Typhoon. HAFNIUM appears in both.",
+      "handles": [
+       "set:3",
+       "set:4"
+      ],
+      "values": [
+       {
+        "id": "T1583.005",
+        "property": "name",
+        "value": "Botnet"
+       },
+       {
+        "id": "T1584.005",
+        "property": "name",
+        "value": "Botnet"
+       }
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "answer": "Two sub-techniques are named \"Botnet\": T1583.005 is used by 3 groups (Ke3chang, HAFNIUM, APT5), and T1584.005 is used by 5 groups (Axiom, Sandworm Team, APT-C-36, HAFNIUM, Volt Typhoon). HAFNIUM appears in both.",
+      "handles": [
+       "set:3",
+       "set:4"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "the stated value 'name' of 'T1583.005' is 'Botnet', but this run read nothing read",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Detection of Botnet (DET0837): 1 result (analytic).\n\nAnalytic (1):\n- AN1969 Analytic 1969",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-0c6b0c43b9a0",
+   "completion_tokens": 444,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-0c6b0c43b9a0",
+   "ids": [
+    "AN1969"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "DET0837",
+     "lists": {},
+     "name": "Detection of Botnet",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 6,
+   "model_s": 13.56,
+   "options": [
+    [
+     "DET0837",
+     "DET0883"
+    ]
+   ],
+   "part": "S",
+   "prompt_tokens": [
+    8688,
+    8935,
+    9271,
+    9504,
+    9683,
+    9858
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor",
+    "ambiguous_anchor",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:4"
+   ],
+   "sets": [
+    [
+     "AN1969"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "DetectionStrategy",
+      "text": "Botnet"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "text": "Detection of Botnet"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "label": "DetectionStrategy",
+      "text": "Detection of Botnet"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": [
+       "DET0837",
+       "DET0883"
+      ],
+      "relation": "HAS_ANALYTIC",
+      "to_label": "Analytic"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": [
+       "DET0837",
+       "DET0883"
+      ],
+      "relation": "HAS_ANALYTIC",
+      "to_label": "Analytic"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Two analytics implement the \"Detection of Botnet\" detection strategies (DET0837 and DET0883): AN1969 and AN2015.",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Detection of Cloud Accounts (DET0846): 1 result (sub technique).\n\nSubTechnique (1):\n- T1585.003 Cloud Accounts",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-0711bc94368e",
+   "completion_tokens": 404,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-0711bc94368e",
+   "ids": [
+    "T1585.003"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "DET0846",
+     "lists": {},
+     "name": "Detection of Cloud Accounts",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 5,
+   "model_s": 11.88,
+   "options": [
+    [
+     "DET0846",
+     "DET0879"
+    ]
+   ],
+   "part": "S",
+   "prompt_tokens": [
+    8692,
+    8925,
+    9658,
+    9870,
+    10045
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:4"
+   ],
+   "sets": [
+    [
+     "T1585.003"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "DetectionStrategy",
+      "text": "Detection of Cloud Accounts"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "DET0846"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "DET0879"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "from": [
+       "DET0846",
+       "DET0879"
+      ],
+      "relation": "DETECTS",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": [
+       "DET0846",
+       "DET0879"
+      ],
+      "relation": "DETECTS",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Both DetectionStrategy entities named \"Detection of Cloud Accounts\" (DET0846 and DET0879) each detect one sub-technique, together covering two: T1585.003 Cloud Accounts and T1586.003 Cloud Accounts.",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Detection of Botnet (DET0837): 1 result (sub technique).\n\nSubTechnique (1):\n- T1583.005 Botnet",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-8b08c8a7aa8a",
+   "completion_tokens": 416,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-8b08c8a7aa8a",
+   "ids": [
+    "T1583.005"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "DET0837",
+     "lists": {},
+     "name": "Detection of Botnet",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 5,
+   "model_s": 11.86,
+   "options": [
+    [
+     "DET0837",
+     "DET0883"
+    ]
+   ],
+   "part": "S",
+   "prompt_tokens": [
+    8697,
+    8930,
+    9665,
+    9877,
+    10052
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:4"
+   ],
+   "sets": [
+    [
+     "T1583.005"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "DetectionStrategy",
+      "text": "Detection of Botnet"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "DET0837"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "DET0883"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "from": [
+       "DET0837",
+       "DET0883"
+      ],
+      "relation": "DETECTS",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": [
+       "DET0837",
+       "DET0883"
+      ],
+      "relation": "DETECTS",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Both \"Detection of Botnet\" detection strategies (DET0837 and DET0883) each detect one sub-technique, together covering two: T1583.005 Botnet and T1584.005 Botnet.",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Cloud Accounts (T1586.003): 1 result (tactic).\n\nTactic (1):\n- TA0042 Resource Development",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-c0d5ea554bc0",
+   "completion_tokens": 424,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-c0d5ea554bc0",
+   "ids": [
+    "TA0042"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "T1586.003",
+     "lists": {},
+     "name": "Cloud Accounts",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 11.82,
+   "options": [
+    [
+     "T1078.004",
+     "T1585.003",
+     "T1586.003"
+    ]
+   ],
+   "part": "S",
+   "prompt_tokens": [
+    8692,
+    9007,
+    9220
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:5"
+   ],
+   "sets": [
+    [
+     "TA0042"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Technique",
+      "text": "Cloud Accounts"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1078.004",
+       "T1585.003",
+       "T1586.003"
+      ],
+      "relation": "HAS_TECHNIQUE",
+      "to_label": "Tactic"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "\"Cloud Accounts\" names three sub-techniques (T1078.004, T1585.003, T1586.003); together they are contained under 5 tactics: Initial Access, Persistence, Privilege Escalation, Stealth, and Resource Development.",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Web Services (T1583.006): 1 result (detection strategy).\n\nDetectionStrategy (1):\n- DET0896 Detection of Web Services",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-d8f2cbe35f26",
+   "completion_tokens": 260,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-d8f2cbe35f26",
+   "ids": [
+    "DET0896"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "T1583.006",
+     "lists": {},
+     "name": "Web Services",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 8.55,
+   "options": [
+    [
+     "T1583.006",
+     "T1584.006"
+    ]
+   ],
+   "part": "S",
+   "prompt_tokens": [
+    8690,
+    8937,
+    9113
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:4"
+   ],
+   "sets": [
+    [
+     "DET0896"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Technique",
+      "text": "Web Services"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1583.006",
+       "T1584.006"
+      ],
+      "relation": "DETECTS",
+      "to_label": "DetectionStrategy"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Two detection strategies detect the \"Web Services\" sub-techniques (T1583.006 and T1584.006): DET0882 and DET0896, both named \"Detection of Web Services\".",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Web Services (T1583.006): 26 results (group).\n\nGroup (26):\n- G0007 APT28\n- G0010 Turla\n- G0016 APT29\n- G0025 APT17\n- G0032 Lazarus Group\n- G0046 FIN7\n- G0047 Gamaredon Group\n- G0050 APT32\n- G0059 Magic Hound\n- G0069 MuddyWater\n- G0094 Kimsuky\n- G0099 APT-C-36\n- G0125 HAFNIUM\n- G0128 ZIRCONIUM\n- G0129 Mustang Panda\n- G0136 IndigoZebra\n- G0140 LazyScripter\n- G0142 Confucius\n- G1005 POLONIUM\n- G1006 Earth Lusca\n- G1018 TA2541\n- G1031 Saint Bear\n- G1038 TA578\n- G1051 Medusa Group\n- G1052 Contagious Interview\n- G1055 VOID MANTICORE",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-d77e4fb6048e",
+   "completion_tokens": 569,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-d77e4fb6048e",
+   "ids": [
+    "G0007",
+    "G0010",
+    "G0016",
+    "G0025",
+    "G0032",
+    "G0046",
+    "G0047",
+    "G0050",
+    "G0059",
+    "G0069",
+    "G0094",
+    "G0099",
+    "G0125",
+    "G0128",
+    "G0129",
+    "G0136",
+    "G0140",
+    "G0142",
+    "G1005",
+    "G1006",
+    "G1018",
+    "G1031",
+    "G1038",
+    "G1051",
+    "G1052",
+    "G1055"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "T1583.006",
+     "lists": {},
+     "name": "Web Services",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 4,
+   "model_s": 11.94,
+   "options": [
+    [
+     "T1583.006",
+     "T1584.006"
+    ]
+   ],
+   "part": "S",
+   "prompt_tokens": [
+    8695,
+    8942,
+    9198,
+    9476
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:4"
+   ],
+   "sets": [
+    [
+     "G0007",
+     "G0010",
+     "G0016",
+     "G0025",
+     "G0032",
+     "G0046",
+     "G0047",
+     "G0050",
+     "G0059",
+     "G0069",
+     "G0094",
+     "G0099",
+     "G0125",
+     "G0128",
+     "G0129",
+     "G0136",
+     "G0140",
+     "G0142",
+     "G1005",
+     "G1006",
+     "G1018",
+     "G1031",
+     "G1038",
+     "G1051",
+     "G1052",
+     "G1055"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Technique",
+      "text": "Web Services"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1583.006",
+       "T1584.006"
+      ],
+      "relation": "USES",
+      "to_label": "Group"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Yes \u2014 28 groups use a \"Web Services\" sub-technique (both T1583.006 and T1584.006 named \"Web Services\" are included), including APT28, Turla, APT29, APT17, Lazarus Group, FIN7, Gamaredon Group, APT32, Magic Hound and MuddyWater.",
+      "handles": [
+       "set:1"
+      ],
+      "values": [
+       {
+        "id": "set:1",
+        "property": "count",
+        "value": 28
+       }
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "answer": "Yes \u2014 28 groups use a \"Web Services\" sub-technique (both T1583.006 and T1584.006 named \"Web Services\" are included), among them APT28, Turla, APT29, APT17, Lazarus Group, FIN7, Gamaredon Group, APT32, Magic Hound and MuddyWater.",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "the stated value 'count' of 'set:1' is 28, but this run read nothing read",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Exploits (T1588.005): 2 results (group).\n\nGroup (2):\n- G0094 Kimsuky\n- G1003 Ember Bear",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-add22a61db7a",
+   "completion_tokens": 292,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-add22a61db7a",
+   "ids": [
+    "G0094",
+    "G1003"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "T1588.005",
+     "lists": {},
+     "name": "Exploits",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 8.98,
+   "options": [
+    [
+     "T1587.004",
+     "T1588.005"
+    ]
+   ],
+   "part": "S",
+   "prompt_tokens": [
+    8690,
+    8932,
+    9131
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:4"
+   ],
+   "sets": [
+    [
+     "G0094",
+     "G1003"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "Exploits"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1587.004",
+       "T1588.005"
+      ],
+      "relation": "USES",
+      "to_label": "Group"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Yes \u2014 five groups are recorded as using an \"Exploits\" sub-technique: Leviathan, Kimsuky, Ember Bear, Volt Typhoon and UNC3886. This covers both sub-techniques named \"Exploits\" (T1587.004 and T1588.005).",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Cloud Accounts (T1078.004): 1 result (detection strategy).\n\nDetectionStrategy (1):\n- DET0546 Detection of Abused or Compromised Cloud Accounts for Access and Persistence",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-59e9fdecacf9",
+   "completion_tokens": 1040,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-59e9fdecacf9",
+   "ids": [
+    "DET0546"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "T1078.004",
+     "lists": {},
+     "name": "Cloud Accounts",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 6,
+   "model_s": 20.77,
+   "options": [
+    [
+     "T1078.004",
+     "T1585.003",
+     "T1586.003"
+    ]
+   ],
+   "part": "S",
+   "prompt_tokens": [
+    8687,
+    9319,
+    9501,
+    10056,
+    10371,
+    10579
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor",
+    "not_in_card",
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:5"
+   ],
+   "sets": [
+    [
+     "DET0546"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "Cloud Accounts"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "text": "detect data component cloud accounts"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "Cloud Accounts"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "target": "DataComponent"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "label": "DataComponent",
+      "text": "Cloud Accounts"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1078.004",
+       "T1585.003",
+       "T1586.003"
+      ],
+      "relation": "DETECTS",
+      "to_label": "DetectionStrategy"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Three detection strategies detect the \"Cloud Accounts\" sub-techniques (T1078.004, T1585.003, T1586.003): DET0546, DET0846 and DET0879.",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Cloud Accounts (T1078.004): 1 result (technique).\n\nTechnique (1):\n- T1078 Valid Accounts",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-b7df30bd448c",
+   "completion_tokens": 405,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-b7df30bd448c",
+   "ids": [
+    "T1078"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "T1078.004",
+     "lists": {},
+     "name": "Cloud Accounts",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 9.35,
+   "options": [
+    [
+     "T1078.004",
+     "T1585.003",
+     "T1586.003"
+    ]
+   ],
+   "part": "S",
+   "prompt_tokens": [
+    8686,
+    9002,
+    9198
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:5"
+   ],
+   "sets": [
+    [
+     "T1078"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "SubTechnique",
+      "text": "Cloud Accounts"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1078.004",
+       "T1585.003",
+       "T1586.003"
+      ],
+      "relation": "HAS_SUBTECHNIQUE",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Three techniques contain a \"Cloud Accounts\" sub-technique: Valid Accounts (T1078, via T1078.004), Establish Accounts (T1585, via T1585.003), and Compromise Accounts (T1586, via T1586.003).",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Detection of Exploits (DET0827): 1 result (sub technique).\n\nSubTechnique (1):\n- T1588.005 Exploits",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-5b5f284fcd6b",
+   "completion_tokens": 415,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-5b5f284fcd6b",
+   "ids": [
+    "T1588.005"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "DET0827",
+     "lists": {},
+     "name": "Detection of Exploits",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 5,
+   "model_s": 11.84,
+   "options": [
+    [
+     "DET0827",
+     "DET0894"
+    ]
+   ],
+   "part": "S",
+   "prompt_tokens": [
+    8692,
+    8932,
+    9680,
+    9892,
+    10069
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:4"
+   ],
+   "sets": [
+    [
+     "T1588.005"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "DetectionStrategy",
+      "text": "Detection of Exploits"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "DET0827"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "DET0894"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "from": [
+       "DET0827",
+       "DET0894"
+      ],
+      "relation": "DETECTS",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": [
+       "DET0827",
+       "DET0894"
+      ],
+      "relation": "DETECTS",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Both detection strategies named \"Detection of Exploits\" (DET0827 and DET0894) detect two sub-techniques: T1587.004 and T1588.005, both named \"Exploits\".",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Email Accounts (T1586.002): 14 results (group).\n\nGroup (14):\n- G0007 APT28\n- G0016 APT29\n- G0049 OilRig\n- G0059 Magic Hound\n- G0065 Leviathan\n- G0090 WIRTE\n- G0094 Kimsuky\n- G0099 APT-C-36\n- G0129 Mustang Panda\n- G0136 IndigoZebra\n- G1001 HEXANE\n- G1004 LAPSUS$\n- G1033 Star Blizzard\n- G1037 TA577",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-7225da45d096",
+   "completion_tokens": 340,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-7225da45d096",
+   "ids": [
+    "G0007",
+    "G0016",
+    "G0049",
+    "G0059",
+    "G0065",
+    "G0090",
+    "G0094",
+    "G0099",
+    "G0129",
+    "G0136",
+    "G1001",
+    "G1004",
+    "G1033",
+    "G1037"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "T1586.002",
+     "lists": {},
+     "name": "Email Accounts",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 9.21,
+   "options": [
+    [
+     "T1585.002",
+     "T1586.002"
+    ]
+   ],
+   "part": "S",
+   "prompt_tokens": [
+    8690,
+    8936,
+    9189
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:4"
+   ],
+   "sets": [
+    [
+     "G0007",
+     "G0016",
+     "G0049",
+     "G0059",
+     "G0065",
+     "G0090",
+     "G0094",
+     "G0099",
+     "G0129",
+     "G0136",
+     "G1001",
+     "G1004",
+     "G1033",
+     "G1037"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Software",
+      "text": "Email Accounts"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1585.002",
+       "T1586.002"
+      ],
+      "relation": "USES",
+      "to_label": "Group"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "27 groups use a sub-technique named \"Email Accounts\" \u2014 both T1585.002 (Establish Accounts: Email Accounts) and T1586.002 (Compromise Accounts: Email Accounts) share this name, so the set covers groups using either.",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Malware (T1587.001): 16 results (campaign).\n\nCampaign (16):\n- C0004 CostaRicto\n- C0010 C0010\n- C0013 Operation Sharpshooter\n- C0014 Operation Wocao\n- C0022 Operation Dream Job\n- C0023 Operation Ghost\n- C0024 SolarWinds Compromise\n- C0030 Triton Safety Instrumented System Attack\n- C0039 Versa Director Zero Day Exploitation\n- C0042 Outer Space\n- C0044 Juicy Mix\n- C0046 ArcaneDoor\n- C0056 RedPenguin\n- C0059 Salesforce Data Exfiltration\n- C0060 Operation AkaiRy\u016b\n- C0063 2025 Poland Wiper Attacks",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-eeabe28e820f",
+   "completion_tokens": 964,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-eeabe28e820f",
+   "ids": [
+    "C0004",
+    "C0010",
+    "C0013",
+    "C0014",
+    "C0022",
+    "C0023",
+    "C0024",
+    "C0030",
+    "C0039",
+    "C0042",
+    "C0044",
+    "C0046",
+    "C0056",
+    "C0059",
+    "C0060",
+    "C0063"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "T1587.001",
+     "lists": {},
+     "name": "Malware",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 5,
+   "model_s": 21.2,
+   "options": [
+    [
+     "T1587.001",
+     "T1588.001"
+    ]
+   ],
+   "part": "S",
+   "prompt_tokens": [
+    8692,
+    8938,
+    9344,
+    11741,
+    12178
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor",
+    "repeated_call"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:6"
+   ],
+   "sets": [
+    [
+     "C0004",
+     "C0010",
+     "C0013",
+     "C0014",
+     "C0022",
+     "C0023",
+     "C0024",
+     "C0030",
+     "C0039",
+     "C0042",
+     "C0044",
+     "C0046",
+     "C0056",
+     "C0059",
+     "C0060",
+     "C0063"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Software",
+      "text": "Malware"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Software",
+      "text": "Malware"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1587.001",
+       "T1588.001"
+      ],
+      "relation": "USES",
+      "to_label": "Campaign"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "target": "T1587.001"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "T1588.001"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1587.001"
+      ],
+      "relation": "USES",
+      "to_label": "Campaign"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1588.001"
+      ],
+      "relation": "USES",
+      "to_label": "Campaign"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "\"Malware\" is ambiguous in this graph \u2014 it names two sub-techniques. The campaigns using T1587.001 Malware (Develop Capabilities: Malware) are in set:2 (16 campaigns), and those using T1588.001 Malware (Obtain Capabilities: Malware) are in set:3 (5 campaigns).",
+      "handles": [
+       "set:2",
+       "set:3"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Detection of Malware (DET0872): 1 result (sub technique).\n\nSubTechnique (1):\n- T1587.001 Malware",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-f2867b56e193",
+   "completion_tokens": 405,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-f2867b56e193",
+   "ids": [
+    "T1587.001"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "DET0872",
+     "lists": {},
+     "name": "Detection of Malware",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 5,
+   "model_s": 11.82,
+   "options": [
+    [
+     "DET0845",
+     "DET0872"
+    ]
+   ],
+   "part": "S",
+   "prompt_tokens": [
+    8692,
+    8925,
+    9662,
+    9874,
+    10049
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:4"
+   ],
+   "sets": [
+    [
+     "T1587.001"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "DetectionStrategy",
+      "text": "Detection of Malware"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "DET0845"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "DET0872"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "from": [
+       "DET0845",
+       "DET0872"
+      ],
+      "relation": "DETECTS",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": [
+       "DET0845",
+       "DET0872"
+      ],
+      "relation": "DETECTS",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Both detection strategies named \"Detection of Malware\" (DET0845 and DET0872) detect two sub-techniques: T1587.001 and T1588.001 (Malware).",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Web Services (T1583.006): 4 results (campaign).\n\nCampaign (4):\n- C0013 Operation Sharpshooter\n- C0022 Operation Dream Job\n- C0046 ArcaneDoor\n- C0063 2025 Poland Wiper Attacks",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-84497cfe15bb",
+   "completion_tokens": 319,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-84497cfe15bb",
+   "ids": [
+    "C0013",
+    "C0022",
+    "C0046",
+    "C0063"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "T1583.006",
+     "lists": {},
+     "name": "Web Services",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 9.16,
+   "options": [
+    [
+     "T1583.006",
+     "T1584.006"
+    ]
+   ],
+   "part": "S",
+   "prompt_tokens": [
+    8688,
+    8935,
+    9142
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:4"
+   ],
+   "sets": [
+    [
+     "C0013",
+     "C0022",
+     "C0046",
+     "C0063"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Technique",
+      "text": "Web Services"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1583.006",
+       "T1584.006"
+      ],
+      "relation": "USES",
+      "to_label": "Campaign"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Yes \u2014 5 campaigns use a \"Web Services\" sub-technique (both T1583.006 and T1584.006, since the name is ambiguous between the two).",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Both \"Server\" sub-techniques (T1583.004 and T1584.004) are contained in a single tactic: Resource Development (TA0042).\n\nTactic (1):\n- TA0042 Resource Development",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-4cddb6bcc54a",
+   "completion_tokens": 341,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-4cddb6bcc54a",
+   "ids": [
+    "TA0042"
+   ],
+   "interpretations": [],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 9.27,
+   "part": "H",
+   "prompt_tokens": [
+    8685,
+    8913,
+    9078
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:1"
+   ],
+   "sets": [
+    [
+     "TA0042"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "Server"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1583.004",
+       "T1584.004"
+      ],
+      "relation": "HAS_TECHNIQUE",
+      "to_label": "Tactic"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Both \"Server\" sub-techniques (T1583.004 and T1584.004) are contained in a single tactic: Resource Development (TA0042).",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Both sub-techniques named \"Exploits\" (T1587.004 and T1588.005) sit under the same single tactic: TA0042 Resource Development.\n\nTactic (1):\n- TA0042 Resource Development\n\nTactic (1):\n- TA0042 Resource Development\n\nTactic (1):\n- TA0042 Resource Development",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-366f55feda23",
+   "completion_tokens": 716,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-366f55feda23",
+   "ids": [
+    "TA0042"
+   ],
+   "interpretations": [],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 6,
+   "model_s": 14.91,
+   "part": "H",
+   "prompt_tokens": [
+    8689,
+    8931,
+    9096,
+    9397,
+    9711,
+    10845
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:1",
+    "set:2",
+    "set:3"
+   ],
+   "sets": [
+    [
+     "TA0042"
+    ],
+    [
+     "TA0042"
+    ],
+    [
+     "TA0042"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "Exploits"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1587.004",
+       "T1588.005"
+      ],
+      "relation": "HAS_TECHNIQUE",
+      "to_label": "Tactic"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1587.004"
+      ],
+      "relation": "HAS_TECHNIQUE",
+      "to_label": "Tactic"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1588.005"
+      ],
+      "relation": "HAS_TECHNIQUE",
+      "to_label": "Tactic"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Both sub-techniques named \"Exploits\" (T1587.004 and T1588.005) sit under a single tactic: TA0042 Resource Development.",
+      "handles": [
+       "set:1",
+       "set:2",
+       "set:3"
+      ],
+      "values": [
+       {
+        "id": "T1587.004",
+        "property": "tactic",
+        "value": "TA0042 Resource Development"
+       },
+       {
+        "id": "T1588.005",
+        "property": "tactic",
+        "value": "TA0042 Resource Development"
+       }
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "target": "T1587.004"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "answer": "Both sub-techniques named \"Exploits\" (T1587.004 and T1588.005) sit under the same single tactic: TA0042 Resource Development.",
+      "handles": [
+       "set:1",
+       "set:2",
+       "set:3"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "the stated value 'tactic' of 'T1587.004' is 'TA0042 Resource Development', but this run read nothing read",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "One detection strategy detects Malware (T1588.001): DET0845 \"Detection of Malware\".\n\nDetectionStrategy (1):\n- DET0845 Detection of Malware",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-2eec1624eb1b",
+   "completion_tokens": 322,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-2eec1624eb1b",
+   "ids": [
+    "DET0845"
+   ],
+   "interpretations": [
+    {
+     "by": "identifier",
+     "chosen": "T1588.001",
+     "lists": {},
+     "name": "Malware",
+     "reason": "your question writes T1588.001"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 4,
+   "model_s": 6.94,
+   "part": "H",
+   "prompt_tokens": [
+    8699,
+    8947,
+    9130,
+    9310
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:2"
+   ],
+   "sets": [
+    [
+     "DET0845"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "SubTechnique",
+      "text": "Malware"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "SubTechnique",
+      "text": "T1588.001"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "DETECTS",
+      "to_label": "DetectionStrategy"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "One detection strategy detects Malware (T1588.001): DET0845 \"Detection of Malware\".",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Both sub-techniques named \"Email Accounts\" (T1585.002 and T1586.002) are mitigated by the same single mitigation: M1056 Pre-compromise.\n\nMitigation (1):\n- M1056 Pre-compromise",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-96bec781e2e7",
+   "completion_tokens": 366,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-96bec781e2e7",
+   "ids": [
+    "M1056"
+   ],
+   "interpretations": [],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 4,
+   "model_s": 8.09,
+   "part": "H",
+   "prompt_tokens": [
+    8692,
+    8939,
+    9103,
+    11259
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:1"
+   ],
+   "sets": [
+    [
+     "M1056"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Technique",
+      "text": "Email Accounts"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1585.002",
+       "T1586.002"
+      ],
+      "relation": "MITIGATES",
+      "to_label": "Mitigation"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "target": "T1585.002"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "T1586.002"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "answer": "Both sub-techniques named \"Email Accounts\" (T1585.002 and T1586.002) are mitigated by the same single mitigation: M1056 Pre-compromise.",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "All three sub-techniques named \"Digital Certificates\" (T1587.003, T1588.004, T1596.003) are mitigated by the same single mitigation: M1056 Pre-compromise.\n\nMitigation (1):\n- M1056 Pre-compromise\n\nMitigation (1):\n- M1056 Pre-compromise\n\nMitigation (1):\n- M1056 Pre-compromise",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-baef559067a0",
+   "completion_tokens": 932,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-baef559067a0",
+   "ids": [
+    "M1056"
+   ],
+   "interpretations": [],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 7,
+   "model_s": 17.56,
+   "part": "H",
+   "prompt_tokens": [
+    8689,
+    9317,
+    9816,
+    9982,
+    10454,
+    10723,
+    11403
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor",
+    "empty",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:4",
+    "set:5",
+    "set:6"
+   ],
+   "sets": [
+    [
+     "M1056"
+    ],
+    [
+     "M1056"
+    ],
+    [
+     "M1056"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "Digital Certificates"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "text": "mitigation data component"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "text": "T1587.003"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "text": "T1588.004"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "text": "T1596.003"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "set:1",
+       "set:2",
+       "set:3"
+      ],
+      "relation": "MITIGATES",
+      "to_label": "Mitigation"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "set:1",
+      "relation": "MITIGATES",
+      "to_label": "Mitigation"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "set:2",
+      "relation": "MITIGATES",
+      "to_label": "Mitigation"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "set:3",
+      "relation": "MITIGATES",
+      "to_label": "Mitigation"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "All three sub-techniques named \"Digital Certificates\" (T1587.003, T1588.004, T1596.003) are mitigated by the same single mitigation: M1056 Pre-compromise.",
+      "handles": [
+       "set:4",
+       "set:5",
+       "set:6"
+      ],
+      "values": [
+       {
+        "id": "M1056",
+        "property": "name",
+        "value": "Pre-compromise"
+       }
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "target": "M1056"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "answer": "All three sub-techniques named \"Digital Certificates\" (T1587.003, T1588.004, T1596.003) are mitigated by the same single mitigation: M1056 Pre-compromise.",
+      "handles": [
+       "set:4",
+       "set:5",
+       "set:6"
+      ],
+      "values": [
+       {
+        "id": "M1056",
+        "property": "name",
+        "value": "Pre-compromise"
+       }
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [
+    "Pre-compromise"
+   ],
+   "verdicts": [
+    {
+     "detail": "the stated value 'name' of 'M1056' is 'Pre-compromise', but this run read nothing read",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Web Services (T1584.006) is used in one campaign: C0048 Operation MidnightEclipse.\n\nCampaign (1):\n- C0048 Operation MidnightEclipse",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-026118c9db9d",
+   "completion_tokens": 295,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-026118c9db9d",
+   "ids": [
+    "C0048"
+   ],
+   "interpretations": [],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 5.19,
+   "part": "H",
+   "prompt_tokens": [
+    8699,
+    8882,
+    9037
+   ],
+   "reason": null,
+   "refusals": [],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:2"
+   ],
+   "sets": [
+    [
+     "C0048"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "SubTechnique",
+      "text": "T1584.006"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Campaign"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Web Services (T1584.006) is used in one campaign: C0048 Operation MidnightEclipse.",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Ten groups use the sub-technique Cloud Accounts (T1078.004): Ke3chang, APT28, APT29, APT33, HAFNIUM, LAPSUS$, Scattered Spider, APT5, Storm-0501 and VOID MANTICORE.\n\nGroup (10):\n- G0004 Ke3chang\n- G0007 APT28\n- G0016 APT29\n- G0064 APT33\n- G0125 HAFNIUM\n- G1004 LAPSUS$\n- G1015 Scattered Spider\n- G1023 APT5\n- G1053 Storm-0501\n- G1055 VOID MANTICORE",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-bdffffbda1ec",
+   "completion_tokens": 255,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-bdffffbda1ec",
+   "ids": [
+    "G0004",
+    "G0007",
+    "G0016",
+    "G0064",
+    "G0125",
+    "G1004",
+    "G1015",
+    "G1023",
+    "G1053",
+    "G1055"
+   ],
+   "interpretations": [
+    {
+     "by": "identifier",
+     "chosen": "T1078.004",
+     "lists": {},
+     "name": "Cloud Accounts",
+     "reason": "your question writes T1078.004"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 5.04,
+   "part": "H",
+   "prompt_tokens": [
+    8700,
+    9016,
+    9266
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:1"
+   ],
+   "sets": [
+    [
+     "G0004",
+     "G0007",
+     "G0016",
+     "G0064",
+     "G0125",
+     "G1004",
+     "G1015",
+     "G1023",
+     "G1053",
+     "G1055"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "SubTechnique",
+      "text": "Cloud Accounts"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1078.004"
+      ],
+      "relation": "USES",
+      "to_label": "Group"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Ten groups use the sub-technique Cloud Accounts (T1078.004): Ke3chang, APT28, APT29, APT33, HAFNIUM, LAPSUS$, Scattered Spider, APT5, Storm-0501 and VOID MANTICORE.",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Yes \u2014 four groups use Digital Certificates (T1587.003): APT29, Gamaredon Group, PROMETHIUM, and Storm-0501.\n\nGroup (4):\n- G0016 APT29\n- G0047 Gamaredon Group\n- G0056 PROMETHIUM\n- G1053 Storm-0501",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-d23003757a7c",
+   "completion_tokens": 218,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-d23003757a7c",
+   "ids": [
+    "G0016",
+    "G0047",
+    "G0056",
+    "G1053"
+   ],
+   "interpretations": [],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 4.31,
+   "part": "H",
+   "prompt_tokens": [
+    8703,
+    8887,
+    9077
+   ],
+   "reason": null,
+   "refusals": [],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:2"
+   ],
+   "sets": [
+    [
+     "G0016",
+     "G0047",
+     "G0056",
+     "G1053"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "SubTechnique",
+      "text": "T1587.003"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Group"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Yes \u2014 four groups use Digital Certificates (T1587.003): APT29, Gamaredon Group, PROMETHIUM, and Storm-0501.",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Yes \u2014 exactly one detection strategy detects Email Accounts (T1585.002): DET0835 \"Detection of Email Accounts\".\n\nDetectionStrategy (1):\n- DET0835 Detection of Email Accounts",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-e43dd97a57a2",
+   "completion_tokens": 273,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-e43dd97a57a2",
+   "ids": [
+    "DET0835"
+   ],
+   "interpretations": [
+    {
+     "by": "identifier",
+     "chosen": "T1585.002",
+     "lists": {},
+     "name": "Email Accounts",
+     "reason": "your question writes T1585.002"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 4,
+   "model_s": 5.11,
+   "part": "H",
+   "prompt_tokens": [
+    8702,
+    8950,
+    10033,
+    10187
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:1"
+   ],
+   "sets": [
+    [
+     "DET0835"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "SubTechnique",
+      "text": "Email Accounts"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "T1585.002"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1585.002"
+      ],
+      "relation": "DETECTS",
+      "to_label": "DetectionStrategy"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Yes \u2014 exactly one detection strategy detects Email Accounts (T1585.002): DET0835 \"Detection of Email Accounts\".",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "The parent technique is T1583 Acquire Infrastructure.\n\nTechnique (1):\n- T1583 Acquire Infrastructure",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-55ea16c6fb64",
+   "completion_tokens": 204,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-55ea16c6fb64",
+   "ids": [
+    "T1583"
+   ],
+   "interpretations": [],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 3.84,
+   "part": "H",
+   "prompt_tokens": [
+    8700,
+    8882,
+    9045
+   ],
+   "reason": null,
+   "refusals": [],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:2"
+   ],
+   "sets": [
+    [
+     "T1583"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "SubTechnique",
+      "text": "T1583.001"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "set:1",
+      "relation": "HAS_SUBTECHNIQUE",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "The parent technique is T1583 Acquire Infrastructure.",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Web Services (T1584.006) falls under exactly one parent technique: T1584 Compromise Infrastructure.\n\nTechnique (1):\n- T1584 Compromise Infrastructure",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-550379627fa6",
+   "completion_tokens": 406,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-550379627fa6",
+   "ids": [
+    "T1584"
+   ],
+   "interpretations": [
+    {
+     "by": "identifier",
+     "chosen": "T1584.006",
+     "lists": {},
+     "name": "Web Services",
+     "reason": "your question writes T1584.006"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 6.92,
+   "part": "H",
+   "prompt_tokens": [
+    8701,
+    9112,
+    9275
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:2"
+   ],
+   "sets": [
+    [
+     "T1584"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "SubTechnique",
+      "text": "T1584.006"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "text": "Web Services"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "set:1",
+      "relation": "HAS_SUBTECHNIQUE",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Web Services (T1584.006) falls under exactly one parent technique: T1584 Compromise Infrastructure.",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "One detection strategy detects Exploits (T1587.004): DET0894 \"Detection of Exploits\".\n\nDetectionStrategy (1):\n- DET0894 Detection of Exploits",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-e9f45ba8ff68",
+   "completion_tokens": 195,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-e9f45ba8ff68",
+   "ids": [
+    "DET0894"
+   ],
+   "interpretations": [],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 3.81,
+   "part": "H",
+   "prompt_tokens": [
+    8701,
+    8885,
+    9066
+   ],
+   "reason": null,
+   "refusals": [],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:2"
+   ],
+   "sets": [
+    [
+     "DET0894"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "SubTechnique",
+      "text": "T1587.004"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "DETECTS",
+      "to_label": "DetectionStrategy"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "One detection strategy detects Exploits (T1587.004): DET0894 \"Detection of Exploits\".",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Five groups use Botnet (T1584.005): Axiom, Sandworm Team, APT-C-36, HAFNIUM, and Volt Typhoon.\n\nGroup (5):\n- G0001 Axiom\n- G0034 Sandworm Team\n- G0099 APT-C-36\n- G0125 HAFNIUM\n- G1017 Volt Typhoon",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-f4ca15e726a9",
+   "completion_tokens": 345,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-f4ca15e726a9",
+   "ids": [
+    "G0001",
+    "G0034",
+    "G0099",
+    "G0125",
+    "G1017"
+   ],
+   "interpretations": [
+    {
+     "by": "identifier",
+     "chosen": "T1584.005",
+     "lists": {},
+     "name": "Botnet",
+     "reason": "your question writes T1584.005"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 4,
+   "model_s": 6.52,
+   "part": "H",
+   "prompt_tokens": [
+    8697,
+    8945,
+    9128,
+    9326
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:2"
+   ],
+   "sets": [
+    [
+     "G0001",
+     "G0034",
+     "G0099",
+     "G0125",
+     "G1017"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "SubTechnique",
+      "text": "Botnet"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "SubTechnique",
+      "text": "T1584.005"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Group"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Five groups use Botnet (T1584.005): Axiom, Sandworm Team, APT-C-36, HAFNIUM, and Volt Typhoon.",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Both \"Malware\" sub-techniques (T1587.001 Develop Capabilities: Malware and T1588.001 Obtain Capabilities: Malware) appear under a single tactic: TA0042 Resource Development.\n\nTactic (1):\n- TA0042 Resource Development",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-d65448bf25b5",
+   "completion_tokens": 643,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-d65448bf25b5",
+   "ids": [
+    "TA0042"
+   ],
+   "interpretations": [],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 6,
+   "model_s": 13.31,
+   "part": "H",
+   "prompt_tokens": [
+    8688,
+    9277,
+    11674,
+    11839,
+    12090,
+    12605
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:1"
+   ],
+   "sets": [
+    [
+     "TA0042"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "Malware"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "text": "malware tactic"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "target": "T1587.001"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "T1588.001"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1587.001",
+       "T1588.001"
+      ],
+      "relation": "HAS_TECHNIQUE",
+      "to_label": "Tactic"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Both \"Malware\" sub-techniques (T1587.001 Develop Capabilities: Malware and T1588.001 Obtain Capabilities: Malware) appear under a single tactic: TA0042 Resource Development.",
+      "handles": [
+       "set:1"
+      ],
+      "values": [
+       {
+        "id": "TA0042",
+        "property": "name",
+        "value": "Resource Development"
+       }
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "target": "TA0042"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "answer": "Both \"Malware\" sub-techniques (T1587.001 Develop Capabilities: Malware and T1588.001 Obtain Capabilities: Malware) appear under a single tactic: TA0042 Resource Development.",
+      "handles": [
+       "set:1"
+      ],
+      "values": [
+       {
+        "id": "TA0042",
+        "property": "name",
+        "value": "Resource Development"
+       }
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [
+    "Resource Development"
+   ],
+   "verdicts": [
+    {
+     "detail": "the stated value 'name' of 'TA0042' is 'Resource Development', but this run read nothing read",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Both \"Exploits\" sub-techniques (T1587.004 and T1588.005) are mitigated by a single mitigation: M1056 Pre-compromise.\n\nMitigation (1):\n- M1056 Pre-compromise",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-80445b1b1071",
+   "completion_tokens": 411,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-80445b1b1071",
+   "ids": [
+    "M1056"
+   ],
+   "interpretations": [],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 4,
+   "model_s": 8.33,
+   "part": "H",
+   "prompt_tokens": [
+    8693,
+    8935,
+    11460,
+    11624
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:1"
+   ],
+   "sets": [
+    [
+     "M1056"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "Exploits"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "T1587.004"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "T1588.005"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1587.004",
+       "T1588.005"
+      ],
+      "relation": "MITIGATES",
+      "to_label": "Mitigation"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Both \"Exploits\" sub-techniques (T1587.004 and T1588.005) are mitigated by a single mitigation: M1056 Pre-compromise.",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Web Services (T1584.006): 1 result (detection strategy).\n\nDetectionStrategy (1):\n- DET0882 Detection of Web Services",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-7cfcb2085878",
+   "completion_tokens": 451,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-7cfcb2085878",
+   "ids": [
+    "DET0882"
+   ],
+   "interpretations": [
+    {
+     "by": "link",
+     "chosen": "T1584.006",
+     "lists": {},
+     "name": "Web Services",
+     "reason": "your question names Compromise Infrastructure, which is linked to this one only"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 4,
+   "model_s": 8.27,
+   "part": "P1",
+   "prompt_tokens": [
+    8695,
+    9215,
+    9416,
+    9650
+   ],
+   "reason": null,
+   "refusals": [
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:4"
+   ],
+   "sets": [
+    [
+     "DET0882"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "SubTechnique",
+      "text": "Compromise Infrastructure: Web Services"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "T1583.006",
+      "relation": "DETECTS",
+      "to_label": "DetectionStrategy"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "The sub-technique \"Web Services\" under Compromise Infrastructure (T1583.006) is detected by exactly one detection strategy: DET0896 \"Detection of Web Services\".",
+      "handles": [
+       "set:1"
+      ],
+      "values": [
+       {
+        "id": "T1583.006",
+        "property": "name",
+        "value": "Web Services"
+       }
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "answer": "The sub-technique \"Web Services\" under Compromise Infrastructure is detected by exactly one detection strategy: DET0896 \"Detection of Web Services\".",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "the answer names ['T1583.006'], which no cited set holds",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "The \"Server\" sub-technique under Acquire Infrastructure (T1583) is T1583.004, and four campaigns use it: Night Dragon, Operation Honeybee, Operation Wocao, and Operation Dream Job.\n\nCampaign (4):\n- C0002 Night Dragon\n- C0006 Operation Honeybee\n- C0014 Operation Wocao\n- C0022 Operation Dream Job",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-f4039ea3409b",
+   "completion_tokens": 750,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-f4039ea3409b",
+   "ids": [
+    "C0002",
+    "C0006",
+    "C0014",
+    "C0022"
+   ],
+   "interpretations": [
+    {
+     "by": "link",
+     "chosen": "T1583.004",
+     "lists": {},
+     "name": "Server",
+     "reason": "your question names Acquire Infrastructure, which is linked to this one only"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 4,
+   "model_s": 14.08,
+   "part": "P1",
+   "prompt_tokens": [
+    8694,
+    9098,
+    9378,
+    9556
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:3"
+   ],
+   "sets": [
+    [
+     "C0002",
+     "C0006",
+     "C0014",
+     "C0022"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "SubTechnique",
+      "text": "Server"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Tactic",
+      "text": "Acquire Infrastructure"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "HAS_SUBTECHNIQUE",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1583.004"
+      ],
+      "relation": "USES",
+      "to_label": "Campaign"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "The \"Server\" sub-technique under Acquire Infrastructure (T1583) is T1583.004, and four campaigns use it: Night Dragon, Operation Honeybee, Operation Wocao, and Operation Dream Job.",
+      "handles": [
+       "set:3"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Analytic 2004 implements DetectionStrategy DET0872 \"Detection of Malware\", which detects exactly one sub-technique: T1587.001 Malware.\n\nDetectionStrategy (1):\n- DET0872 Detection of Malware\n\nSubTechnique (1):\n- T1587.001 Malware",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-5bb5e05527ad",
+   "completion_tokens": 314,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-5bb5e05527ad",
+   "ids": [
+    "DET0872",
+    "T1587.001"
+   ],
+   "interpretations": [],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 4,
+   "model_s": 6.14,
+   "part": "P1",
+   "prompt_tokens": [
+    8705,
+    9524,
+    9700,
+    9884
+   ],
+   "reason": null,
+   "refusals": [],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:1",
+    "set:2"
+   ],
+   "sets": [
+    [
+     "DET0872"
+    ],
+    [
+     "T1587.001"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Analytic",
+      "text": "2004"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "Analytic"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "AN2004",
+      "relation": "HAS_ANALYTIC"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "DETECTS",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Analytic 2004 implements DetectionStrategy DET0872 \"Detection of Malware\", which detects exactly one sub-technique: T1587.001 Malware.",
+      "handles": [
+       "set:1",
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Seven groups use the Digital Certificates sub-technique (T1588.004) under Obtain Capabilities (T1588): Lazarus Group, BlackTech, Silent Librarian, Mustang Panda, LuminousMoth, Sea Turtle and UNC3886.\n\nGroup (7):\n- G0032 Lazarus Group\n- G0098 BlackTech\n- G0122 Silent Librarian\n- G0129 Mustang Panda\n- G1014 LuminousMoth\n- G1041 Sea Turtle\n- G1048 UNC3886",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-78a6836c0afa",
+   "completion_tokens": 378,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-78a6836c0afa",
+   "ids": [
+    "G0032",
+    "G0098",
+    "G0122",
+    "G0129",
+    "G1014",
+    "G1041",
+    "G1048"
+   ],
+   "interpretations": [
+    {
+     "by": "link",
+     "chosen": "T1588.004",
+     "lists": {},
+     "name": "Digital Certificates",
+     "reason": "your question names Obtain Capabilities, which is linked to this one only"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 6.81,
+   "part": "P1",
+   "prompt_tokens": [
+    8699,
+    9190,
+    9399
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:2"
+   ],
+   "sets": [
+    [
+     "G0032",
+     "G0098",
+     "G0122",
+     "G0129",
+     "G1014",
+     "G1041",
+     "G1048"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "SubTechnique",
+      "text": "Digital Certificates"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Tactic",
+      "text": "Obtain Capabilities"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1588.004"
+      ],
+      "relation": "USES",
+      "to_label": "Group"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Seven groups use the Digital Certificates sub-technique (T1588.004) under Obtain Capabilities (T1588): Lazarus Group, BlackTech, Silent Librarian, Mustang Panda, LuminousMoth, Sea Turtle and UNC3886.",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "C0015's malware are Cobalt Strike (S0154), Bazar (S0534) and Conti (S0575). The graph has no Technique\u2192Software \"contains\" link \u2014 only Software -USES-> Technique \u2014 so the techniques that cover these malware are the 41 they use (set:4), of which 13 are also used by the campaign itself (set:11).\n\nSoftware (3):\n- S0154 Cobalt Strike\n- S0534 Bazar\n- S0575 Conti\n\nTechnique (41):\n- T1005 Data from Local System\n- T1007 System Service Discovery\n- T1008 Fallback Channels\n- T1012 Query Registry\n- T1016 System Network Configuration Discovery\n- T1018 Remote System Discovery\n- T1027 Obfuscated Files or Information\n- T1029 Scheduled Transfer\n- T1030 Data Transfer Size Limits\n- T1033 System Owner/User Discovery\n- T1046 Network Service Discovery\n- T1047 Windows Management Instrumentation\n- T1049 System Network Connections Discovery\n- T1055 Process Injection\n- T1057 Process Discovery\n- T1068 Exploitation for Privilege Escalation\n- T1080 Taint Shared Content\n- T1082 System Information Discovery\n- T1083 File and Directory Discovery\n- T1095 Non-Application Layer Protocol\n- T1102 Web Service\n- T1104 Multi-Stage Channels\n- T1105 Ingress Tool Transfer\n- T1106 Native API\n- T1112 Modify Registry\n- T1113 Screen Capture\n- T1124 System Time Discovery\n- T1135 Network Share Discovery\n- T1140 Deobfuscate/Decode Files or Information\n- T1185 Browser Session Hijacking\n- T1197 BITS Jobs\n- T1203 Exploitation for Client Execution\n- T1482 Domain Trust Discovery\n- T1486 Data Encrypted for Impact\n- T1489 Service Stop\n- T1490 Inhibit System Recovery\n- T1497 Virtualization/Sandbox Evasion\n- T1518 Software Discovery\n- T1572 Protocol Tunneling\n- T1620 Reflective Code Loading\n- T1685 Disable or Modify Tools\n\nTechnique (13):\n- T1005 Data from Local System\n- T1016 System Network Configuration Discovery\n- T1018 Remote System Discovery\n- T1027 Obfuscated Files or Information\n- T1030 Data Transfer Size Limits\n- T1047 Windows Management Instrumentation\n- T1057 Process Discovery\n- T1083 File and Directory Discovery\n- T1105 Ingress Tool Transfer\n- T1124 System Time Discovery\n- T1135 Network Share Discovery\n- T1482 Domain Trust Discovery\n- T1486 Data Encrypted for Impact",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-6f32f455a5e8",
+   "completion_tokens": 9189,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-6f32f455a5e8",
+   "ids": [
+    "S0154",
+    "S0534",
+    "S0575",
+    "T1005",
+    "T1007",
+    "T1008",
+    "T1012",
+    "T1016",
+    "T1018",
+    "T1027",
+    "T1029",
+    "T1030",
+    "T1033",
+    "T1046",
+    "T1047",
+    "T1049",
+    "T1055",
+    "T1057",
+    "T1068",
+    "T1080",
+    "T1082",
+    "T1083",
+    "T1095",
+    "T1102",
+    "T1104",
+    "T1105",
+    "T1106",
+    "T1112",
+    "T1113",
+    "T1124",
+    "T1135",
+    "T1140",
+    "T1185",
+    "T1197",
+    "T1203",
+    "T1482",
+    "T1486",
+    "T1489",
+    "T1490",
+    "T1497",
+    "T1518",
+    "T1572",
+    "T1620",
+    "T1685"
+   ],
+   "interpretations": [],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 16,
+   "model_s": 78.37,
+   "part": "P1",
+   "prompt_tokens": [
+    8697,
+    8840,
+    9044,
+    9181,
+    13967,
+    15194,
+    16368,
+    17226,
+    17588,
+    17764,
+    18303,
+    18557,
+    18817,
+    19539,
+    19769,
+    20271
+   ],
+   "reason": null,
+   "refusals": [
+    "invalid_request",
+    "invalid_request",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:3",
+    "set:4",
+    "set:11"
+   ],
+   "sets": [
+    [
+     "S0154",
+     "S0534",
+     "S0575"
+    ],
+    [
+     "T1005",
+     "T1007",
+     "T1008",
+     "T1012",
+     "T1016",
+     "T1018",
+     "T1027",
+     "T1029",
+     "T1030",
+     "T1033",
+     "T1046",
+     "T1047",
+     "T1049",
+     "T1055",
+     "T1057",
+     "T1068",
+     "T1080",
+     "T1082",
+     "T1083",
+     "T1095",
+     "T1102",
+     "T1104",
+     "T1105",
+     "T1106",
+     "T1112",
+     "T1113",
+     "T1124",
+     "T1135",
+     "T1140",
+     "T1185",
+     "T1197",
+     "T1203",
+     "T1482",
+     "T1486",
+     "T1489",
+     "T1490",
+     "T1497",
+     "T1518",
+     "T1572",
+     "T1620",
+     "T1685"
+    ],
+    [
+     "T1005",
+     "T1016",
+     "T1018",
+     "T1027",
+     "T1030",
+     "T1047",
+     "T1057",
+     "T1083",
+     "T1105",
+     "T1124",
+     "T1135",
+     "T1482",
+     "T1486"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "C0015"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Software"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "target": "set:2"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "S0154"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "S0534"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "S0552"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "S0575"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "S1040"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "C0015"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "text": "contains technique"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "target": "Technique"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "Software"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "from": "set:2",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "from": "set:2",
+      "relation": "USES",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "op": "=",
+      "property": "stix_type",
+      "set": "set:2",
+      "value": "malware"
+     },
+     "name": "filter"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": "set:3",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": "set:3",
+      "relation": "USES",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "set:5",
+      "relation": "HAS_SUBTECHNIQUE",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": [
+       "S0154"
+      ],
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": [
+       "S0534"
+      ],
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": [
+       "S0575"
+      ],
+      "relation": "USES",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "a": "set:4",
+      "b": "set:6",
+      "op": "intersect"
+     },
+     "name": "set_op"
+    },
+    {
+     "arguments": {
+      "answer": "C0015 uses three malware (stix_type = malware): Cobalt Strike (S0154), Bazar (S0534) and Conti (S0575). The graph has no \"contains\" link from a Technique to a Software \u2014 the only link is Software -USES-> Technique \u2014 so the techniques that \"contain\" these malware are the 41 techniques they use (set:4); 13 of those are also techniques the campaign itself uses (set:11).",
+      "handles": [
+       "set:3",
+       "set:4",
+       "set:11"
+      ],
+      "values": [
+       {
+        "id": "C0015",
+        "property": "description",
+        "value": "ransomware intrusion using Bazar, Cobalt Strike and Conti"
+       }
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "answer": "C0015's malware are Cobalt Strike (S0154), Bazar (S0534) and Conti (S0575). The graph has no Technique\u2192Software \"contains\" link \u2014 only Software -USES-> Technique \u2014 so the techniques that cover these malware are the 41 they use (set:4), of which 13 are also used by the campaign itself (set:11).",
+      "handles": [
+       "set:3",
+       "set:4",
+       "set:11"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "the stated value 'description' of 'C0015' is 'ransomware intrusion using Bazar, Cobalt Strike and Conti', but this run read '[C0015](https://attack.mitre.org/campaigns/C0015) was a ransomware intrusion during which the unidentified attackers used [Bazar](https://attack.mitre.org/software/S0534), [Cobalt Strike](https://attack.mitre.org/software/S0154), and [Conti](https://attack.mitre.org/software/S0575), along with other tools, over a 5 day period. Security researchers assessed the actors likely used the widely-circulated [Conti](https://attack.mitre.org/software/S0575) ransomware playbook based on the observed pattern of activity and operator errors.(Citation: DFIR Conti Bazar Nov 2021)'",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "The \"Malware\" sub-technique under Develop Capabilities (T1587) is T1587.001, and 25 groups use it (e.g. Cleaver, Ke3chang, Turla, APT29, Lazarus Group, Sandworm Team, FIN7, OilRig, Kimsuky, APT-C-36).\n\nGroup (25):\n- G0003 Cleaver\n- G0004 Ke3chang\n- G0010 Turla\n- G0016 APT29\n- G0032 Lazarus Group\n- G0034 Sandworm Team\n- G0046 FIN7\n- G0049 OilRig\n- G0094 Kimsuky\n- G0099 APT-C-36\n- G0119 Indrik Spider\n- G0129 Mustang Panda\n- G0139 TeamTNT\n- G1007 Aoqin Dragon\n- G1009 Moses Staff\n- G1014 LuminousMoth\n- G1016 FIN13\n- G1036 Moonstone Sleet\n- G1039 RedCurl\n- G1040 Play\n- G1045 Salt Typhoon\n- G1048 UNC3886\n- G1052 Contagious Interview\n- G1054 MirrorFace\n- G1055 VOID MANTICORE",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-99ccb311a9c1",
+   "completion_tokens": 636,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-99ccb311a9c1",
+   "ids": [
+    "G0003",
+    "G0004",
+    "G0010",
+    "G0016",
+    "G0032",
+    "G0034",
+    "G0046",
+    "G0049",
+    "G0094",
+    "G0099",
+    "G0119",
+    "G0129",
+    "G0139",
+    "G1007",
+    "G1009",
+    "G1014",
+    "G1016",
+    "G1036",
+    "G1039",
+    "G1040",
+    "G1045",
+    "G1048",
+    "G1052",
+    "G1054",
+    "G1055"
+   ],
+   "interpretations": [
+    {
+     "by": "link",
+     "chosen": "T1587.001",
+     "lists": {},
+     "name": "Malware",
+     "reason": "your question names Develop Capabilities, which is linked to this one only"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 4,
+   "model_s": 10.65,
+   "part": "P1",
+   "prompt_tokens": [
+    8695,
+    9093,
+    9336,
+    9627
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:2"
+   ],
+   "sets": [
+    [
+     "G0003",
+     "G0004",
+     "G0010",
+     "G0016",
+     "G0032",
+     "G0034",
+     "G0046",
+     "G0049",
+     "G0094",
+     "G0099",
+     "G0119",
+     "G0129",
+     "G0139",
+     "G1007",
+     "G1009",
+     "G1014",
+     "G1016",
+     "G1036",
+     "G1039",
+     "G1040",
+     "G1045",
+     "G1048",
+     "G1052",
+     "G1054",
+     "G1055"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Tactic",
+      "text": "Develop Capabilities"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "text": "Malware"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1587.001"
+      ],
+      "relation": "USES",
+      "to_label": "Group"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "The \"Malware\" sub-technique under Develop Capabilities (T1587) is T1587.001, and 25 groups use it (e.g. Cleaver, Ke3chang, Turla, APT29, Lazarus Group, Sandworm Team, FIN7, OilRig, Kimsuky, APT-C-36).",
+      "handles": [
+       "set:2"
+      ],
+      "values": [
+       {
+        "id": "T1587.001",
+        "property": "name",
+        "value": "Malware"
+       }
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "answer": "The \"Malware\" sub-technique under Develop Capabilities (T1587) is T1587.001, and 25 groups use it (e.g. Cleaver, Ke3chang, Turla, APT29, Lazarus Group, Sandworm Team, FIN7, OilRig, Kimsuky, APT-C-36).",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "the stated value 'name' of 'T1587.001' is 'Malware', but this run read nothing read",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Yes \u2014 six groups use the Domains sub-technique (T1584.001) that falls under Compromise Infrastructure (T1584): APT1, Magic Hound, Kimsuky, Transparent Tribe, SideCopy, and Mustard Tempest.\n\nGroup (6):\n- G0006 APT1\n- G0059 Magic Hound\n- G0094 Kimsuky\n- G0134 Transparent Tribe\n- G1008 SideCopy\n- G1020 Mustard Tempest",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-1cf744a964f8",
+   "completion_tokens": 617,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-1cf744a964f8",
+   "ids": [
+    "G0006",
+    "G0059",
+    "G0094",
+    "G0134",
+    "G1008",
+    "G1020"
+   ],
+   "interpretations": [
+    {
+     "by": "link",
+     "chosen": "T1584.001",
+     "lists": {},
+     "name": "Domains",
+     "reason": "your question names Compromise Infrastructure, which is linked to this one only"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 11.0,
+   "part": "P1",
+   "prompt_tokens": [
+    8698,
+    9075,
+    9272
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:2"
+   ],
+   "sets": [
+    [
+     "G0006",
+     "G0059",
+     "G0094",
+     "G0134",
+     "G1008",
+     "G1020"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Technique",
+      "text": "Compromise Infrastructure"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "text": "Domains"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1584.001"
+      ],
+      "relation": "USES",
+      "to_label": "Group"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Yes \u2014 six groups use the Domains sub-technique (T1584.001) that falls under Compromise Infrastructure (T1584): APT1, Magic Hound, Kimsuky, Transparent Tribe, SideCopy, and Mustard Tempest.",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "The \"Email Accounts\" sub-technique under Establish Accounts is T1585.002 (parent technique T1585 Establish Accounts), and 19 groups use it.\n\nGroup (19):\n- G0006 APT1\n- G0032 Lazarus Group\n- G0034 Sandworm Team\n- G0059 Magic Hound\n- G0065 Leviathan\n- G0094 Kimsuky\n- G0102 Wizard Spider\n- G0119 Indrik Spider\n- G0122 Silent Librarian\n- G0129 Mustang Panda\n- G1001 HEXANE\n- G1011 EXOTIC LILY\n- G1012 CURIUM\n- G1033 Star Blizzard\n- G1036 Moonstone Sleet\n- G1044 APT42\n- G1051 Medusa Group\n- G1052 Contagious Interview\n- G1055 VOID MANTICORE\n\nTechnique (1):\n- T1585 Establish Accounts",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-50f8499b6cbf",
+   "completion_tokens": 928,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-50f8499b6cbf",
+   "ids": [
+    "G0006",
+    "G0032",
+    "G0034",
+    "G0059",
+    "G0065",
+    "G0094",
+    "G0102",
+    "G0119",
+    "G0122",
+    "G0129",
+    "G1001",
+    "G1011",
+    "G1012",
+    "G1033",
+    "G1036",
+    "G1044",
+    "G1051",
+    "G1052",
+    "G1055",
+    "T1585"
+   ],
+   "interpretations": [
+    {
+     "by": "link",
+     "chosen": "T1585.002",
+     "lists": {},
+     "name": "Email Accounts",
+     "reason": "your question names Establish Accounts, which is linked to this one only"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 6,
+   "model_s": 15.36,
+   "part": "P1",
+   "prompt_tokens": [
+    8696,
+    9102,
+    9340,
+    9495,
+    9784,
+    10867
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:2",
+    "set:3"
+   ],
+   "sets": [
+    [
+     "G0006",
+     "G0032",
+     "G0034",
+     "G0059",
+     "G0065",
+     "G0094",
+     "G0102",
+     "G0119",
+     "G0122",
+     "G0129",
+     "G1001",
+     "G1011",
+     "G1012",
+     "G1033",
+     "G1036",
+     "G1044",
+     "G1051",
+     "G1052",
+     "G1055"
+    ],
+    [
+     "T1585"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Software",
+      "text": "Email Accounts"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Tactic",
+      "text": "Establish Accounts"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1585.002"
+      ],
+      "relation": "USES",
+      "to_label": "Group"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1585.002"
+      ],
+      "relation": "HAS_SUBTECHNIQUE",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "The \"Email Accounts\" sub-technique under Establish Accounts is T1585.002 (its parent technique is T1585 Establish Accounts); 19 groups use it.",
+      "handles": [
+       "set:2",
+       "set:3"
+      ],
+      "values": [
+       {
+        "id": "T1585.002",
+        "property": "name",
+        "value": "Email Accounts"
+       },
+       {
+        "id": "T1585.002",
+        "property": "parent_technique",
+        "value": "T1585 Establish Accounts"
+       }
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "target": "T1585.002"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "answer": "The \"Email Accounts\" sub-technique under Establish Accounts is T1585.002 (parent technique T1585 Establish Accounts), and 19 groups use it.",
+      "handles": [
+       "set:2",
+       "set:3"
+      ],
+      "values": [
+       {
+        "id": "T1585.002",
+        "property": "name",
+        "value": "Email Accounts"
+       },
+       {
+        "id": "T1585.002",
+        "property": "attack_id",
+        "value": "T1585.002"
+       }
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [
+    "Email Accounts",
+    "T1585.002"
+   ],
+   "verdicts": [
+    {
+     "detail": "the stated value 'name' of 'T1585.002' is 'Email Accounts', but this run read nothing read",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Analytic 1959 implements the \"Detection of Exploits\" detection strategy, which detects exactly one sub-technique: T1588.005 Exploits.\n\nSubTechnique (1):\n- T1588.005 Exploits",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-5be4603bd98d",
+   "completion_tokens": 484,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-5be4603bd98d",
+   "ids": [
+    "T1588.005"
+   ],
+   "interpretations": [],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 5,
+   "model_s": 10.23,
+   "part": "P1",
+   "prompt_tokens": [
+    8706,
+    9536,
+    9682,
+    9848,
+    10037
+   ],
+   "reason": null,
+   "refusals": [
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:3"
+   ],
+   "sets": [
+    [
+     "T1588.005"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Analytic",
+      "text": "Analytic 1959"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "Analytic"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "set:1",
+      "relation": "HAS_ANALYTIC"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": "set:2",
+      "relation": "DETECTS",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Analytic 1959 implements the \"Detection of Exploits\" strategy (DET0827), which detects exactly one sub-technique: T1588.005 Exploits.",
+      "handles": [
+       "set:3"
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "answer": "Analytic 1959 implements the \"Detection of Exploits\" detection strategy, which detects exactly one sub-technique: T1588.005 Exploits.",
+      "handles": [
+       "set:3"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "the answer names ['DET0827'], which no cited set holds",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Analytic 1977 implements the DetectionStrategy \"Detection of Malware\" (DET0845), which detects exactly one sub-technique: T1588.001 Malware.\n\nSubTechnique (1):\n- T1588.001 Malware",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-4470faa59688",
+   "completion_tokens": 545,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-4470faa59688",
+   "ids": [
+    "T1588.001"
+   ],
+   "interpretations": [],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 6,
+   "model_s": 11.13,
+   "part": "P1",
+   "prompt_tokens": [
+    8703,
+    9521,
+    10170,
+    10307,
+    10462,
+    10708
+   ],
+   "reason": null,
+   "refusals": [
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:3"
+   ],
+   "sets": [
+    [
+     "T1588.001"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "Analytic 1977"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "Analytic"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "AN1977"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "AN1977"
+      ],
+      "relation": "HAS_ANALYTIC"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": [
+       "DET0845"
+      ],
+      "relation": "DETECTS",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Analytic 1977 implements the DetectionStrategy \"Detection of Malware\" (DET0845), which detects exactly one sub-technique: T1588.001 Malware.",
+      "handles": [
+       "set:3"
+      ],
+      "values": [
+       {
+        "id": "DET0845",
+        "property": "name",
+        "value": "Detection of Malware"
+       }
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "answer": "Analytic 1977 implements the DetectionStrategy \"Detection of Malware\" (DET0845), which detects exactly one sub-technique: T1588.001 Malware.",
+      "handles": [
+       "set:3"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "the stated value 'name' of 'DET0845' is 'Detection of Malware', but this run read nothing read",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "The sub-technique T1584.004 \"Server\" is the one whose description says adversaries compromise third-party servers instead of purchasing their own; six campaigns use it.\n\nCampaign (6):\n- C0002 Night Dragon\n- C0013 Operation Sharpshooter\n- C0022 Operation Dream Job\n- C0042 Outer Space\n- C0044 Juicy Mix\n- C0062 Anthropic AI-orchestrated Campaign",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-2da2c65ff586",
+   "completion_tokens": 1971,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-2da2c65ff586",
+   "ids": [
+    "C0002",
+    "C0013",
+    "C0022",
+    "C0042",
+    "C0044",
+    "C0062"
+   ],
+   "interpretations": [],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 9,
+   "model_s": 32.09,
+   "part": "P2",
+   "prompt_tokens": [
+    8698,
+    9055,
+    9406,
+    10436,
+    10786,
+    11735,
+    14244,
+    14429,
+    14631
+   ],
+   "reason": null,
+   "refusals": [
+    "not_in_card",
+    "not_in_card",
+    "not_in_card",
+    "not_in_card",
+    "not_in_card",
+    "not_in_card",
+    "empty"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:1"
+   ],
+   "sets": [
+    [
+     "C0002",
+     "C0013",
+     "C0022",
+     "C0042",
+     "C0044",
+     "C0062"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "k": 20,
+      "text": "server"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "hijack"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "cloud"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "host"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "target": "Software"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "service"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "third-party"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "rent"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "text": "server"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "external"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "target": "T1584.004"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "T1583.004"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "attack-pattern--e196b5c5-8118-4a1c-ab8a-936586ce3db5"
+      ],
+      "relation": "USES",
+      "to_label": "Campaign"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1584.004"
+      ],
+      "relation": "USES",
+      "to_label": "Campaign"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "The sub-technique T1584.004 \"Server\" is the one whose description says adversaries compromise third-party servers instead of purchasing their own; six campaigns use it.",
+      "handles": [
+       "set:1"
+      ],
+      "values": [
+       {
+        "id": "T1584.004",
+        "property": "name",
+        "value": "Server"
+       }
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [
+    "Server"
+   ],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Exactly one campaign uses the Web Services sub-technique T1584.006 (compromising access to third-party web services): Operation MidnightEclipse.\n\nCampaign (1):\n- C0048 Operation MidnightEclipse",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-781b252e3080",
+   "completion_tokens": 402,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-781b252e3080",
+   "ids": [
+    "C0048"
+   ],
+   "interpretations": [
+    {
+     "by": "model",
+     "chosen": "T1584.006",
+     "lists": {},
+     "name": "Web Services",
+     "reason": "your question says \"taking over somebody else's existing access to an online service\""
+    }
+   ],
+   "judge_calls": 2,
+   "likelier": [],
+   "model_calls": 4,
+   "model_s": 7.92,
+   "part": "P2",
+   "prompt_tokens": [
+    8702,
+    8950,
+    10105,
+    10260
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:2"
+   ],
+   "sets": [
+    [
+     "C0048"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "SubTechnique",
+      "text": "Web Services"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "SubTechnique",
+      "text": "T1584.006"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "T1584.006"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "set:1",
+      "relation": "USES",
+      "to_label": "Campaign"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Exactly one campaign uses the Web Services sub-technique T1584.006 (compromising access to third-party web services): Operation MidnightEclipse.",
+      "handles": [
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "The self-signed SSL/TLS certificate sub-technique is T1587.003 (Digital Certificates, \"Adversaries may create self-signed SSL/TLS certificates\"), and three campaigns use it: C0011, C0046 (ArcaneDoor) and C0050 (J-magic Campaign).\n\nCampaign (3):\n- C0011 C0011\n- C0046 ArcaneDoor\n- C0050 J-magic Campaign",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-b9618ec51fff",
+   "completion_tokens": 486,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-b9618ec51fff",
+   "ids": [
+    "C0011",
+    "C0046",
+    "C0050"
+   ],
+   "interpretations": [
+    {
+     "by": "model",
+     "chosen": "T1587.003",
+     "lists": {},
+     "name": "Digital Certificates",
+     "reason": "your question says \"in the sense of SSL/TLS certs that attackers self-sign\""
+    }
+   ],
+   "judge_calls": 2,
+   "likelier": [],
+   "model_calls": 4,
+   "model_s": 9.83,
+   "part": "P2",
+   "prompt_tokens": [
+    8700,
+    9012,
+    11187,
+    11405
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:1"
+   ],
+   "sets": [
+    [
+     "C0011",
+     "C0046",
+     "C0050"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "Digital Certificates"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "T1587.003"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "T1588.004"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "T1587.003",
+      "relation": "USES",
+      "to_label": "Campaign"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "The self-signed SSL/TLS certificate sub-technique is T1587.003 (Digital Certificates, \"Adversaries may create self-signed SSL/TLS certificates\"), and three campaigns use it: C0011, C0046 (ArcaneDoor) and C0050 (J-magic Campaign).",
+      "handles": [
+       "set:1"
+      ],
+      "values": [
+       {
+        "id": "T1587.003",
+        "property": "name",
+        "value": "Digital Certificates"
+       }
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [
+    "Digital Certificates"
+   ],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "The Cloud Accounts sub-technique about compromising (hijacking) other people's cloud accounts is T1586.003, whose parent technique is T1586 Compromise Accounts.\n\nTechnique (1):\n- T1586 Compromise Accounts",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-22b01cb2d8b9",
+   "completion_tokens": 1752,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-22b01cb2d8b9",
+   "ids": [
+    "T1586"
+   ],
+   "interpretations": [
+    {
+     "by": "model",
+     "chosen": "T1586.003",
+     "lists": {},
+     "name": "Cloud Accounts",
+     "reason": "your question says \"hijacking other people's cloud logins to support operations\""
+    }
+   ],
+   "judge_calls": 2,
+   "likelier": [],
+   "model_calls": 6,
+   "model_s": 27.01,
+   "part": "P2",
+   "prompt_tokens": [
+    8700,
+    9191,
+    10670,
+    11702,
+    13099,
+    13497
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor",
+    "not_in_card",
+    "not_in_card"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:1"
+   ],
+   "sets": [
+    [
+     "T1586"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "SubTechnique",
+      "text": "Cloud Accounts"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "text": "cloud accounts hijack logins"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "target": "T1078.004"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "text": "hijack"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "target": "T1585.003"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "T1586.003"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "T1586.003",
+      "relation": "HAS_SUBTECHNIQUE",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "T1078.004",
+      "relation": "HAS_SUBTECHNIQUE",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "The Cloud Accounts sub-technique about compromising (hijacking) other people's cloud accounts is T1586.003, whose parent technique is T1586 Compromise Accounts.",
+      "handles": [
+       "set:1"
+      ],
+      "values": [
+       {
+        "id": "T1586.003",
+        "property": "name",
+        "value": "Cloud Accounts"
+       }
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [
+    "Cloud Accounts"
+   ],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Ten groups use Cloud Accounts (T1078.004), the sub-technique for abusing an organisation's own valid cloud logins: Ke3chang, APT28, APT29, APT33, HAFNIUM, LAPSUS$, Scattered Spider, APT5, Storm-0501 and VOID MANTICORE.\n\nGroup (10):\n- G0004 Ke3chang\n- G0007 APT28\n- G0016 APT29\n- G0064 APT33\n- G0125 HAFNIUM\n- G1004 LAPSUS$\n- G1015 Scattered Spider\n- G1023 APT5\n- G1053 Storm-0501\n- G1055 VOID MANTICORE",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-ba4ebb8e4469",
+   "completion_tokens": 353,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-ba4ebb8e4469",
+   "ids": [
+    "G0004",
+    "G0007",
+    "G0016",
+    "G0064",
+    "G0125",
+    "G1004",
+    "G1015",
+    "G1023",
+    "G1053",
+    "G1055"
+   ],
+   "interpretations": [
+    {
+     "by": "model",
+     "chosen": "T1078.004",
+     "lists": {},
+     "name": "Cloud Accounts",
+     "reason": "your question says \"abuse of an organisation's own valid cloud logins\""
+    }
+   ],
+   "judge_calls": 2,
+   "likelier": [],
+   "model_calls": 4,
+   "model_s": 7.62,
+   "part": "P2",
+   "prompt_tokens": [
+    8698,
+    9001,
+    10480,
+    10777
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:1"
+   ],
+   "sets": [
+    [
+     "G0004",
+     "G0007",
+     "G0016",
+     "G0064",
+     "G0125",
+     "G1004",
+     "G1015",
+     "G1023",
+     "G1053",
+     "G1055"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "Cloud Accounts"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "T1078.004"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "T1078.004",
+      "relation": "USES",
+      "to_label": "Group"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Ten groups use Cloud Accounts (T1078.004), the sub-technique for abusing an organisation's own valid cloud logins: Ke3chang, APT28, APT29, APT33, HAFNIUM, LAPSUS$, Scattered Spider, APT5, Storm-0501 and VOID MANTICORE.",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Eight campaigns use T1585.002 Email Accounts (adversaries creating their own fresh email accounts), including Operation Honeybee, FunnyDream, Operation Wocao, Operation Dust Storm, Operation Dream Job, SharePoint ToolShell Exploitation, Salesforce Data Exfiltration, and Operation AkaiRy\u016b.\n\nCampaign (8):\n- C0006 Operation Honeybee\n- C0007 FunnyDream\n- C0014 Operation Wocao\n- C0016 Operation Dust Storm\n- C0022 Operation Dream Job\n- C0058 SharePoint ToolShell Exploitation\n- C0059 Salesforce Data Exfiltration\n- C0060 Operation AkaiRy\u016b",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-8f6560a65e50",
+   "completion_tokens": 661,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-8f6560a65e50",
+   "ids": [
+    "C0006",
+    "C0007",
+    "C0014",
+    "C0016",
+    "C0022",
+    "C0058",
+    "C0059",
+    "C0060"
+   ],
+   "interpretations": [
+    {
+     "by": "model",
+     "chosen": "T1585.002",
+     "lists": {},
+     "name": "Email Accounts",
+     "reason": "your question says \"adversaries register fresh mailboxes of their own\""
+    }
+   ],
+   "judge_calls": 2,
+   "likelier": [],
+   "model_calls": 4,
+   "model_s": 11.69,
+   "part": "P2",
+   "prompt_tokens": [
+    8697,
+    9111,
+    11267,
+    11540
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor",
+    "not_in_card"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:1"
+   ],
+   "sets": [
+    [
+     "C0006",
+     "C0007",
+     "C0014",
+     "C0016",
+     "C0022",
+     "C0058",
+     "C0059",
+     "C0060"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "SubTechnique",
+      "text": "Email Accounts"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "text": "email accounts mailbox"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "target": "T1585.002"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "T1586.002"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "T1585.002",
+      "relation": "USES",
+      "to_label": "Campaign"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Eight campaigns use T1585.002 Email Accounts (adversaries creating their own fresh email accounts), including Operation Honeybee, FunnyDream, Operation Wocao, Operation Dust Storm, Operation Dream Job, SharePoint ToolShell Exploitation, Salesforce Data Exfiltration, and Operation AkaiRy\u016b.",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": null,
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-ddca978df202",
+   "completion_tokens": 16384,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-ddca978df202",
+   "ids": [],
+   "interpretations": [],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 1,
+   "model_s": 89.42,
+   "part": "P2",
+   "prompt_tokens": [
+    8697
+   ],
+   "reason": "the model's reply was cut_off_at_cap",
+   "refusals": [],
+   "related": [],
+   "repairs": 1,
+   "reply_status": [
+    "cut_off_at_cap"
+   ],
+   "rule_errors": [],
+   "set_handles": [],
+   "sets": [],
+   "status": "error",
+   "tool_calls": [],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "The sub-technique for exploits the adversary develops itself is T1587.004 \"Exploits\" (Develop Capabilities), and exactly one detection strategy detects it: DET0894 \"Detection of Exploits\".\n\nDetectionStrategy (1):\n- DET0894 Detection of Exploits",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-d699715bf982",
+   "completion_tokens": 1274,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-d699715bf982",
+   "ids": [
+    "DET0894"
+   ],
+   "interpretations": [
+    {
+     "by": "model",
+     "chosen": "T1587.004",
+     "lists": {},
+     "name": "Exploits",
+     "reason": "your question says \"the Exploits that adversaries write themselves\""
+    }
+   ],
+   "judge_calls": 2,
+   "likelier": [],
+   "model_calls": 7,
+   "model_s": 21.0,
+   "part": "P2",
+   "prompt_tokens": [
+    8693,
+    9770,
+    10476,
+    13001,
+    13203,
+    13486,
+    13864
+   ],
+   "reason": null,
+   "refusals": [
+    "not_in_card",
+    "not_in_card",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:1"
+   ],
+   "sets": [
+    [
+     "DET0894"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "k": 20,
+      "text": "exploit"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "k": 20,
+      "text": "detection strategy detects technique"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "text": "Exploit"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "k": 15,
+      "text": "adversaries write their own"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "target": "T1587.004"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "T1588.005"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "T1587.004",
+      "relation": "DETECTS",
+      "to_label": "DetectionStrategy"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "The sub-technique for exploits the adversary develops itself is T1587.004 \"Exploits\" (Develop Capabilities), and exactly one detection strategy detects it: DET0894 \"Detection of Exploits\".",
+      "handles": [
+       "set:1"
+      ],
+      "values": [
+       {
+        "id": "T1587.004",
+        "property": "name",
+        "value": "Exploits"
+       },
+       {
+        "id": "DET0894",
+        "property": "name",
+        "value": "Detection of Exploits"
+       }
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "target": "DET0894"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "answer": "The sub-technique for exploits the adversary develops itself is T1587.004 \"Exploits\" (Develop Capabilities), and exactly one detection strategy detects it: DET0894 \"Detection of Exploits\".",
+      "handles": [
+       "set:1"
+      ],
+      "values": [
+       {
+        "id": "T1587.004",
+        "property": "name",
+        "value": "Exploits"
+       },
+       {
+        "id": "DET0894",
+        "property": "name",
+        "value": "Detection of Exploits"
+       }
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [
+    "Exploits",
+    "Detection of Exploits"
+   ],
+   "verdicts": [
+    {
+     "detail": "the stated value 'name' of 'DET0894' is 'Detection of Exploits', but this run read nothing read",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "The \"buy, steal, or download\" Malware sub-technique is T1588.001, and the single technique that contains it is T1588 Obtain Capabilities.\n\nTechnique (1):\n- T1588 Obtain Capabilities",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-098a55d5bfae",
+   "completion_tokens": 1499,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-098a55d5bfae",
+   "ids": [
+    "T1588"
+   ],
+   "interpretations": [
+    {
+     "by": "model",
+     "chosen": "T1588.001",
+     "lists": {},
+     "name": "Malware",
+     "reason": "your question says \"taking the one about buying, stealing or downloading it instead of writing it\""
+    }
+   ],
+   "judge_calls": 2,
+   "likelier": [],
+   "model_calls": 7,
+   "model_s": 23.59,
+   "part": "P2",
+   "prompt_tokens": [
+    8701,
+    8947,
+    9661,
+    10413,
+    10616,
+    10887,
+    12205
+   ],
+   "reason": null,
+   "refusals": [
+    "not_in_card",
+    "ambiguous_anchor",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:1"
+   ],
+   "sets": [
+    [
+     "T1588"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "Malware"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "text": "buying stealing downloading"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "text": "Malware"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "text": "tactic contains techniques"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "target": "T1588.001"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "T1588.001",
+      "relation": "HAS_SUBTECHNIQUE",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "The \"buy, steal, or download\" Malware sub-technique is T1588.001, and the single technique that contains it is T1588 Obtain Capabilities.",
+      "handles": [
+       "set:1"
+      ],
+      "values": [
+       {
+        "id": "T1588.001",
+        "property": "name",
+        "value": "Malware"
+       },
+       {
+        "id": "T1588",
+        "property": "name",
+        "value": "Obtain Capabilities"
+       }
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "target": "T1588"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "answer": "The \"buy, steal, or download\" Malware sub-technique is T1588.001, and the single technique that contains it is T1588 Obtain Capabilities.",
+      "handles": [
+       "set:1"
+      ],
+      "values": [
+       {
+        "id": "T1588.001",
+        "property": "name",
+        "value": "Malware"
+       },
+       {
+        "id": "T1588",
+        "property": "name",
+        "value": "Obtain Capabilities"
+       }
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [
+    "Malware",
+    "Obtain Capabilities"
+   ],
+   "verdicts": [
+    {
+     "detail": "the stated value 'name' of 'T1588' is 'Obtain Capabilities', but this run read nothing read",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "The sub-technique T1583.004 \"Server\" (adversaries buy, lease, rent or obtain physical servers to run as their own) is used by 4 campaigns: Night Dragon, Operation Honeybee, Operation Wocao and Operation Dream Job.\n\nCampaign (4):\n- C0002 Night Dragon\n- C0006 Operation Honeybee\n- C0014 Operation Wocao\n- C0022 Operation Dream Job",
+   "asked": 0,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "case_id": "CL-5a9bfaf35d81",
+   "completion_tokens": 666,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-5a9bfaf35d81",
+   "ids": [
+    "C0002",
+    "C0006",
+    "C0014",
+    "C0022"
+   ],
+   "interpretations": [
+    {
+     "by": "model",
+     "chosen": "T1583.004",
+     "lists": {},
+     "name": "Server",
+     "reason": "your question says \"the Server that attackers rent or buy as their own\""
+    }
+   ],
+   "judge_calls": 2,
+   "likelier": [],
+   "model_calls": 4,
+   "model_s": 11.09,
+   "part": "P2",
+   "prompt_tokens": [
+    8694,
+    9100,
+    11609,
+    11787
+   ],
+   "reason": null,
+   "refusals": [
+    "not_in_card",
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:1"
+   ],
+   "sets": [
+    [
+     "C0002",
+     "C0006",
+     "C0014",
+     "C0022"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "k": 15,
+      "text": "server rent buy"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "text": "Server"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "T1583.004"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "T1584.004"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1583.004"
+      ],
+      "relation": "USES",
+      "to_label": "Campaign"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "The sub-technique T1583.004 \"Server\" (adversaries buy, lease, rent or obtain physical servers to run as their own) is used by 4 campaigns: Night Dragon, Operation Honeybee, Operation Wocao and Operation Dream Job.",
+      "handles": [
+       "set:1"
+      ],
+      "values": [
+       {
+        "id": "T1583.004",
+        "property": "name",
+        "value": "Server"
+       }
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [
+    "Server"
+   ],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Digital Certificates (T1587.003): 1 result (campaign) and 2 results (campaign).\n\nCampaign (1):\n- C0011 C0011\n\nCampaign (2):\n- C0046 ArcaneDoor\n- C0050 J-magic Campaign",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-ffe619ec6177",
+   "completion_tokens": 1583,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-ffe619ec6177",
+   "ids": [
+    "C0011",
+    "C0046",
+    "C0050"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "T1587.003",
+     "lists": {},
+     "name": "Digital Certificates",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 6,
+   "model_s": 22.17,
+   "options": [
+    [
+     "T1587.003",
+     "T1588.004"
+    ]
+   ],
+   "part": "N",
+   "prompt_tokens": [
+    8695,
+    9942,
+    10173,
+    10336,
+    15031,
+    15658
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:10",
+    "set:11"
+   ],
+   "sets": [
+    [
+     "C0011"
+    ],
+    [
+     "C0046",
+     "C0050"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Software",
+      "text": "Digital Certificates"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "Campaign"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1587.003",
+       "T1588.004",
+       "T1596.003"
+      ],
+      "relation": "USES",
+      "to_label": "Campaign"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "target": "set:1"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "C0006"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "C0011"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "C0043"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "C0046"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "C0047"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "C0050"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "op": "starts_with",
+      "property": "first_seen",
+      "set": "set:1",
+      "value": 2017
+     },
+     "name": "filter"
+    },
+    {
+     "arguments": {
+      "op": "starts_with",
+      "property": "first_seen",
+      "set": "set:1",
+      "value": 2021
+     },
+     "name": "filter"
+    },
+    {
+     "arguments": {
+      "op": "starts_with",
+      "property": "first_seen",
+      "set": "set:1",
+      "value": 2023
+     },
+     "name": "filter"
+    },
+    {
+     "arguments": {
+      "answer": "Six campaigns use a \"Digital Certificates\" sub-technique (T1587.003, T1588.004 or T1596.003). Grouped by the year each campaign was first seen: 2017 \u2014 Operation Honeybee (C0006); 2021 \u2014 C0011 (Transparent Tribe education campaign) and Indian Critical Infrastructure Intrusions (C0043); 2023 \u2014 ArcaneDoor (C0046), RedDelta Modified PlugX Infection Chain Operations (C0047) and J-magic Campaign (C0050).",
+      "handles": [
+       "set:2",
+       "set:3",
+       "set:4"
+      ],
+      "values": [
+       {
+        "id": "C0006",
+        "property": "first_seen",
+        "value": "2017-08-01T05:00:00.000Z"
+       },
+       {
+        "id": "C0011",
+        "property": "first_seen",
+        "value": "2021-12-01T06:00:00.000Z"
+       },
+       {
+        "id": "C0043",
+        "property": "first_seen",
+        "value": "2021-01-01T07:00:00.000Z"
+       },
+       {
+        "id": "C0046",
+        "property": "first_seen",
+        "value": "2023-07-01T06:00:00.000Z"
+       },
+       {
+        "id": "C0047",
+        "property": "first_seen",
+        "value": "2023-07-01T06:00:00.000Z"
+       },
+       {
+        "id": "C0050",
+        "property": "first_seen",
+        "value": "2023-06-01T04:00:00.000Z"
+       }
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [
+    "2017-08-01T05:00:00.000Z",
+    "2021-12-01T06:00:00.000Z",
+    "2021-01-01T07:00:00.000Z",
+    "2023-07-01T06:00:00.000Z",
+    "2023-07-01T06:00:00.000Z",
+    "2023-06-01T04:00:00.000Z"
+   ],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Server (T1584.004): 6 results (campaign).\n\nCampaign (6):\n- C0002 Night Dragon\n- C0013 Operation Sharpshooter\n- C0022 Operation Dream Job\n- C0042 Outer Space\n- C0044 Juicy Mix\n- C0062 Anthropic AI-orchestrated Campaign",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-39f9c7654d28",
+   "completion_tokens": 502,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-39f9c7654d28",
+   "ids": [
+    "C0002",
+    "C0013",
+    "C0022",
+    "C0042",
+    "C0044",
+    "C0062"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "T1584.004",
+     "lists": {},
+     "name": "Server",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 4,
+   "model_s": 8.54,
+   "options": [
+    [
+     "T1584.004",
+     "T1583.004"
+    ]
+   ],
+   "part": "N",
+   "prompt_tokens": [
+    8694,
+    8933,
+    9167,
+    9540
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:6"
+   ],
+   "sets": [
+    [
+     "C0002",
+     "C0013",
+     "C0022",
+     "C0042",
+     "C0044",
+     "C0062"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Software",
+      "text": "Server"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1583.004",
+       "T1584.004"
+      ],
+      "relation": "USES",
+      "to_label": "Campaign"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1583.004"
+      ],
+      "relation": "USES",
+      "to_label": "Campaign"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1584.004"
+      ],
+      "relation": "USES",
+      "to_label": "Campaign"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Yes \u2014 both \"Server\" sub-techniques (T1583.004 and T1584.004) are used in campaigns, together 8 distinct ones: Night Dragon, Operation Honeybee, Operation Sharpshooter, Operation Wocao, Operation Dream Job, Outer Space, Juicy Mix, and the Anthropic AI-orchestrated Campaign.",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Domains (T1583.001): 1 result (detection strategy).\n\nDetectionStrategy (1):\n- DET0892 Detection of Domains",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-2ba4e3ee498e",
+   "completion_tokens": 696,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-2ba4e3ee498e",
+   "ids": [
+    "DET0892"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "T1583.001",
+     "lists": {},
+     "name": "Domains",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 5,
+   "model_s": 11.27,
+   "options": [
+    [
+     "T1583.001",
+     "T1584.001"
+    ]
+   ],
+   "part": "N",
+   "prompt_tokens": [
+    8694,
+    9282,
+    9677,
+    9936,
+    10178
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor",
+    "invalid_request",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:5"
+   ],
+   "sets": [
+    [
+     "DET0892"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "Domains"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "text": "Domains"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "T1583.001",
+      "relation": "DETECTS",
+      "to_label": "DetectionStrategy"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "T1584.001",
+      "relation": "DETECTS",
+      "to_label": "DetectionStrategy"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "\"Domains\" names two sub-techniques, and each is detected by exactly one detection strategy: T1583.001 Domains is detected by DET0892 \"Detection of Domains\" (set:1), and T1584.001 Domains is detected by DET0863 \"Detection of Domains\" (set:2).",
+      "handles": [
+       "set:1",
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "answer": "\"Domains\" names two sub-techniques, and each is detected by exactly one detection strategy: the Domains sub-technique under T1583 is detected by DET0892 \"Detection of Domains\" (set:1), and the one under T1584 is detected by DET0863 \"Detection of Domains\" (set:2).",
+      "handles": [
+       "set:1",
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "answer": "\"Domains\" names two sub-techniques, and each is detected by exactly one detection strategy: one Domains sub-technique is detected by DET0892 \"Detection of Domains\" (set:1), and the other by DET0863 \"Detection of Domains\" (set:2).",
+      "handles": [
+       "set:1",
+       "set:2"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "the answer names ['T1583.001', 'T1584.001'], which no cited set holds",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "the answer names ['T1583', 'T1584'], which no cited set holds",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Exploits (T1587.004): 1 result (technique).\n\nTechnique (1):\n- T1587 Develop Capabilities",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-c275bf2187b8",
+   "completion_tokens": 390,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-c275bf2187b8",
+   "ids": [
+    "T1587"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "T1587.004",
+     "lists": {},
+     "name": "Exploits",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 7.03,
+   "options": [
+    [
+     "T1587.004",
+     "T1588.005"
+    ]
+   ],
+   "part": "N",
+   "prompt_tokens": [
+    8696,
+    8938,
+    9115
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:4"
+   ],
+   "sets": [
+    [
+     "T1587"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "Exploits"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1587.004",
+       "T1588.005"
+      ],
+      "relation": "HAS_SUBTECHNIQUE",
+      "to_label": "Technique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Two techniques contain a sub-technique named \"Exploits\": T1587 Develop Capabilities (parent of T1587.004) and T1588 Obtain Capabilities (parent of T1588.005).",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Email Accounts (T1585.002): 1 result (detection strategy).\n\nDetectionStrategy (1):\n- DET0835 Detection of Email Accounts",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-e436238cffdb",
+   "completion_tokens": 328,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-e436238cffdb",
+   "ids": [
+    "DET0835"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "T1585.002",
+     "lists": {},
+     "name": "Email Accounts",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 5.38,
+   "options": [
+    [
+     "T1585.002",
+     "T1586.002"
+    ]
+   ],
+   "part": "N",
+   "prompt_tokens": [
+    8695,
+    9093,
+    9269
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor",
+    "not_in_card"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:4"
+   ],
+   "sets": [
+    [
+     "DET0835"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "Email Accounts"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "text": "email account"
+     },
+     "name": "find_schema"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1585.002",
+       "T1586.002"
+      ],
+      "relation": "DETECTS",
+      "to_label": "DetectionStrategy"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Two detection strategies detect the \"Email Accounts\" sub-techniques (T1585.002 and T1586.002): DET0835 and DET0861, both named \"Detection of Email Accounts\".",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Detection of Botnet (DET0837): 1 result (analytic).\n\nAnalytic (1):\n- AN1969 Analytic 1969",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-23bec1f4b253",
+   "completion_tokens": 392,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-23bec1f4b253",
+   "ids": [
+    "AN1969"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "DET0837",
+     "lists": {},
+     "name": "Detection of Botnet",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 5,
+   "model_s": 7.5,
+   "options": [
+    [
+     "DET0837",
+     "DET0883"
+    ]
+   ],
+   "part": "N",
+   "prompt_tokens": [
+    8698,
+    8931,
+    9666,
+    9845,
+    10020
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:4"
+   ],
+   "sets": [
+    [
+     "AN1969"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "DetectionStrategy",
+      "text": "Detection of Botnet"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "DET0837"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "DET0883"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "from": [
+       "DET0837",
+       "DET0883"
+      ],
+      "relation": "HAS_ANALYTIC",
+      "to_label": "Analytic"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": [
+       "DET0837",
+       "DET0883"
+      ],
+      "relation": "HAS_ANALYTIC",
+      "to_label": "Analytic"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Two analytics implement the \"Detection of Botnet\" detection strategy (both DET0837 and DET0883 share this name, and each has one analytic): Analytic 1969 and Analytic 2015.",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Detection of Domains (DET0863): 1 result (sub technique).\n\nSubTechnique (1):\n- T1584.001 Domains",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-886d7dfc1939",
+   "completion_tokens": 423,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-886d7dfc1939",
+   "ids": [
+    "T1584.001"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "DET0863",
+     "lists": {},
+     "name": "Detection of Domains",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 5,
+   "model_s": 7.74,
+   "options": [
+    [
+     "DET0863",
+     "DET0892"
+    ]
+   ],
+   "part": "N",
+   "prompt_tokens": [
+    8701,
+    8934,
+    9670,
+    9882,
+    10057
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:4"
+   ],
+   "sets": [
+    [
+     "T1584.001"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "DetectionStrategy",
+      "text": "Detection of Domains"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "DET0863"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "DET0892"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "from": [
+       "DET0863",
+       "DET0892"
+      ],
+      "relation": "DETECTS",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "out",
+      "from": [
+       "DET0863",
+       "DET0892"
+      ],
+      "relation": "DETECTS",
+      "to_label": "SubTechnique"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Both DetectionStrategy entities named \"Detection of Domains\" (DET0863 and DET0892) detect two sub-techniques: T1583.001 Domains and T1584.001 Domains.",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Malware (T1588.001): 5 results (campaign).\nname: Malware\n\nCampaign (5):\n- C0002 Night Dragon\n- C0005 Operation Spalax\n- C0007 FunnyDream\n- C0015 C0015\n- C0050 J-magic Campaign",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-e54e2141779e",
+   "completion_tokens": 988,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-e54e2141779e",
+   "ids": [
+    "C0002",
+    "C0005",
+    "C0007",
+    "C0015",
+    "C0050"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "T1588.001",
+     "lists": {},
+     "name": "Malware",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 6,
+   "model_s": 14.81,
+   "options": [
+    [
+     "T1587.001",
+     "T1588.001"
+    ]
+   ],
+   "part": "N",
+   "prompt_tokens": [
+    8697,
+    8943,
+    10745,
+    11001,
+    11318,
+    12070
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor",
+    "repeated_call",
+    "invalid_request"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:4"
+   ],
+   "sets": [
+    [
+     "C0002",
+     "C0005",
+     "C0007",
+     "C0015",
+     "C0050"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Software",
+      "text": "Malware"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "label": "Software",
+      "text": "Malware"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "T1587.001"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1587.001",
+       "T1588.001"
+      ],
+      "relation": "USES",
+      "to_label": "Campaign"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "\"Malware\" is ambiguous in this graph \u2014 it names two sub-techniques (T1587.001 Develop Capabilities: Malware and T1588.001 Obtain Capabilities: Malware). Taken together, 21 campaigns have used one or both of them (set:1); the individual sub-techniques' campaign lists are subsets of this.",
+      "handles": [
+       "set:1"
+      ],
+      "values": [
+       {
+        "id": "T1587.001",
+        "property": "name",
+        "value": "Malware"
+       },
+       {
+        "id": "T1588.001",
+        "property": "name",
+        "value": "Malware"
+       }
+      ]
+     },
+     "name": "finish"
+    },
+    {
+     "arguments": {
+      "target": "T1588.001"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "answer": "\"Malware\" is ambiguous in this graph \u2014 it names two sub-techniques (T1587.001 Develop Capabilities: Malware and T1588.001 Obtain Capabilities: Malware). Taken together, 21 campaigns have used one or both of them (set:1); the individual sub-techniques' campaign lists are subsets of this.",
+      "handles": [
+       "set:1"
+      ],
+      "values": [
+       {
+        "id": "T1587.001",
+        "property": "name",
+        "value": "Malware"
+       },
+       {
+        "id": "T1588.001",
+        "property": "name",
+        "value": "Malware"
+       }
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [
+    "Malware"
+   ],
+   "verdicts": [
+    {
+     "detail": "the stated value 'name' of 'T1588.001' is 'Malware', but this run read nothing read",
+     "ok": false,
+     "rule": "V4",
+     "status": "answered"
+    },
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Web Services (T1583.006): 4 results (campaign).\n\nCampaign (4):\n- C0013 Operation Sharpshooter\n- C0022 Operation Dream Job\n- C0046 ArcaneDoor\n- C0063 2025 Poland Wiper Attacks",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-04215364a76b",
+   "completion_tokens": 383,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-04215364a76b",
+   "ids": [
+    "C0013",
+    "C0022",
+    "C0046",
+    "C0063"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "T1583.006",
+     "lists": {},
+     "name": "Web Services",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 3,
+   "model_s": 5.96,
+   "options": [
+    [
+     "T1583.006",
+     "T1584.006"
+    ]
+   ],
+   "part": "N",
+   "prompt_tokens": [
+    8694,
+    8941,
+    9148
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:4"
+   ],
+   "sets": [
+    [
+     "C0013",
+     "C0022",
+     "C0046",
+     "C0063"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "label": "Technique",
+      "text": "Web Services"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": [
+       "T1583.006",
+       "T1584.006"
+      ],
+      "relation": "USES",
+      "to_label": "Campaign"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "Five campaigns use a \"Web Services\" sub-technique \u2014 both T1583.006 (Infrastructure) and T1584.006 (Infrastructure) share the name, so the set covers either reading.",
+      "handles": [
+       "set:1"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  },
+  {
+   "alternatives": [],
+   "answer_text": "Cloud Accounts (T1078.004): 7 results (mitigation).\n\nMitigation (7):\n- M1015 Active Directory Configuration\n- M1017 User Training\n- M1018 User Account Management\n- M1026 Privileged Account Management\n- M1027 Password Policies\n- M1032 Multi-factor Authentication\n- M1036 Account Use Policies",
+   "asked": 1,
+   "budget": {
+    "seconds": 600.0,
+    "steps": 16
+   },
+   "caller": [
+    "offered"
+   ],
+   "case_id": "CL-f4d0c0514a94",
+   "completion_tokens": 702,
+   "decisions": null,
+   "drafter": null,
+   "errors": [],
+   "fast_s": null,
+   "id": "CL-f4d0c0514a94",
+   "ids": [
+    "M1015",
+    "M1017",
+    "M1018",
+    "M1026",
+    "M1027",
+    "M1032",
+    "M1036"
+   ],
+   "interpretations": [
+    {
+     "by": "caller",
+     "chosen": "T1078.004",
+     "lists": {},
+     "name": "Cloud Accounts",
+     "reason": "you chose it"
+    }
+   ],
+   "judge_calls": 0,
+   "likelier": [],
+   "model_calls": 4,
+   "model_s": 8.4,
+   "options": [
+    [
+     "T1078.004",
+     "T1585.003",
+     "T1586.003"
+    ]
+   ],
+   "part": "N",
+   "prompt_tokens": [
+    8699,
+    9002,
+    12730,
+    13375
+   ],
+   "reason": null,
+   "refusals": [
+    "ambiguous_anchor"
+   ],
+   "related": [],
+   "repairs": 0,
+   "reply_status": [],
+   "rule_errors": [],
+   "set_handles": [
+    "set:7"
+   ],
+   "sets": [
+    [
+     "M1015",
+     "M1017",
+     "M1018",
+     "M1026",
+     "M1027",
+     "M1032",
+     "M1036"
+    ]
+   ],
+   "status": "answered",
+   "tool_calls": [
+    {
+     "arguments": {
+      "text": "Cloud Accounts"
+     },
+     "name": "resolve_entity"
+    },
+    {
+     "arguments": {
+      "target": "T1078.004"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "T1585.003"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "target": "T1586.003"
+     },
+     "name": "describe"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "T1078.004",
+      "relation": "MITIGATES",
+      "to_label": "Mitigation"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "T1585.003",
+      "relation": "MITIGATES",
+      "to_label": "Mitigation"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "direction": "in",
+      "from": "T1586.003",
+      "relation": "MITIGATES",
+      "to_label": "Mitigation"
+     },
+     "name": "expand"
+    },
+    {
+     "arguments": {
+      "answer": "\"Cloud Accounts\" names three sub-techniques, so here are the mitigations for each: T1078.004 (Cloud Accounts, enterprise) is reduced by 7 mitigations \u2014 Active Directory Configuration, User Training, User Account Management, Privileged Account Management, Password Policies, Multi-factor Authentication, and Account Use Policies; T1585.003 and T1586.003 (both PRE) are each mitigated only by Pre-compromise.",
+      "handles": [
+       "set:1",
+       "set:2",
+       "set:3"
+      ]
+     },
+     "name": "finish"
+    }
+   ],
+   "touched_ids": [],
+   "values": [],
+   "verdicts": [
+    {
+     "detail": "",
+     "ok": true,
+     "rule": "V5",
+     "status": "answered"
+    }
+   ],
+   "wall_s": 0.0,
+   "wrap_up": false
+  }
+ ]
+}

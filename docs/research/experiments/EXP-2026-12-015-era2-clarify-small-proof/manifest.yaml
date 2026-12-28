@@ -1,0 +1,84 @@
+# Filled by scripts/new_experiment.py. Every field below is required unless
+# marked optional. Do not delete a field you do not know — record it as null or
+# "unknown" and explain in ISSUES.md. Inventing a value is worse than admitting
+# a gap.
+id: EXP-2026-12-015
+slug: era2-clarify-small-proof
+title: "Era 2 Step 12: small proof, arm C on 60 development questions"
+status: complete            # planned | running | complete | failed | superseded
+date_started: 2026-12-26
+date_completed: 2026-12-26       # null until status is complete/failed
+authors: ["brendondgr", "Claude Opus 5.6"]
+
+purpose: >
+  Does Ariadne ask when a shared name is undecidable, and not when it is not? A check of the machinery on development
+  questions, before the pre-registered measurement EXP-2026-12-016. No paper claim.
+
+hypothesis: >
+  Asks on at least 12 of 15 S questions and on at most 1 of 15 controls (written in PROTOCOL.md before the counted run).
+
+# --- Reproducibility block (all fields mandatory) ---
+code:
+  commit: 3a62baa018cf29d4c0b2f809162d9e1c655c5136          # 40-char sha, or "unknown" for a back-filled experiment
+  branch: claude/era2-step-12-clarify-98c71c
+  entrypoint: "scripts/era2_step12.py run --arm C --repeat 1 --workers 16; scripts/era2_step12.py score"
+  dirty: false             # uncommitted changes at run time? if true, explain in ISSUES.md
+config:
+  path: null               # repo-relative path, or null if the run takes no config file
+  hash: null               # sha256:... of that file
+data:
+  name: "Clarification questions, development part (EXP-2026-12-014)"
+  version: "docs/evaluation/banks/clarify-2026-12-26-dev/bank.json"
+  split: "development: names the rules were built with"
+  n_examples: 60
+  dvc_path: null           # this repository does not use DVC; leave null
+  hash: "sha256:6c6b52cda28b1215483ef138b5fc2668e63372a0588e4e251ddd9dac9206cee7"               # md5:... or sha256:... of the dataset artifact
+seeds: []                  # [] means seeds were not recorded — say so in ISSUES.md
+n_runs: 1                  # SYSTEM runs over the question set — grading passes are not runs
+environment:
+  python: "3.13"
+  lockfile: env/requirements.lock
+  container: null
+compute:
+  hardware: "32-core x86_64 host; one model on a remote relay, 16 requests at a time; machine load 28 at the start, 39 at the end"
+  wall_clock_hours: 0.03
+  estimated_cost_usd: 0.0
+
+# --- LLM / agentic block (delete entirely if no model was in the loop) ---
+llm:
+  model: "local relay :9090 default-model = Qwen 4.0 35B (qwen40-35b), identity checked, thinking high"
+  temperature: null
+  top_p: null
+  max_tokens: null
+  prompt_files: ["utils/agent/prompt.py", "utils/agent/readings.py"]
+  prompt_hash: null
+  tool_schema_hash: null
+  total_input_tokens: null
+  total_output_tokens: null
+  nondeterminism_note: >
+    No temperature or seed is sent; the server samples at its defaults. One run.
+
+# --- Results block ---
+metrics:
+  primary: step12_proof_s_asked
+  values:
+    step12_proof_s_asked: {mean: 15, std: 0.0, n: 15}
+    step12_proof_controls_asked: {mean: 0, std: 0.0, n: 15}
+    step12_proof_s_exact: {mean: 15, std: 0.0, n: 15}
+    step12_proof_controls_exact: {mean: 14, std: 0.0, n: 15}
+    step12_proof_n_asked: {mean: 10, std: 0.0, n: 10}
+    step12_proof_p1_p2_exact: {mean: 19, std: 0.0, n: 20}
+    step12_proof_own_choices: {mean: 16, std: 0.0, n: 20}
+    step12_proof_own_choices_right: {mean: 16, std: 0.0, n: 16}
+    step12_proof_wrong: {mean: 0, std: 0.0, n: 60}
+    step12_proof_budget_exits: {mean: 1, std: 0.0, n: 60}
+  withdrawn: {}            # values later retracted by amendment: {metric: {mean, std, n, withdrawn_on, reason, replaced_by}}
+baselines_compared: []
+statistical_test: null
+
+# --- Linkage ---
+supports_claims: []        # every ID here must exist in ../../CLAIMS.md
+figures: []                # every name here must have a file in figures/ and vice versa
+supersedes: null           # set in BOTH manifests or in neither; the validator checks symmetry
+superseded_by: null
+related: ["EXP-2026-12-014"]

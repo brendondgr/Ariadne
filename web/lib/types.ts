@@ -483,6 +483,95 @@ export interface WorkbenchRun {
   route?: "quick" | "graph" | null;
   /** Latest validation-gate verdict for this turn (retries surface the last one). */
   validation?: ValidationResult | null;
+  /** Set when the agent loop answers this turn: where its run stands. */
+  agent?: AgentSnapshot | null;
+  /** Why the last request about this agent turn failed, if it did. */
+  agentError?: string | null;
+}
+
+/* ============================================================
+ * Agent turns (api/services/agent.py; shapes from utils/agent/contracts.py)
+ * ============================================================ */
+
+export interface AgentOption {
+  label: string;
+  detail: string;
+  id: string | null;
+  kind: string;
+  total: number | null;
+}
+
+export interface AgentQuestion {
+  header: string;
+  question: string;
+  options: AgentOption[];
+  allow_all: boolean;
+  /** Entries that are not shown as options and can be typed. */
+  more: number;
+}
+
+export interface AgentReading {
+  id: string;
+  label: string;
+  kind: string;
+  detail: string;
+  total: number | null;
+}
+
+/** How a shared name was read. `chosen` is null when every entry was given: asked for (`caller`), or because
+ *  the question did not say which (`every`). */
+export interface AgentInterpretation {
+  name: string;
+  chosen: AgentReading | null;
+  by: "identifier" | "kind" | "only_result" | "link" | "model" | "caller" | "every";
+  reason: string;
+  others: AgentReading[];
+}
+
+export interface AgentAnswerSet {
+  handle: string;
+  kind: string;
+  total: number;
+  complete: boolean;
+  ids: string[];
+}
+
+export interface AgentEnvelope {
+  run_id: string;
+  status: "answered" | "partial" | "insufficient" | "needs_clarification" | "not_expressible" | "error";
+  answer: { text: string; sets: AgentAnswerSet[] } | null;
+  reason: string | null;
+  interpretations: AgentInterpretation[];
+  alternatives: { label: string; id: string | null; detail: string; likelier: boolean; set: AgentAnswerSet }[];
+}
+
+/** One answer to one question: exactly one of `choice`, `all` and `text`. */
+export interface AgentAnswer {
+  question: number;
+  choice?: string;
+  all?: true;
+  text?: string;
+}
+
+/** Where a run stands, read from its log. Each new one replaces the last. */
+export interface AgentSnapshot {
+  run_id: string;
+  graph: string;
+  state: "running" | "waiting" | "done" | "missing";
+  /** Model calls so far, and the tool used last. */
+  calls: number;
+  tool: string | null;
+  clarification: { questions: AgentQuestion[]; why: string } | null;
+  /** The answers as recorded, once given. */
+  told: { question: string; chosen?: string; id?: string; all?: true; said?: string }[] | null;
+  envelope: AgentEnvelope | null;
+}
+
+/** `GET /api/agent`. */
+export interface AgentInfo {
+  graphs: string[];
+  /** May the agent ask back when a name is shared? */
+  asks: boolean;
 }
 
 /** A sidebar conversation summary (view-model row). */
@@ -1003,7 +1092,8 @@ export type QueryEvent =
       type: "final";
       data: { final_answer: string; route: "quick" | "graph"; composer: "llm" | "deterministic"; grounded: boolean };
     }
-  | { type: "conversation"; data: { conversation_id: string; title?: string } };
+  | { type: "conversation"; data: { conversation_id: string; title?: string } }
+  | { type: "agent"; data: AgentSnapshot };
 
 export type QueryEventType = QueryEvent["type"];
 
