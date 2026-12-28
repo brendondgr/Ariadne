@@ -54,8 +54,10 @@ class _Strict(BaseModel):
 
 
 class Budget(_Strict):
-    steps: int = Field(6, ge=1, le=50, description="model calls the loop may make")
-    seconds: float = Field(60.0, gt=0, description="wall-clock budget for the whole run")
+    """What a run may spend. The defaults are the setting the loop was measured with."""
+
+    steps: int = Field(16, ge=1, le=50, description="model calls the loop may make")
+    seconds: float = Field(600.0, gt=0, description="wall-clock budget for the whole run")
 
 
 class Caller(_Strict):

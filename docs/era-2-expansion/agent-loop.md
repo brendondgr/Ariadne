@@ -341,11 +341,12 @@ None is fitted. Each is a plain choice, and changing one is an amendment.
 | repeat refusals before the wrap-up | G3 | 2 |
 | members shown under `rows` and `rows_labelled` | P6 | 10, the view's sample size |
 | model calls left after an answer, at least | C6 | 4 |
-| active seconds left after an answer, at least | C6 | 60, the request's default time budget |
+| active seconds left after an answer, at least | C6 | 60 |
 | lists shown together, at most | A6 | 4; a parameter of the session |
 | readings shown as options | A7 | 4, the contract's limit |
 | replies that must agree | A5 | 2, one for each order |
-| step cap | X7 | from the request's budget; 6 and 12 are compared in Step 11 Phase G |
+| step cap | X7 | from the request's budget; 16 when it sets none |
+| time budget | X7 | from the request's budget; 600 active seconds when it sets none |
 
 ## 9. Rules to tests
 
@@ -475,3 +476,6 @@ The files arrive with their phases:
    23 wrong runs. It is the only such name in the two graphs.
 12. **2026-12-27, the shared-name rules on by default (Step 12, D-044).** No rule changed. The operator turned them on knowing that the
    live check of amendment 11 missed its bar on the control questions (26 of 30, bar 29; EXP-2026-12-023).
+13. **2026-12-27, X7's defaults 16 calls and 600 seconds (Step 12, approved by the operator 2026-12-26).** They were 6 and 60. The loop was
+   measured with 16 and 600 (EXP-2026-12-009, EXP-2026-12-023), so a caller that set no limits got a setting nobody had measured. A
+   caller's own limits hold as before, and C6 keeps its 60 seconds.

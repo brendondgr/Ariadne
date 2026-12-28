@@ -6,8 +6,8 @@ reading, over one run log file. It holds nothing about a run: the log does, so a
 opens the same file can go on with a run another one started. Cards, stores and the model are opened
 when first needed, so reading a waiting run or refusing a bad answer needs neither.
 
-Every request states its budget (:data:`BUDGET`), the one the loop was measured with; the
-request's own default is smaller.
+Every request states its budget (:data:`BUDGET`): the contract's default, which is the one the
+loop was measured with.
 """
 
 from __future__ import annotations
@@ -29,8 +29,8 @@ from utils.agent.tools import backend_for
 
 logger = logging.getLogger("ariadne.agent")
 
-#: The budget of the measured setting (Step 11): 16 model calls, 600 seconds.
-BUDGET = Budget(steps=16, seconds=600)
+#: The measured setting, and the default of every request: 16 model calls, 600 seconds.
+BUDGET = Budget()
 RUNS_FILE = "ARIADNE_AGENT_RUNS"
 
 

@@ -353,6 +353,13 @@ def test_step_cap_is_honest(run):
     assert env.trace.steps == 3
 
 
+@pytest.mark.parametrize("budget, calls", [({}, 16), ({"budget": Budget(steps=4)}, 4)])
+def test_a_run_stops_at_the_default_limit_or_at_a_smaller_one(run, budget, calls):
+    req = AgentRequest(question=REQ.question, graph="toy", **budget)
+    env, _, _, _, model = run([[("make", {"name": f"n{i}"})] for i in range(20)], req)
+    assert env.status == "insufficient" and f"step budget of {calls} model calls" in env.reason and model.calls == calls
+
+
 def test_time_budget_is_honest(run):
     req = REQ.model_copy(update={"budget": Budget(steps=8, seconds=0.05)})
     steps = [[("make", {"name": "a", "sleep": 0.1})], [("make", {"name": "b"})], FINISH_1]
