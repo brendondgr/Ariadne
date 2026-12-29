@@ -41,8 +41,9 @@ with name_lookup(DATA, "kitchen"):
                 env, got = ask(b, [[("find_schema", {"text": words})], [("resolve_entity", {"text": words})], look, nothing], 16)
                 a = hit[0]["id"] in [e["id"] for e in got[0].get("entries", [])]
                 found = hit[0]["id"] in [e["id"] for e in got[1].get("in_texts", [])]
-                d = "showed the model only the start" not in env.reason or "background records" in env.reason
+                other, _ = ask(b, [look + [("resolve_entity", {"text": hit[0]["name"]})], [("finish", {"answer": "This one.", "handles": ["set:1"]})]], 16)
+                d = other.status == "answered" and bool(other.notices) and "only the start" not in other.answer.text and "only the start" in env.reason
                 env, _ = ask(b, [[("resolve_entity", {"text": f"zzz {i}"})] for i in range(6)] + [part], 8)
                 c = env.status == "insufficient" and env.reason.startswith(loop.NOT_FULL) and "I looked for" in env.reason
-                print(arm, b, {"A names the entry": a, "B finds it by its text": found, "C ends with what was found": c, "D": env.status and d})
+                print(arm, b, {"A names the entry": a, "B finds it by its text": found, "C ends with what was found": c, "D an answer about another entry is left alone": d})
 stores.close()
