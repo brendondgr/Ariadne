@@ -32,7 +32,7 @@ Code ebeb001d. The limits were written before the runs (PROTOCOL.md, addendum).
 | F11a, 1,646 saved refusals with such a list, no model | up to the limit the same as main's code; only the 72 counted ones change | 1,574 of 1,574 the same, byte for byte; the 72 change, and the largest is now 19,810 characters | yes |
 | F11b, C4 with an empty filter | as C4; at most 20,000 characters on both databases | 19,742 on both, where the old code gives 400,433 | yes |
 | F11c, 12 runs about the long value | no size error; no result above 21,000 characters; notice in all; none denies what it did not read | none; at most 20,669; 12 of 12; none, read by hand | yes |
-| F11d, full test suite | the two known failures only | PENDING | |
+| F11d, full test suite | the two known failures only | the same two; live stores reloaded and verified (commit a1eaa767, the same code) | yes |
 
 - Of the 72, 70 are lists and 2 are refusals of a repeated call, which quote the first list. Main's code rebuilds 1,642 of the 1,646 exactly as saved; the other 4 are all such repeats.
 - Three of the new tests fail on the code before the change.
