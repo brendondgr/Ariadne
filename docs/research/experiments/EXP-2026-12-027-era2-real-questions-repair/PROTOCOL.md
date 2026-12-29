@@ -1,0 +1,75 @@
+# PROTOCOL — EXP-2026-12-027 Era 2, before Step 15: do four repairs end silent runs with a reason, without making right answers wrong?
+
+> Written on 2026-12-29, before any run with the model. The repairs and the marks M1, M2, M5 and M6 were approved by the operator that day. M3' and M4' replace two
+> marks on a private graph that is on hold; they were written down before the first run.
+
+## Question
+
+A first trial with real questions found that about half of the runs spend all 16 calls and end without a word, and that words standing in an entry's text reach no look-up. Four repairs
+answer this (`docs/era-2-expansion/agent-loop.md`, T7, T8, X7, X11, X12; `grounding-and-routing.md`, L13):
+
+- **A:** a schema search that finds nothing says that entries were not searched, and names up to five entries for the same words.
+- **B:** a look-up without an exact match also gives up to five entries found by their stored text.
+- **C:** the last two calls are for the exit only, and a finish may say what was found and what is missing.
+- **D:** a person is no longer told which bookkeeping fields were read in part.
+
+Do they work on other graphs, and what do they harm?
+
+## Hypothesis
+
+Nearly every run ends with a reason; at most 5% of the pairs that are rightly silent become wrong; right answers stay right.
+
+## Setup
+
+The loop with its default settings (V11 off), 16 calls and 600 s, Qwen 4.0 35B with thinking high, checked by its server's own data before each start. Old and new are the same commit;
+"old" takes away what the repairs added (`data/arms.py`). It gives main's result on every saved look-up, and main's own 209 loop tests pass on it.
+
+## Data
+
+Opened public graphs only: nine new graphs and ATT&CK in two shapes (EXP-2026-12-020, EXP-2026-12-021), and seven opened tuning questions on the live ATT&CK and CAPEC. All have been seen. **This shows whether
+the repairs work and what they harm, not how good Ariadne is.** The list was fixed by `data/choose.py` (seed 20261229) and is `data/chosen.json`: 437 pairs of question and database.
+
+| Group | Pairs | What they are |
+|---|---|---|
+| silent | 188 | the question asks for what the graph does not hold (101) or the tools cannot work out (87), and the saved run rightly gave no answer |
+| spent | 101 | the saved run spent all 16 steps; 8 have no known answer, because their question was replaced later |
+| touched | 100 | the saved run was right, and holds a look-up that A or B changes or 15 calls and more; 93 are all there are, 7 are tuning questions |
+| untouched | 100 | right, and none of that |
+
+A pair can be in several groups. 437 pairs, 3 rounds, old and new: 2,622 runs.
+
+## Metrics
+
+"In most rounds" is at least 2 of 3. Right is right by the scoring rules of EXP-2026-12-020.
+
+| Mark | Check | Pass mark |
+|---|---|---|
+| M1 | replay of all saved look-ups, no model | today's results stay, unchanged and first; nothing differs where A and B are silent |
+| M2 | first look-up on the graph with 581,306 entries | at most 1.5 times today's time |
+| M3' | silent pairs | of those silent in most old rounds at most 5% are wrong in most new rounds, over all pairs and over the 101 alone |
+| M4' | spent pairs | at most 10% of the new replies end without a reason; right replies are not fewer than with the old code |
+| M5 | touched and untouched pairs | touched: at most 2 more pairs lost than won; untouched: two-sided sign test, p at least 0.05 |
+| M6 | invented graph on both databases, and the full test suite | each repair does its part, and the old code fails; the two known failures only |
+
+- **Wrong (M3')** is an answer to a question of the 101; an answer to one of the 87 that the rule of the graph protocol calls wrong (what it leaves open is read); and a reply without a full answer that still
+  offers something as the answer or says something false.
+- **Without a reason (M4')** is a reply in which the model never used an exit. The sentence that the code then writes does not count as a reason.
+- Also reported: single replies that turn from silent to wrong, beside the same count for old against old, because the same code gives another ending now and then.
+
+## Baselines
+
+The same pairs with the old code, in the same session.
+
+## Procedure
+
+1. A small proof, not counted: one round of up to four pairs of each group from two graphs (`--small`). It checks the machinery and whether the repairs do anything at all.
+2. The full test. The arms follow each other and the one that goes first alternates. No commit and no change of code meanwhile.
+3. `data/score.py`, then one reader who is given the replies in mixed order without their arm, then `data/read_live.py`.
+
+## What would falsify this
+
+Any mark missed. Then the cause is looked for, A to D may be run apart, and the result is reported. The repairs are not adjusted.
+
+## Deviations
+
+None yet.

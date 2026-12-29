@@ -1,0 +1,55 @@
+id: EXP-2026-12-027
+slug: era2-real-questions-repair
+title: "Era 2, before Step 15: do four repairs end silent runs with a reason, without making right answers wrong?"
+status: running
+date_started: 2026-12-29
+date_completed: null
+authors: ["brendondgr", "Claude Opus 5.6"]
+
+purpose: >
+  Tests four repairs made after a first trial with real questions, on public graphs seen before.
+
+hypothesis: >
+  Nearly every run ends with a reason, at most 5% of the rightly silent pairs become wrong, and right answers stay right.
+
+# --- Reproducibility block (all fields mandatory) ---
+code:
+  commit: 6754efd7ee36e91ec61c0690da1187f2d83a5343
+  branch: claude/era2-real-questions-repair
+  entrypoint: "data/live.py OUT --rounds 3"
+  dirty: false
+config:
+  path: null
+  hash: null
+data:
+  name: "questions of EXP-2026-12-020 and EXP-2026-12-021, and 7 tuning questions on ATT&CK and CAPEC"
+  version: "data/chosen.json, seed 20261229"
+  split: "437 pairs of question and database, all seen before"
+  n_examples: 437
+  dvc_path: null
+  hash: null
+seeds: [20261229]
+n_runs: 3
+environment:
+  python: "3.13"
+  lockfile: uv.lock
+  container: "neo4j and tinkerpop/gremlin-server:3.8.0, one pair per graph"
+compute:
+  hardware: "32-core x86_64 host, 121 GB RAM"
+  wall_clock_hours: null
+  estimated_cost_usd: 0.0
+
+# --- Results block ---
+metrics:
+  primary: null
+  values: {}
+  withdrawn: {}
+baselines_compared: []
+statistical_test: null
+
+# --- Linkage ---
+supports_claims: []        # every ID here must exist in ../../CLAIMS.md
+figures: []                # every name here must have a file in figures/ and vice versa
+supersedes: null           # set in BOTH manifests or in neither; the validator checks symmetry
+superseded_by: null
+related: ["EXP-2026-12-020", "EXP-2026-12-021", "EXP-2026-12-026"]
