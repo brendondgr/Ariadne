@@ -104,7 +104,7 @@ def write(meta: dict[str, Any], scores: dict[str, Any], rows: list[dict[str, Any
             f"- {len(asked)} questions: {', '.join(f'{n} on {d}' for d, n in sorted(kinds.items()))}.",
             f"- Model {m['name']} (served as {m['served']}), thinking {m['thinking']}, at most {m['max_tokens']:,} tokens a call.",
             f"- Each run: at most {meta['budget']['steps']} model calls and {meta['budget']['seconds']:g} s. Answer check V11: {'on' if meta['in_force']['v11'] else 'off'}.",
-            f"- {len(rows)} runs in {sum(s['seconds'] for s in sittings) / 3600:.2f} hours, with {'/'.join(str(s['workers']) for s in sittings)} at once.", "",
+            f"- {len(rows)} runs in {sum(s['seconds'] for s in sittings) / 60:.1f} minutes, with {'/'.join(str(s['workers']) for s in sittings)} at once.", "",
             "## Is every row sound?", "", *_table(["every run was", "runs for which this is not so"], [
                 [k, "none" if not v else f"{len(v)}: {', '.join(v[:5])}{' ...' if len(v) > 5 else ''}"] for k, v in held.items()]),
             "## Outcomes", "", "Where two numbers stand, the first is the lenient rule and the second the strict one "

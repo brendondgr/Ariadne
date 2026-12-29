@@ -33,6 +33,7 @@ def test_a_set_and_a_query_that_say_the_same_look_the_same():
     ("None: run_cypher on `SoldWith` returned nothing (set:3).", "None: […] on sold with returned nothing ([…])."),
     ("No SOLD_WITH link, says the Gremlin query.", "No sold with link, says the […]."),
     ("I used expand(from=set:1) and `filter`.", "I used […]."),
+    ("A tool called Path Traversal answers DNS queries.", "A tool called Path Traversal answers DNS queries."),
     ("Bakers expand the filter of rye; describe it.", "Bakers expand the filter of rye; describe it.")])
 def test_words_that_tell_the_way_are_taken_out(text, want):
     got = R.plain(text, SHOWN["d"].links)
@@ -55,3 +56,8 @@ def test_the_reader_sees_no_way_and_the_verdicts_come_back_under_it():
     items[0]["verdict"] = "exact"                                   # not a choice here
     with pytest.raises(SystemExit):
         R.verdicts(items, key)
+
+
+def test_an_entry_is_printed_with_one_identifier_whichever_the_way_returned():
+    s = R.Shown([{"id": "ap--1", "label": "Technique", "name": "Kneading", "properties": {"attack_id": "T1", "stix_id": "ap--1"}}], ())
+    assert s.result(a_set("T1")) == s.result(table(["t.id"], ["ap--1"])) == {"lines": ["T1: Kneading (Technique)"]}

@@ -38,7 +38,7 @@ from utils.agent.runner import ToolBox
 from utils.agent.tools import Tools
 from utils.agent.validator import _MISSING, Validator, _Facts, _key, _same
 from utils.study.guard import NotAllowed
-from utils.study.tables import CypherStore, GremlinStore, QueryFailed, Table, TableStore, bounded, find_entries, is_empty, leaves, view
+from utils.study.tables import CypherStore, GremlinStore, QueryFailed, Table, TableStore, bounded, entries_named, find_entries, is_empty, leaves, view
 
 WAYS = {"free-cypher": "neo4j", "free-gremlin": "gremlin", "ariadne-neo4j": "neo4j", "ariadne-gremlin": "gremlin",
         "ariadne-cypher": "neo4j"}
@@ -127,7 +127,7 @@ class QueryTool:
             return E.refusal("empty", said, "check the direction of each link, the names, and the spelling of each value with "
                              "describe; if the query says what was asked, the graph holds nothing for it",
                              [], reason="no_rows", **({"warnings": hints} if hints else {}))
-        find_entries(t, lambda ids: self.backend.describe_ids(ids, ("name",)))
+        find_entries(t, lambda texts: entries_named(self.backend, texts))
         kinds = list(dict.fromkeys(t.kinds.get(i, "") for i in t.ids))
         rec = self.handles.put("|".join(k for k in kinds if k) or "result", t.ids, complete=not t.capped, query=query,
                                origin={"tool": QUERY_TOOL, "rows": len(t.rows)})
@@ -499,7 +499,10 @@ def _lookup(fn: Callable[..., dict[str, Any]], tables: TableStore, tools: Tools)
         t = tables.get(target)
         if t is not None:
             return {"ok": True, **view(target, t)}
-        out = _reword(fn(**kw))
+        if len(tools.backend.id_props) > 1 and re.search(r"\d", target) and (own := entries_named(tools.backend, [target]).get(target)):
+            kw["target"] = str(own["id"])                   # the other identifier of an entry, which only a query returns
+        out = fn(**kw)
+        out = _reword(out)
         if out.get("status") == "found" and len(out.get("ids") or []) <= 3:
             out["in_a_query"] = list(in_a_query(tools.backend, out["ids"]).values())
         elif out.get("candidates"):

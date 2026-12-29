@@ -36,7 +36,9 @@ _TELL = re.compile("|".join([
     r"\b(?:the )?(?:handles?|sets?|results?) ?`?set:\d+`?", r"`?\bset:\d+\b`?",
     *(rf"`?\b{t}\b`?(?:\([^)]*\))?" for t in _TOOLS if t not in _PLAIN),
     *(rf"`{t}`|\b{t}\([^)]*\)" for t in sorted(_PLAIN)),
-    r"\b(?:Neo4j|Cypher|Gremlin|TinkerPop|TinkerGraph|Groovy)\b", r"\b(?:quer(?:y|ies|ied|ying)|travers(?:al|als|e|ed)|tools?|tool calls?)\b",
+    r"\b(?:Neo4j|Cypher|Gremlin|TinkerPop|TinkerGraph|Groovy)\b",
+    # in small letters and not as part of a subject: "DNS queries" and "Path Traversal" are things of the graph
+    r"(?-i:(?<!DNS )(?<!SQL )\b(?:quer(?:y|ies|ied|ying))\b)", r"(?-i:(?<!path )(?<!directory )\btravers(?:al|als|ed)\b)", r"(?-i:\btool calls?\b)",
     r"\bg\.[VE]\([^\n]*", r"\bMATCH \([^\n]*", r"\b(?:direction|dir) ?= ?`?(?:in|out|both)`?"]), re.I)
 
 
@@ -61,6 +63,8 @@ class Shown:
         nodes = list(nodes)
         self.entries, self.links = Entries(nodes), link_words(links)
         self.node = {str(n["id"]): n for n in nodes}
+        # the identifier people use, where an entry has one beside the store's: every way's result is printed with the same one
+        self.public = {i: str(v) for i, n in self.node.items() if (v := (n.get("properties") or {}).get("attack_id"))}
 
     @classmethod
     def read(cls, nodes: Path, links: Iterable[str]) -> "Shown":
@@ -68,12 +72,14 @@ class Shown:
             return cls((json.loads(x) for x in fh if x.strip()), links)
 
     def entry(self, i: str) -> str:
+        m = self.entries.meant(i)
+        i = next(iter(m)) if len(m) == 1 and next(iter(m)) in self.node else i
         n = self.node.get(i)
         if n is None:
             return i
         name = n.get("name") or next((v for v in (n.get("properties") or {}).values() if isinstance(v, str) and v != i and " " in v), "") \
             or "; ".join(str(v) for v in (n.get("properties") or {}).values() if isinstance(v, list))
-        return f"{i}: {str(name)[:200]} ({n.get('label')})"
+        return f"{self.public.get(i, i)}: {str(name)[:200]} ({n.get('label')})"
 
     def _own(self, i: str) -> set[str]:
         n = self.node[i]

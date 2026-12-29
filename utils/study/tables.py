@@ -290,11 +290,28 @@ def leaves(cell: Any) -> Iterable[Any]:
         yield cell
 
 
-def find_entries(t: Table, describe: Callable[[list[str]], list[dict[str, Any]]]) -> None:
+def entries_named(backend: Any, texts: list[str]) -> dict[str, dict[str, Any]]:
+    """``{text: entry}`` for the texts the store knows as an identifier. An ATT&CK entry has two (``attack_id`` and ``id``) and Ariadne's
+    own reads know it by the first; a query may return either, and both mean the entry."""
+    out = {str(d["id"]): d for d in backend.describe_ids(texts, ("name",)) if str(d["id"]) in set(texts)}
+    left = [x for x in texts if x not in out]
+    if not left or len(backend.id_props) < 2:
+        return out
+    own: dict[str, str] = {}
+    for p in backend.id_props:
+        if backend.name == "gremlin":
+            got = backend._submit(f"g.V().has('{p}', within(xs)).project('i', 'id').by('{p}').by({backend._id()})", {"xs": left})
+        else:
+            got = backend._rows(f"MATCH (n) WHERE n.{p} IN $xs RETURN n.{p} AS i, {backend._id('n')} AS id", {"xs": left})
+        own.update({str(r["i"]): str(r["id"]) for r in got})
+    said = {str(d["id"]): d for d in backend.describe_ids(list(dict.fromkeys(own.values())), ("name",))} if own else {}
+    return out | {i: said[x] for i, x in own.items() if x in said}
+
+
+def find_entries(t: Table, known: Callable[[list[str]], dict[str, dict[str, Any]]]) -> None:
     """Fill ``entries``, ``kinds`` and ``names``. A text column holds entries when the store knows its texts as
-    identifiers; that is asked of a few first, so a column of descriptions costs one small query."""
+    identifiers (``known``, :func:`entries_named`); that is asked of a few first, so a column of descriptions costs one small query."""
     for n, col in enumerate(t.columns):
-        found: list[str] = []
         texts: list[str] = []
         order: list[tuple[str, str]] = []
         for row in t.rows:
@@ -306,14 +323,14 @@ def find_entries(t: Table, describe: Callable[[list[str]], list[dict[str, Any]]]
                 elif isinstance(x, str) and x and len(x) <= 200 and "\n" not in x:
                     order.append(("text", x))
                     texts.append(x)
-        held: set[str] = set()
+        held: dict[str, str] = {}
         some = list(dict.fromkeys(texts))
-        if some and describe(some[:20]):
+        if some and known(some[:20]):
             for i in range(0, len(some), 2000):
-                for d in describe(some[i:i + 2000]):
-                    held.add(str(d["id"]))
-                    t.kinds[str(d["id"])], t.names[str(d["id"])] = str(d.get("label") or ""), str(d.get("name") or "")
-        found = list(dict.fromkeys(i for kind, i in order if kind == "entry" or i in held))
+                for text, d in known(some[i:i + 2000]).items():
+                    held[text] = own = str(d["id"])
+                    t.kinds[own], t.names[own] = str(d.get("label") or ""), str(d.get("name") or "")
+        found = list(dict.fromkeys(i if kind == "entry" else held[i] for kind, i in order if kind == "entry" or i in held))
         if found:
             t.entries[col if col not in t.entries else f"{col}#{n}"] = found
 
@@ -418,4 +435,4 @@ class TableStore:
 
 
 __all__ = ["ENTRY", "LINK", "MAP", "ROW_CAP", "TIMEOUT_S", "CypherStore", "GremlinStore", "NotAllowed", "QueryFailed", "Table",
-           "TableStore", "bounded", "find_entries", "is_empty", "leaves", "shape", "view"]
+           "TableStore", "bounded", "entries_named", "find_entries", "is_empty", "leaves", "shape", "view"]

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from types import SimpleNamespace
 from typing import Any
 
 import pytest
@@ -275,11 +276,38 @@ def test_entries_are_found_in_any_column_and_long_texts_are_not_looked_up():
 
     def describe(ids):
         asked.append(list(ids))
-        return Backend().describe_ids(ids)
+        return T.entries_named(Backend(), ids)
 
     t = T.Table(["d", "ids", "e"], [["x" * 300, ["p1", "p2"], {E: "c1", "label": "City", "name": "Oslo", "props": {}}]])
     T.find_entries(t, describe)
     assert t.entries == {"ids": ["p1", "p2"], "e": ["c1"]} and t.kinds["c1"] == "City" and all(len(x) < 201 for a in asked for x in a)
+
+
+@pytest.mark.parametrize("name", ["cypher", "gremlin"])
+def test_either_identifier_of_an_entry_is_known_and_can_be_described(name):
+    """As an ATT&CK entry: Ariadne's reads know it by ``code``, a query may also return ``id``."""
+    class Two(Backend):
+        id_props = ("code", "id")
+        long = {"person--1": "p1", "person--2": "p2"}
+
+        def _id(self, var="n"):
+            return "code"
+
+        def _rows(self, q, params):
+            return [{"i": x, "id": self.long[x]} for x in params["xs"] if x in self.long and "code IN" not in q]
+
+        def _submit(self, q, params):
+            return [{"i": x, "id": self.long[x]} for x in params["xs"] if x in self.long and "has('id'" in q]
+
+    t = T.Table(["id"], [["person--1"], ["person--2"], ["no such--9"]])
+    T.find_entries(t, lambda xs: T.entries_named(Two(name), xs))
+    assert t.entries == {"id": ["p1", "p2"]} and t.kinds == {"p1": "Person", "p2": "Person"}
+    asked = []
+    look = W._lookup(lambda **kw: asked.append(kw["target"]) or {"ok": True}, SimpleNamespace(get=lambda h: None), SimpleNamespace(backend=Two(name)))
+    look(target="person--1")
+    look(target="p2")
+    look(target="Person")
+    assert asked == ["p1", "p2", "Person"]
 
 
 def test_tables_survive_being_stored(tmp_path):

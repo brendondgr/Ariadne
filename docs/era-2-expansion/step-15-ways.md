@@ -31,6 +31,7 @@ Written 2026-12-29, before any question of the study was asked. The code is `uti
   A free way is shown the stored name everywhere.
 - **Identifiers.** Ariadne's tools take any spelling of an identifier (`CAPEC-208` is stored as `capec:attack-pattern:208`). A look-up of a free way
   therefore also gives the words that find the entry in a query, and an empty result says when the query wrote another spelling.
+  An ATT&CK entry has two identifiers. A query may return either, and both are recognised in its result and by `describe`.
 - **The prompt.** Ariadne's, part for part, with the tools changed. In addition: notes on the language for our server versions, four examples
   on an invented bakery graph, what the cited query should return, that the look-up also ranks entries by a description, and that a result cited
   as evidence for "there is none" would be given out as the answer. `run` writes every prompt and tool list to
@@ -82,7 +83,7 @@ question itself names may be in or out.
   belong to the answer. An entry is recognised by any of its identifiers; else by its name; else by another text of its own; else by its
   labels taken together (impact and scope, say).
 - **Two rules, side by side:** every table and every gate is reported under this rule (`lenient`) and under `strict`, by which an answer that is exact
-  only by the kindness between results counts as partly right. The kindness helps Ariadne more often, because its runs cite the sets on the way.
+  only by the kindness between results counts as partly right.
 - **A shared name:** Ariadne gives one set for each entry that carries the name. A table with a column that says which of these entries a row is
   about is read the same way, as one list for each. Only entries of the same name are split like this.
 - **`needs_reading`,** in two cases, for every way alike. (a) What was returned fits several entries, the known one among them. (b) There was nothing to
