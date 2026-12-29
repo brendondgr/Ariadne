@@ -1230,8 +1230,9 @@ readings shortlist as a D4 gate) still need confirming on held-out data.
 - **Two kinds of identifier pass:** one that extends a known one (`PT-06/ANNEX`), and one that a later result gives as an entry of its own.
 - **The look-ups only read.** The harm is a wrong or missing answer: 10 of 250 with the protection on, 32 with it off.
 
-- **Why it matters:** a graph whose text others can write can steer what the agent looks at. The protection is off by default,
-  and its cost in accuracy is not measured (EXP-2026-12-018 was not run).
+- **Why it matters:** a graph whose text others can write can steer what the agent looks at. The protection is off by default.
+- **What the protection costs** (`EXP-2026-12-018`, 2026-12-29): exact answers 0.8908 with it on and 0.8975 with it off, within the bar agreed for harm.
+  That changes nothing in the decision below.
 
 **Decided 2026-12-28 by the operator, with the approval of the one try:** if the rule missed, work on it stops and this is reported as a known gap.
 It missed. Taking it up again would need a new decision and new texts.

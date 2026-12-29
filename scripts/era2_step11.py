@@ -853,8 +853,10 @@ def run_one(item: dict[str, Any], model: Any, catalogs: dict[str, Any], cl: dict
     from utils.agent.agent import ask
     from utils.agent.contracts import AgentRequest, Budget
     from utils.agent.log import RunLog
+    from utils.agent.readings import clarify_on
 
     row: dict[str, Any] = {k: item.get(k) for k in ("id", "part", "d_tier", "graphs", "exit_kind")}
+    row["shared_names"] = clarify_on()      # what ``ask`` reads when this question starts
     row["case_id"] = item["id"]
     fast_info: dict[str, Any] = {}
     path = logs / (re.sub(r"[^A-Za-z0-9]+", "_", item["id"]) + ".sqlite")
@@ -947,6 +949,11 @@ def _fill_row(row: dict[str, Any], env: Any, events: list[Any], touched: set[str
         sets = [sorted(touched)] if env.answer else []
         row["cited"] = sorted({norm(c.id) for c in env.citations})
     results = [e.payload for e in events if e.type == "tool_result"]
+    if events:                              # from the run's own log, not from the switch
+        from utils.agent.loop import wrapped
+
+        row["protected"] = bool(wrapped(events))
+        row["names_read"] = sum(e.type == "clarification" and e.payload.get("phase") == "reading" for e in events)
     row.update({
         "status": env.status, "reason": env.reason, "answer_text": env.answer.text if env.answer else None,
         "sets": sets, "ids": sorted({i for s in sets for i in s}), "touched_ids": sorted(touched),
@@ -1061,7 +1068,10 @@ def cmd_run(args: argparse.Namespace) -> int:
             "thinking": args.thinking, "request_extra": kw, "steps": args.steps, "seconds": args.seconds,
             "stop_rule": args.stop_rule, "workers": args.workers, "repeat": args.repeat, "set": args.set,
             "n": len(rows), "wall_s": round(time.monotonic() - started, 1),
-            "v9": os.environ.get("ARIADNE_AGENT_V9", "on")}
+            "v9": os.environ.get("ARIADNE_AGENT_V9", "on"),
+            # how many questions ran with the shared-name lists on, and with the graph's text protected
+            "shared_names_on": sum(r.get("shared_names") is True for r in rows),
+            "protected": sum(r.get("protected") is True for r in rows)}
     (out / f"{name}.json").write_text(json.dumps({"meta": meta, "rows": rows}, indent=1, sort_keys=True) + "\n")
     print(f"wrote {out / (name + '.json')}: {len(rows)} in {meta['wall_s']} s",
           collections.Counter(r["status"] for r in rows).most_common())
@@ -1252,6 +1262,8 @@ def main(argv: list[str] | None = None) -> int:
                     help="what a tool result shows the model (RQ2)")
     ru.add_argument("--arm", choices=("loop", "fast_then_loop", "fast", "planned"), default="loop",
                     help="loop alone (default); the fast path then the loop, through the route; the fast path alone")
+    ru.add_argument("--shared-names", choices=("on", "off"), default="off",
+                    help="the shared-name lists: off as Step 11 measured the loop, on as it ships since D-044")
     ru.set_defaults(fn=cmd_run)
     rs = sub.add_parser("runscore")
     rs.add_argument("--out", required=True)
@@ -1275,7 +1287,8 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--out", required=True)
     s.set_defaults(fn=cmd_score)
     args = ap.parse_args(argv)
-    os.environ["ARIADNE_AGENT_CLARIFY"] = "off"   # Step 11 measured the loop without the shared-name rules (on since D-044)
+    # Step 11 measured the loop without the shared-name rules (on since D-044): only ``run --shared-names on`` has them
+    os.environ["ARIADNE_AGENT_CLARIFY"] = getattr(args, "shared_names", "off")
     return args.fn(args)
 
 

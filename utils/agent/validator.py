@@ -92,6 +92,15 @@ def _same(a: Any, b: Any) -> bool:
         return False
 
 
+def _begins(shown: Any, stated: Any) -> bool:
+    """Is ``stated`` how the shown start of a long value begins? A list may be stated by its first items."""
+    x, y = ([str(i).strip() for i in (v if isinstance(v, list) else [v])] for v in (shown, stated))
+    if not y or len(y) > len(x):
+        return False
+    last = y[-1].rstrip(".…").strip()
+    return bool(last) and x[:len(y) - 1] == y[:-1] and x[len(y) - 1].startswith(last)
+
+
 class Validator:
     """V1-V11. ``held_ids(text)`` gives the identifiers a text writes that the graph holds;
     ``store_ids(written)`` gives the store's spelling of one. Both default to "none known"."""
@@ -101,7 +110,8 @@ class Validator:
                  store_ids: Callable[[str], Iterable[str]] | None = None,
                  decide: Callable[[AgentRequest, dict[str, Any], list[SetRecord]], bool | None] | None = None,
                  judge: Judge | None = None,
-                 names: Callable[[list[str]], dict[str, str]] | None = None) -> None:
+                 names: Callable[[list[str]], dict[str, str]] | None = None,
+                 whole: Callable[[str, str], Any] | None = None) -> None:
         if stop_rule not in STOP_RULES:
             raise ValueError(f"stop_rule must be one of {STOP_RULES}")
         self.catalog = catalog
@@ -111,6 +121,7 @@ class Validator:
         self._decide = decide
         self._judge = judge
         self._names = names or (lambda ids: {})
+        self._whole = whole or (lambda written, prop: None)
         self._ways: dict[tuple[str, str, str], tuple[str, str]] = {}
         self._judged: dict[tuple[str, tuple[str, ...], tuple[str, ...]], tuple[bool, tuple[str, str]]] = {}
 
@@ -132,7 +143,7 @@ class Validator:
 
             return names_of(tools.backend, ids) if tools.backend is not None else {}
 
-        return cls(tools.catalog, held_ids=held, store_ids=tools.store_ids_for, names=names, **kw)
+        return cls(tools.catalog, held_ids=held, store_ids=tools.store_ids_for, names=names, whole=tools.whole_value, **kw)
 
     # ------------------------------------------------------------------ #
 
@@ -157,7 +168,7 @@ class Validator:
             v = step(request, args, records, facts)
             if v is not None and (not v.ok or v.status == "insufficient"):
                 return v
-        values = tuple(self._confirmed(args, facts))
+        values = tuple(self._given_whole(self._confirmed(args, facts), facts))
         # V9 before V5: a finish that only reports an explained emptiness must not be sent looking for
         # a set of the asked kind, which is then cited as if it were the answer
         if os.environ.get("ARIADNE_AGENT_V9", "on") != "off":  # a measurement control only; on by default
@@ -246,7 +257,15 @@ class Validator:
         for val in args.get("values") or []:
             if not isinstance(val, dict):
                 continue
-            read = facts.value(self._stored(str(val.get("id"))), str(val.get("property")))
+            ids, prop = self._stored(str(val.get("id"))), str(val.get("property"))
+            read = facts.value(ids, prop)
+            if facts.shortened(ids, prop):
+                if _same(read, val.get("value")) or _begins(read, val.get("value")):
+                    continue
+                detail = f"the stated value of {prop!r} of {val.get('id')!r} is not how the value this run read begins"
+                return Verdict(False, "V4", detail, refusal=E.refusal(
+                    "invalid_request", detail, "read the entity with describe, and state the value it shows",
+                    [E.problem("values", val)], rule="V4"))
             if read is _MISSING or not _same(read, val.get("value")):
                 shown = "nothing read" if read is _MISSING else repr(read)
                 detail = (f"the stated value {val.get('property')!r} of {val.get('id')!r} is {val.get('value')!r}, "
@@ -263,6 +282,22 @@ class Validator:
                 read = facts.value(self._stored(str(val.get("id"))), str(val.get("property")))
                 if read is not _MISSING:
                     out.append({"id": str(val.get("id")), "property": str(val.get("property")), "value": read})
+        return out
+
+    def _given_whole(self, values: list[dict[str, Any]], facts: "_Facts") -> list[dict[str, Any]]:
+        """P5: a value ``describe`` showed only the start of is read again, whole. One that cannot be read is left out:
+        a part is never given as the value."""
+        out = []
+        for v in values:
+            if facts.shortened(self._stored(v["id"]), v["property"]):
+                try:
+                    whole = self._whole(v["id"], v["property"])
+                except Exception:  # noqa: BLE001 - the store did not answer; the notice still says what was read
+                    whole = None
+                if whole is None:
+                    continue
+                v = {**v, "value": whole}
+            out.append(v)
         return out
 
     # -- V5 ------------------------------------------------------------- #
@@ -724,6 +759,7 @@ class _Facts:
         self.empty_calls: list[tuple[dict[str, Any], dict[str, Any]]] = []   # an expand the store found empty
         self.kinds: dict[str, set[str]] = {}  # the labels a set's view showed, when it showed them all
         self._values: list[tuple[set[str], dict[str, Any]]] = []
+        self._shortened: list[tuple[set[str], set[str]]] = []      # properties ``describe`` showed only the start of
         self.read_texts: list[str] = []       # the property values it read, as text
         self.judged = ""                      # what the run's model said about the kind (V5), for the log
         texts: list[str] = []                 # everything a tool was asked or returned, upper case
@@ -761,6 +797,7 @@ class _Facts:
                     if isinstance(r, dict) and r.get("label"):
                         self.own_kinds.add(str(r["label"]))
                 self._values.append(({_key(i) for i in ids}, dict(c.get("properties") or {})))
+                self._shortened.append(({_key(i) for i in ids}, set(c.get("shortened") or {})))
                 self.read_texts += [str(v) for v in (c.get("properties") or {}).values()]
             elif name == "expand" and isinstance(a.get("from"), list):
                 self.named |= {str(i) for i in a["from"]}
@@ -773,6 +810,9 @@ class _Facts:
             if keys & ids and prop in props:
                 return props[prop]
         return _MISSING
+
+    def shortened(self, ids: set[str], prop: str) -> bool:
+        return any(keys & ids and prop in props for keys, props in self._shortened)
 
 
 __all__ = ["V11_SWITCH", "Judge", "Validator", "judged", "way_judged"]

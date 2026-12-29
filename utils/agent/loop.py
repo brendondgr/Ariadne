@@ -21,6 +21,7 @@ through the ``model`` it is given.
 from __future__ import annotations
 
 import json
+import re
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -30,7 +31,7 @@ from typing import Any
 from utils.agent import errors as E
 from utils.agent.clarify import CALLS_AFTER_ANSWER, SECONDS_AFTER_ANSWER, answered_at, distinct_labels
 from utils.agent.contracts import (AgentRequest, Answer, AnswerEnvelope, AnswerSet, CitationRef, Clarification,
-                                   ClarifyQuestion, Notice)
+                                   ClarifyQuestion, Notice, PartRead, ShortenedNotice)
 from utils.agent.handles import HandleStore, SetRecord, Turnstile, in_call
 from utils.agent.log import Event, RunLog
 from utils.agent.readings import ReviewResult, Readings
@@ -251,10 +252,45 @@ def notices(events: list[Event]) -> list[Notice]:
     return out
 
 
+def shortened(events: list[Event]) -> list[ShortenedNotice]:
+    """T7: every look at an entity whose longest values it showed only the start of, from the log. A value the run was
+    given whole in another way is left out: a filter that finds nothing lists the values it compared."""
+    listed = [str(c.get("fix")) for e in events if e.type == "tool_result" and e.payload.get("name") == "filter"
+              and isinstance(c := e.payload.get("content"), dict) and c.get("code") == "empty"]
+
+    def whole(value: Any, of: int) -> bool:
+        start = value[0] if isinstance(value, list) and len(value) == 1 else value
+        return isinstance(start, str) and bool(start) and any(
+            re.match(r" \(\d+\)", fix[at + of:]) for fix in listed for at in [fix.find(start)] if at >= 0)
+
+    out = []
+    for e in events:
+        c = e.payload.get("content") if e.type == "tool_result" else None
+        if e.type != "tool_result" or not isinstance(c, dict) or not isinstance(c.get("shortened"), dict):
+            continue
+        names = [str(r["name"]) for r in c.get("rows") or [] if isinstance(r, dict) and r.get("name")]
+        entity = str(c.get("id"))
+        parts = [PartRead(property=p, **how) for p, how in c["shortened"].items()
+                 if not (how["unit"] == "characters" and whole((c.get("properties") or {}).get(p), how["of"]))]
+        if not parts:
+            continue
+        said = ", ".join(f"{p.property} ({p.shown:,} of {p.of:,} {p.unit})" for p in parts)
+        out.append(ShortenedNotice(code="shortened", source=e.payload["name"], call=e.payload["id"], entity=entity, parts=parts,
+                                   text=f"A look at {names[0] if names else entity} ({entity}) showed the model only the start of "
+                                        f"some very long values: {said}."))
+    return out
+
+
 def _close(log: RunLog, run_id: str, env: AnswerEnvelope, state: str) -> AnswerEnvelope:
     events = log.events(run_id)
     if wrapped(events):
         env = env.model_copy(update={"notices": notices(events)})
+    if state == "done" and (short := shortened(events)):
+        said = "\n\n".join(dict.fromkeys(n.text for n in short))
+        env = env.model_copy(update={
+            "notices": [*env.notices, *short],
+            **({"answer": env.answer.model_copy(update={"text": f"{env.answer.text}\n\n{said}"})} if env.answer is not None else
+               {"reason": f"{env.reason}\n\n{said}"})})
     return _write_envelope(log, run_id, env, state)
 
 

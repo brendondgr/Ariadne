@@ -628,10 +628,21 @@ class Tools:
         cond = f"{p.name} {a['op']} {a['value']!r}"
         odd = times.told() if times is not None else {}
         if not keep:
-            top = [f"{k} ({n})" for k, n in sorted(seen.items(), key=lambda kv: (-kv[1], kv[0]))[:20]]
-            return E.empty({"reason": f"no member of {rec.handle} has {cond}",
-                            "fix": ("values this set has: " + E.name_options(top)) if top else
-                            f"no member of {rec.handle} has a value for {p.name}"}, no_value=none, **odd)
+            top = sorted(seen.items(), key=lambda kv: (-kv[1], kv[0]))[:20]
+
+            def refused(texts: list[str], more: str = "") -> dict[str, Any]:
+                return E.empty({"reason": f"no member of {rec.handle} has {cond}",
+                                "fix": ("values this set has: " + E.name_options(texts) + more) if texts else
+                                f"no member of {rec.handle} has a value for {p.name}"}, no_value=none, **odd)
+
+            whole_list = refused([f"{k} ({n})" for k, n in top])
+            if _size(whole_list) <= ENTITY_CHARS:
+                return whole_list
+            # T7: the same bound as one look at an entity; what is not shown is said beside each value
+            rest = _size(refused([_START_OF.format(0, len(k)) + f" ({n})" for k, n in top], STARTS_ONLY))
+            shown, cut = shorten({f"{i:02}": k for i, (k, _) in enumerate(top)}, ENTITY_CHARS - rest)
+            return refused([v + (_START_OF.format(len(v), len(k)) if i in cut else "") + f" ({n})"
+                            for (i, v), (k, n) in zip(shown.items(), top)], STARTS_ONLY)
         whole = rec.complete and not (times is not None and times.unread)
         out_rec = self.handles.put(rec.kind, keep, complete=whole, query=f"filter({rec.handle}, {cond})",
                                    origin={"tool": "filter", "set": rec.handle, "property": p.name,
@@ -669,6 +680,14 @@ class Tools:
         except Exception:  # noqa: BLE001 - no name index: the written form is all there is
             hit = None
         return self._store_ids(_Named(hit[0], hit[1], hit[2])) if hit else [written]
+
+    def whole_value(self, written: str, prop: str) -> Any:
+        """One entity's value of ``prop`` read whole from the store, however long; ``None`` when there is none (P5)."""
+        self._need_backend()
+        for held in self._values(self.store_ids_for(written), (prop,)).values():
+            if held.get(prop) is not None:
+                return _plain(held)[prop]
+        return None
 
     def _store_ids(self, cand: Any) -> list[str]:
         """The store's id for a name-search candidate (the analyst-facing id may differ)."""
@@ -720,9 +739,11 @@ class Tools:
                 card = self._props_for(rows[0].get("label") if rows[0].get("label") in cat.model.labels else None)
                 got = self._values(stored, tuple(sorted(card))) if card else {}
                 out_props = _plain(got.get(stored[0]) or {})
+            out_props, short = shorten(out_props)
             return {"ok": True, "kind": "entity", "id": t, "rows": rows, "properties": out_props,
                     "edges": [{"relation": cat.card_relation(f["rel"]), "direction": f["direction"],
-                               "label": f["label"], "n": int(f["n"])} for f in facets]}
+                               "label": f["label"], "n": int(f["n"])} for f in facets],
+                    **({"shortened": short, "note": SHORTENED_NOTE} if short else {})}
         return E.choice("not_in_card", f"{t!r} is not a label, relation, handle or known id", "target", t,
                         cat.labels() + cat.relations() + self._held(), what="target",
                         hint="for an entity's name, use resolve_entity")
@@ -830,6 +851,69 @@ def _plain(d: dict[str, Any]) -> dict[str, Any]:
     def one(x: Any) -> Any:
         return x if isinstance(x, (str, int, float, bool)) else _show(x)
     return {k: [one(x) for x in v] if isinstance(v, list) else one(v) for k, v in sorted(d.items())}
+
+
+#: Characters of one entity's property values that ``describe`` shows, as JSON (agent-loop.md, T7).
+ENTITY_CHARS = 20_000
+SHORTENED_NOTE = ("the longest values are shown only from their start; `shortened` says how much of each is shown. To state such a "
+                  "value give its first words: the caller is given the whole value. If the answer may stand in a part that is not "
+                  "shown, say so")
+
+
+#: How the list of values in a filter's refusal marks one it cut, and says that it did.
+_START_OF = " [the first {:,} of {:,} characters]"
+STARTS_ONLY = "; the longest are shown only from their start, as marked"
+
+
+def _size(v: Any) -> int:
+    return len(json.dumps(v, ensure_ascii=False))
+
+
+def _start(text: str, cap: int) -> str:
+    """The longest start of ``text`` that takes at most ``cap`` characters as JSON."""
+    low, high = 0, len(text)
+    while low < high:
+        mid = (low + high + 1) // 2
+        low, high = (mid, high) if _size(text[:mid]) <= cap else (low, mid - 1)
+    return text[:low]
+
+
+def shorten(props: dict[str, Any], limit: int = ENTITY_CHARS) -> tuple[dict[str, Any], dict[str, dict[str, Any]]]:
+    """``props`` with its longest values cut to one equal size so that all of it takes at most ``limit`` characters,
+    and what was cut: ``{property: {shown, of, unit}}``. Every property stays; below the limit nothing changes.
+
+    A text keeps its start. A list keeps its first items whole; when not even one fits, the start of the first."""
+    if _size(props) <= limit:
+        return props, {}
+    cuttable = {k for k, v in props.items() if isinstance(v, (str, list))}
+    room = limit - _size({k: 0 for k in props}) - sum(_size(v) for k, v in props.items() if k not in cuttable)
+    cap, left = 0, sorted(_size(props[k]) for k in cuttable)
+    for n, size in enumerate(left):
+        cap = max(room, 0) // (len(left) - n)
+        if size > cap:
+            break
+        room -= size
+    out, cut = dict(props), {}
+    for k in sorted(cuttable):
+        v = props[k]
+        if _size(v) <= cap:
+            continue
+        if isinstance(v, str):
+            out[k] = _start(v, cap)
+            cut[k] = {"shown": len(out[k]), "of": len(v), "unit": "characters"}
+            continue
+        keep, used = [], 2
+        for item in v:
+            used += _size(item) + 2
+            if used > cap:
+                break
+            keep.append(item)
+        if keep or not v or not isinstance(v[0], str):
+            out[k], cut[k] = keep, {"shown": len(keep), "of": len(v), "unit": "items"}
+        else:
+            out[k] = [_start(v[0], cap - 2)]
+            cut[k] = {"shown": len(out[k][0]), "of": sum(len(str(x)) for x in v), "unit": "characters"}
+    return out, cut
 
 
 class _Times:
