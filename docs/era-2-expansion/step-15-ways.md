@@ -80,6 +80,8 @@ question itself names may be in or out.
 - **Entries:** exact when some of the lists together are exactly the known answer. `strict` is reported beside it: every cited result must then
   belong to the answer. An entry is recognised by any of its identifiers; else by its name; else by another text of its own; else by its
   labels taken together (impact and scope, say).
+- **A shared name:** Ariadne gives one set for each entry that carries the name. A table with a column that says which of these entries a row is
+  about is read the same way, as one list for each. Only entries of the same name are split like this.
 - **`needs_reading`,** in two cases, for every way alike. (a) What was returned fits several entries, the known one among them. (b) There was nothing to
   find, a tool had said that something is empty, and the run still cites results: its sentence may say "there is none" and cite the rest as evidence. No rule reads
   sentences, so a person does. Until a reading is given with `score --read`, such a run is in no share, the report says "not final", and it gives the gates

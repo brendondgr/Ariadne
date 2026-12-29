@@ -142,6 +142,8 @@ def check_gremlin(script: str) -> None:
             continue
         if dotted:
             owner = toks[i - 2][1] if i > 1 else ""
+            if text not in ENUMS.get(owner, ()) and text in STEPS:
+                raise NotAllowed(f"a step needs brackets: .{text}()")
             if text not in ENUMS.get(owner, ()):
                 raise NotAllowed(f"{owner}.{text} cannot be used here")
             continue

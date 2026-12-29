@@ -64,12 +64,14 @@ class Entries:
         self.by_id: dict[str, str] = {}
         self.by_name: dict[str, set[str]] = defaultdict(set)
         self.by_text: dict[str, set[str]] = defaultdict(set)
+        self.name_of: dict[str, str] = {}
         other: dict[str, set[str]] = defaultdict(set)
         for n in nodes:
             own = str(n["id"])
             self.by_id[norm(own)] = own
             if n.get("name"):
                 self.by_name[norm(n["name"])].add(own)
+                self.name_of[own] = norm(n["name"])
             if n.get("label"):
                 self.by_text[norm(n["label"])].add(own)
             for k, v in (n.get("properties") or {}).items():
@@ -172,8 +174,25 @@ def entry_lists(answer: dict[str, Any], entries: Entries, named: frozenset[str] 
             if rows and len(rows) == len(t["rows"]):
                 lists.append(rows)
                 sure = all(len(m) == 1 for m in rows)
-        out.append((lists, not sure))
+        out.append((lists + _by_shared_name(lists, t, entries), not sure))
     return out
+
+
+def _by_shared_name(lists: list[list[frozenset[str]]], t: dict[str, Any] | None, entries: Entries) -> list[list[frozenset[str]]]:
+    """A table that answers for several entries of one name, with a column that says which: one list for each of them.
+    Ariadne gives one set for each such entry (rule A6), and an answer in one table says the same."""
+    if t is None or not t["rows"]:
+        return []
+    cells = [[entries.meant(c) if not isinstance(c, (list, type(None))) and not (isinstance(c, dict) and ENTRY not in c) else frozenset()
+              for c in row] for row in t["rows"]]
+    out = []
+    for k in range(len(t["columns"])):
+        heads = {next(iter(row[k])) if len(row[k]) == 1 and _known(row[k]) else None for row in cells}
+        if len(heads) < 2 or None in heads or len({entries.name_of.get(h) for h in heads if h}) != 1 or None in {entries.name_of.get(h) for h in heads if h}:
+            continue
+        out += [[row[n] for row in cells if row[k] == {h} and row[n]] for h in sorted(x for x in heads if x)
+                for n in range(len(t["columns"])) if n != k]
+    return [x for x in out if x]
 
 
 def _row_means(cell: Any, entries: Entries) -> list[frozenset[str]]:
@@ -267,9 +286,7 @@ def exit_of(row: dict[str, Any]) -> str:
 def _empty_answer(row: dict[str, Any], q: dict[str, Any], entries: Entries) -> bool:
     """An answer that says there is none: a cited result that holds nothing but the number 0, or no entry."""
     rs = cited(row.get("answer"))
-    if not rs or (row["answer"].get("values")):
-        return False
-    return numbers_of(row["answer"], entries) == {0.0}
+    return bool(rs) and numbers_of(row["answer"], entries) == {0.0} and all(_number(v["value"]) == 0 for v in row["answer"].get("values") or [])
 
 
 def score_ids(answer: dict[str, Any], gold: set[str], named: set[str], entries: Entries) -> dict[str, Any]:

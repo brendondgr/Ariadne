@@ -219,12 +219,12 @@ GREMLIN_NOTES = """Writing Gremlin (TinkerPop 3.8 server, Groovy syntax, TinkerG
 - An entry's identifier is {ids}. It is a property: do not use hasId(), T.id or id(), which are the server's own numbers.
 - The direction matters. out('R') follows the link, in('R') goes against it; describe shows which way each relation goes. Use both('R') only when the question means both ways.
 - One entry can be reached by several paths. Use dedup() before you return or count.
-- Inside a step, start with __. when the step is in, as, is, not or values: where(__.in('R')), not(__.out('R')).
+- Inside a step, start with __. when the step is in, as, is, not or values: where(__.in('R')), where(__.not(__.out('R'))).
 - Text comparison is exact and case-sensitive. For parts of a text: has('name', TextP.containing('word')), or has('name', TextP.regex('(?i)word')).
 - A property of type list is stored as one list, so has('prop', 'x') does not look inside it. Use filter(__.values('prop').unfold().is('x')).
 - by('prop') leaves out what an entry does not have. To keep the column: by(coalesce(__.values('prop'), constant(''))). Test with has('prop') or hasNot('prop').
 - To name what you return: project('id', 'name').by('id').by('name'). To count for each entry: project('id', 'n').by('id').by(__.out('R').dedup().count()).
-- To compare with an earlier step: as('a') ... where(neq('a')). To take another set away: where(not(__.in('R').has('id', 'x1'))).
+- To compare with an earlier step: as('a') ... where(neq('a')). To take another set away: where(__.not(__.in('R').has('id', 'x1'))).
 - Several steps along one relation: repeat(__.out('R')).emit().times(5).dedup().
 - Only reading steps can be used: no lambdas, no Java or Groovy calls. Order with order().by('name', desc).
 - Misspelt names give an empty result and no error. If a query on an entry returns nothing, check the entry's identifier first, then the direction, then the label at the other end.

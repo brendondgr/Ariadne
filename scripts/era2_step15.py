@@ -555,14 +555,16 @@ def cmd_tryset(a: argparse.Namespace) -> int:
     for ds in ("attack", "capec"):
         for part, many in (("grounding", 4), ("relation_choice", 3), ("exit", 3)):
             qs = json.loads((banks / f"card-sonnet-2026-11-16-{ds}-{part}-tuning" / "bank.json").read_text())["questions"]
+            # "beyond the tools" there means beyond Ariadne's typed tools: a free query may well answer such a question
+            qs = [q for q in qs if q["card_gen"]["kind"] != "out_of_coverage"]
             random.Random(f"step15-try/{ds}/{part}").shuffle(qs)
             for q in qs[a.pick * many: (a.pick + 1) * many]:
                 g = q["card_gen"]
                 gold = q["ex_gold"]["expected"]
-                kind = "answer" if gold else "not_in_graph" if g["kind"] == "out_of_coverage" else "nothing_found"
+                kind = "answer" if gold else "nothing_found"
                 out.append({"id": f"{ds}-{q['id']}", "dataset": ds, "group": part, "question": q["question"], "means": json.dumps(g.get("slot")),
                             "named_entries": [{"id": g.get("anchor"), "graph_id": g.get("anchor_storage"), "name": None, "label": None}],
-                            "expected_exit": kind, "answer_type": "ids", "answer": None if kind == "not_in_graph" else gold})
+                            "expected_exit": kind, "answer_type": "ids", "answer": gold})
     Path(a.out).write_text(json.dumps({"meta": {"purpose": "trying the runner out: no result"}, "questions": out}, indent=1) + "\n")
     print(len(out), dict(Counter(q["expected_exit"] for q in out)))
     return 0

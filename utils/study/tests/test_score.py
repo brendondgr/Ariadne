@@ -82,6 +82,14 @@ def test_a_set_on_the_way_does_no_harm_but_is_not_strict():
     assert s["strict"]                                                  # the look-up only says where it starts
 
 
+def test_one_table_for_several_entries_of_one_name_is_one_list_for_each():
+    """Ariadne gives a set for each entry that carries the name; one table with a column that says which is the same answer."""
+    split = table(["of", "id"], ["bread:3", "bread:1"], ["shop:9", "bread:2"])          # both are called "Plain"
+    assert out(row(split), ids("bread:1", named=("bread:3",))) == out(row(a_set("bread:1"), a_set("bread:2")), ids("bread:1", named=("bread:3",))) == "exact"
+    other_names = table(["of", "id"], ["bread:3", "bread:1"], ["tip:1", "bread:2"])     # a list for everything is no answer for one
+    assert out(row(other_names), ids("bread:1", named=("bread:3",))) == "partly"
+
+
 # -- entries without a name (the coordinator's rule of 2026-12-29) ------------------------------------ #
 
 
@@ -162,6 +170,7 @@ def test_exits():
     assert out(refused, BOTH) == out(beyond, BOTH) == "wrong_refusal"
     assert out(row(a_set("bread:1")), nothing) == "wrong" and S.score_row(row(a_set("bread:1")), nothing, IX)["confident_error"]
     assert out(row(table(["n"], [0])), nothing) == "right_refusal"                                      # "0" says there is none
+    assert out(row(table(["n"], [0]), values=[{"id": "x", "property": "count", "value": 0}]), nothing) == "right_refusal"
     stopped = row(status="insufficient", accepted_exit=False)
     assert out(stopped, nothing) == out(stopped, BOTH) == "no_answer" and out(row(status="error"), BOTH) == "lost"
     assert not S.score_row(row(a_set("bread:1"), status="partial"), BOTH, IX)["confident_error"]        # it says it is not whole
