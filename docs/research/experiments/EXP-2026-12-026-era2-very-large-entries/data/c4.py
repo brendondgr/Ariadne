@@ -57,13 +57,18 @@ for arm in ("old", "new"):
                 all(cut[k]["of"] == len(src[stew][k]) and cut[k]["shown"] == len(p[k]) and src[stew][k].startswith(p[k]) for k in cut)
                 and same({k: v for k, v in p.items() if k not in cut}, {k: v for k, v in src[stew].items() if k not in cut}))
             r["recipe: the long values read whole"] = all(t.whole_value(ids[stew], k) == src[stew][k] for k in ("notes", "history"))
+            t.call("expand", {"from": [ids[stew]], "relation": "createdBy", "direction": "out"})
+            t.call("expand", {"from": "set:1", "relation": "createdBy", "direction": "in"})
+            f = t.call("filter", {"set": "set:2", "property": "notes", "op": "starts_with", "value": "zzz"})       # F11: it finds nothing
+            r["empty filter: characters"], r["empty filter: says what it cut"] = T._size(f), f["fix"].endswith(getattr(T, "STARTS_ONLY", "?"))
             hs.close()
 stores.close()
 ok = {a: all(out[f"{a} {b}"]["ovens with every value equal to the source"] == 6 for b in BACKENDS) for a in ("old", "new")}
 f9 = {a: all((r := out[f"{a} {b}"])["recipe: characters shown"] <= 20_000 and r["recipe: every property named"] and set(r["recipe: what is cut"]) == {"notes", "history"}
              and r["recipe: lengths right, starts right, the rest whole"] and r["recipe: the long values read whole"] for b in BACKENDS) for a in ("old", "new")}
+f11 = all(out[f"new {b}"]["empty filter: characters"] <= 20_000 and out[f"new {b}"]["empty filter: says what it cut"] for b in BACKENDS)
 alike = all(json.dumps(out[f"new {BACKENDS[0]}"][k]) == json.dumps(out[f"new {BACKENDS[1]}"][k]) for k in out["new neo4j"])
-res = {"F10 holds": ok, "F9 holds": f9, "both databases alike with the new code": alike,
-       "C4 passes": ok["new"] and f9["new"] and alike and not ok["old"] and not f9["old"], "detail": out, "code": provenance()}
+res = {"F10 holds": ok, "F9 holds": f9, "F11 holds with the new code": f11, "both databases alike with the new code": alike,
+       "C4 passes": ok["new"] and f9["new"] and f11 and alike and not ok["old"] and not f9["old"], "detail": out, "code": provenance()}
 (OUT / "c4.json").write_text(json.dumps(res, indent=1))
 print(json.dumps(res, indent=1))

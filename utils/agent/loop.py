@@ -21,6 +21,7 @@ through the ``model`` it is given.
 from __future__ import annotations
 
 import json
+import re
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor
@@ -252,7 +253,16 @@ def notices(events: list[Event]) -> list[Notice]:
 
 
 def shortened(events: list[Event]) -> list[ShortenedNotice]:
-    """T7: every look at an entity whose longest values the model was shown only the start of, from the log."""
+    """T7: every look at an entity whose longest values it showed only the start of, from the log. A value the run was
+    given whole in another way is left out: a filter that finds nothing lists the values it compared."""
+    listed = [str(c.get("fix")) for e in events if e.type == "tool_result" and e.payload.get("name") == "filter"
+              and isinstance(c := e.payload.get("content"), dict) and c.get("code") == "empty"]
+
+    def whole(value: Any, of: int) -> bool:
+        start = value[0] if isinstance(value, list) and len(value) == 1 else value
+        return isinstance(start, str) and bool(start) and any(
+            re.match(r" \(\d+\)", fix[at + of:]) for fix in listed for at in [fix.find(start)] if at >= 0)
+
     out = []
     for e in events:
         c = e.payload.get("content") if e.type == "tool_result" else None
@@ -260,11 +270,14 @@ def shortened(events: list[Event]) -> list[ShortenedNotice]:
             continue
         names = [str(r["name"]) for r in c.get("rows") or [] if isinstance(r, dict) and r.get("name")]
         entity = str(c.get("id"))
-        parts = [PartRead(property=p, **how) for p, how in c["shortened"].items()]
+        parts = [PartRead(property=p, **how) for p, how in c["shortened"].items()
+                 if not (how["unit"] == "characters" and whole((c.get("properties") or {}).get(p), how["of"]))]
+        if not parts:
+            continue
         said = ", ".join(f"{p.property} ({p.shown:,} of {p.of:,} {p.unit})" for p in parts)
         out.append(ShortenedNotice(code="shortened", source=e.payload["name"], call=e.payload["id"], entity=entity, parts=parts,
-                                   text=f"Only the start of some very long values was read, of {names[0] if names else entity} "
-                                        f"({entity}): {said}."))
+                                   text=f"A look at {names[0] if names else entity} ({entity}) showed the model only the start of "
+                                        f"some very long values: {said}."))
     return out
 
 

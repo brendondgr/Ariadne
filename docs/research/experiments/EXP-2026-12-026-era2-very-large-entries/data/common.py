@@ -15,18 +15,18 @@ from utils.graph_loader.protocol.steps import LiveStores, Run, name_lookup  # no
 
 BACKENDS = ("neo4j", "gremlin")
 OUT = DATA / "large"
-NEW = (tools.shorten, exact.WIDE)
+NEW = (tools.shorten, exact.WIDE, tools.ENTITY_CHARS)
 
 
 @contextlib.contextmanager
 def version(arm: str):
     """"old" is main's behaviour: nothing is shortened and all property names go in one query. Checks C1 and C2 show it is the same."""
     if arm == "old":
-        tools.shorten, exact.WIDE = (lambda props, limit=0: (props, {})), 10**9
+        tools.shorten, exact.WIDE, tools.ENTITY_CHARS = (lambda props, limit=0: (props, {})), 10**9, 10**12
     try:
         yield
     finally:
-        tools.shorten, exact.WIDE = NEW
+        tools.shorten, exact.WIDE, tools.ENTITY_CHARS = NEW
 
 
 def ready():

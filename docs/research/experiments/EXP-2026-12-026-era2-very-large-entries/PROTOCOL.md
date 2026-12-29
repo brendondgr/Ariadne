@@ -61,3 +61,17 @@ Any limit missed. It is then reported, and the repair is not adjusted.
 ## Deviations
 
 - C6's entry holds two long texts, where the plan says one value of 400,000 characters: one alone would fit the model whole, and the old code would not fail.
+
+## Addendum, 2026-12-29: F11, written before its runs
+
+C6 found one more way for a whole long value to reach the model: a filter that finds nothing lists the values it compared. The operator approved the same limit there
+("Add the limit there"). The sentence below the answer now says what a look showed, and leaves out a text the run was given whole by such a list.
+
+| Check | Limit |
+|---|---|
+| F11a, replay of every saved list of an empty filter, no model | lists up to 20,000 characters the same as with main's code, byte for byte; only the 72 counted ones differ, and each is at most 20,000 characters and says what it cut |
+| F11b, C4 again, with one empty filter on the long text | C4 as before; the refusal at most 20,000 characters on both databases, and it says what it cut |
+| F11c, the two questions about the long value once more, both databases, 3 times, new code (12 runs) | no size error; no result of any call above 21,000 characters; the notice in all 12; none says that something is not in the text without saying that only a part was read (read by hand) |
+| F11d, full test suite on the final commit, live stores reloaded | the two known failures only |
+
+A miss is reported, and there is no further version.

@@ -67,7 +67,8 @@ the one refusal shape. It never ends the run by itself.
 **T7. One look at an entity is bounded, and what is not shown is said.** `describe` shows at most 20,000 characters of an entity's
 property values, as JSON. Below that nothing is changed. Above it the longest values are cut to one equal size: a text keeps its
 start, a list its first items, whole. Every property is still named, and `shortened` says for each one that was cut how much is shown and how
-long it is. When the run ends, the envelope's `notices` and one fixed sentence below the answer, or the reason, say the same. Sets, counts and links are
+long it is. A `filter` that finds nothing lists the values it compared; when that refusal would take more than 20,000 characters, its longest values are
+cut the same way, and each cut one says how much of it is shown. When the run ends, the envelope's `notices` and one fixed sentence below the answer, or the reason, say what a look showed only the start of. A text the run was given whole by a filter's list is left out of it. Sets, counts and links are
 never shortened (T4, X2).
 
 ## 2. The exits (X)
@@ -455,7 +456,7 @@ The files arrive with their phases:
 | T4 | `test_model_sees_views_not_ids` |
 | T5 | `test_messages_are_rebuilt_from_the_log` |
 | T6 | `test_tool_failure_is_a_result` |
-| T7 | `test_a_shortened_look_is_said_at_the_end` |
+| T7 | `test_a_shortened_look_is_said_at_the_end`; the cuts themselves are tested in `test_large_entries.py` |
 | X1 | `test_every_exit_is_one_valid_envelope` |
 | X2 | `test_finish_carries_every_member`, `test_incomplete_set_is_partial` |
 | X3 | `test_refused_finish_continues` |
@@ -630,3 +631,5 @@ The files arrive with their phases:
 24. **2026-12-29, T7 added, V4 and P5 completed (plan "Very large entries", approved by the operator).** One entity of a private graph
    held 750,000 characters, about 306,000 tokens, and two runs ended in an error. Of 51,927 saved looks at an entity, those of 32 runs are above
    20,000 characters, all on private graphs; 11 of these runs state a value, none of them one that T7 cuts. The prompt and the tool list did not change.
+25. **2026-12-29, T7 also bounds the values an empty `filter` lists (approved by the operator).** In EXP-2026-12-026 one run was given a text of
+   400,000 characters that way (F11), and its last sentence then said wrongly that only the start had been read. In 50,652 saved runs 72 such lists were above 20,000 characters.

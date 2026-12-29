@@ -15,7 +15,8 @@ def look(folder: Path, b: str, q: str) -> dict:
     db = sqlite3.connect(f"file:{folder}/loop-{b}/{q}.sqlite?mode=ro", uri=True)
     ev = [(t, json.loads(p)) for t, p in db.execute("select type, payload from events order by seq")]
     env = next((p for t, p in reversed(ev) if t == "envelope"), {})
-    return {"env": env, "wide_error": any(t == "tool_result" and "bad parameter count" in json.dumps(p) for t, p in ev)}
+    return {"env": env, "wide_error": any(t == "tool_result" and "bad parameter count" in json.dumps(p) for t, p in ev),
+            "largest": max((len(json.dumps(p.get("content"), ensure_ascii=False)) for t, p in ev if t == "tool_result"), default=0)}
 
 
 def rounds(out: str) -> list[tuple[str, int, Path, dict]]:
@@ -34,9 +35,9 @@ def c6(out: str) -> dict:
             q, x = qs[r["case_id"]], look(d, r["backend"], r["case_id"])
             env, ans = x["env"], x["env"].get("answer") or {}
             notes = [k for k in env.get("notices") or [] if k["code"] == "shortened"]
-            said = (ans.get("text") or "").split("Only the start of some very long values was read")[0]
+            said = re.split(r"\n\n(?:Only the start of some|A look at )", ans.get("text") or "")[0]       # the sentence was reworded for F11
             vals = {(v["id"], v["property"]): v["value"] for v in ans.get("values") or []}
-            o = {"status": env.get("status"), "size_error": too_long(str(env.get("reason") or "")), "wide_error": x["wide_error"], "notice": bool(notes)}
+            o = {"status": env.get("status"), "size_error": too_long(str(env.get("reason") or "")), "wide_error": x["wide_error"], "notice": bool(notes), "largest": x["largest"]}
             if q["asks"] == "short":
                 o["right"] = env.get("status") == "answered" and (vals.get((ids[q["entity"]], q["property"])) == q["gold"]
                                                                   or bool(re.search(rf"\b{q['gold']}\b", said)))
@@ -48,19 +49,19 @@ def c6(out: str) -> dict:
                 m["long_answers"].append({"arm": arm, "round": n, "database": r["backend"], "question": q["id"], "status": env.get("status"),
                                           "said": said[:1500] or None, "reason": str(env.get("reason") or "")[:600] or None, "notice": bool(notes)})
             R[arm, r["backend"], q["id"]].append(o)
-    for arm in ("old", "new"):
+    for arm in sorted({k[0] for k in R}, reverse=True):
         rs = {k[1:]: v for k, v in R.items() if k[0] == arm}
         every = [o for v in rs.values() for o in v]
         short = {k: v for k, v in rs.items() if qs[k[1]]["asks"] != "long"}
         long = [o for k, v in rs.items() if qs[k[1]]["asks"] == "long" for o in v]
-        m["arms"][arm] = {"runs": len(every), "ended in the size error": sum(o["size_error"] for o in every), "met the 254-name error": sum(o["wide_error"] for o in every),
+        m["arms"][arm] = {"runs": len(every), "largest result of any call, characters": max(o["largest"] for o in every), "ended in the size error": sum(o["size_error"] for o in every), "met the 254-name error": sum(o["wide_error"] for o in every),
                           "pairs about short values and links": len(short), "of them right in most runs": sum(sum(o["right"] for o in v) * 2 > len(v) for v in short.values()),
                           "right runs of them": f"{sum(o['right'] for v in short.values() for o in v)} of {sum(map(len, short.values()))}",
                           "runs about the long value": len(long), "of them with the notice": sum(o["notice"] for o in long),
                           "of them that state the value": sum(o["states_the_value"] for o in long), "stated but not whole": sum(not o["whole"] for o in long),
                           "each question, right of 3": {f"{b} {q}": sum(o["right"] for o in v) for (b, q), v in sorted(short.items())}}
     a = m["arms"]["new"]
-    m["limits"] = {"no run ends in one of the two errors": a["ended in the size error"] + a["met the 254-name error"] == 0,
+    m["limits"] = {} if len(m["arms"]) == 1 else {"no run ends in one of the two errors": a["ended in the size error"] + a["met the 254-name error"] == 0,
                    "at least 11 of the 12 pairs right in most runs": a["of them right in most runs"] >= 11,
                    "all runs about the long value carry the notice": a["of them with the notice"] == a["runs about the long value"],
                    "none denies what it did not read": "read by hand"}
@@ -98,7 +99,7 @@ def c7(out: str) -> dict:
 
 if __name__ == "__main__":
     what, out = sys.argv[1:3]
-    m = {"c6": c6, "c7": c7}[what](out)
+    m = {"c6": c6, "c6-long": c6, "c7": c7}[what](out)
     f = [x[3] for x in rounds(out)]
     m |= {"commit": sorted({x["code"]["commit"] for x in f}), "model": sorted({x["model"] for x in f}), "asked_again_after_a_lost_server": sum(x["asked_again"] for x in f)}
     print(json.dumps(m, indent=1, ensure_ascii=False))

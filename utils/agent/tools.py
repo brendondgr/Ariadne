@@ -628,10 +628,21 @@ class Tools:
         cond = f"{p.name} {a['op']} {a['value']!r}"
         odd = times.told() if times is not None else {}
         if not keep:
-            top = [f"{k} ({n})" for k, n in sorted(seen.items(), key=lambda kv: (-kv[1], kv[0]))[:20]]
-            return E.empty({"reason": f"no member of {rec.handle} has {cond}",
-                            "fix": ("values this set has: " + E.name_options(top)) if top else
-                            f"no member of {rec.handle} has a value for {p.name}"}, no_value=none, **odd)
+            top = sorted(seen.items(), key=lambda kv: (-kv[1], kv[0]))[:20]
+
+            def refused(texts: list[str], more: str = "") -> dict[str, Any]:
+                return E.empty({"reason": f"no member of {rec.handle} has {cond}",
+                                "fix": ("values this set has: " + E.name_options(texts) + more) if texts else
+                                f"no member of {rec.handle} has a value for {p.name}"}, no_value=none, **odd)
+
+            whole_list = refused([f"{k} ({n})" for k, n in top])
+            if _size(whole_list) <= ENTITY_CHARS:
+                return whole_list
+            # T7: the same bound as one look at an entity; what is not shown is said beside each value
+            rest = _size(refused([_START_OF.format(0, len(k)) + f" ({n})" for k, n in top], STARTS_ONLY))
+            shown, cut = shorten({f"{i:02}": k for i, (k, _) in enumerate(top)}, ENTITY_CHARS - rest)
+            return refused([v + (_START_OF.format(len(v), len(k)) if i in cut else "") + f" ({n})"
+                            for (i, v), (k, n) in zip(shown.items(), top)], STARTS_ONLY)
         whole = rec.complete and not (times is not None and times.unread)
         out_rec = self.handles.put(rec.kind, keep, complete=whole, query=f"filter({rec.handle}, {cond})",
                                    origin={"tool": "filter", "set": rec.handle, "property": p.name,
@@ -847,6 +858,11 @@ ENTITY_CHARS = 20_000
 SHORTENED_NOTE = ("the longest values are shown only from their start; `shortened` says how much of each is shown. To state such a "
                   "value give its first words: the caller is given the whole value. If the answer may stand in a part that is not "
                   "shown, say so")
+
+
+#: How the list of values in a filter's refusal marks one it cut, and says that it did.
+_START_OF = " [the first {:,} of {:,} characters]"
+STARTS_ONLY = "; the longest are shown only from their start, as marked"
 
 
 def _size(v: Any) -> int:

@@ -131,7 +131,7 @@ def test_a_long_value_that_cannot_be_read_again_is_not_given_in_part(tmp_path, m
 def test_an_ordinary_entity_brings_no_notice(tmp_path):
     env, results = ask(tmp_path, [[("describe", {"target": "R2"}), LOOK[1]], finish("year", 1990, "R2")])
     assert set(results[0]) == {"ok", "kind", "id", "rows", "properties", "edges"} and results[0]["properties"] == SHORT
-    assert env.notices == [] and "Only the start" not in env.answer.text
+    assert env.notices == [] and "only the start" not in env.answer.text
 
 
 def test_an_ending_without_an_answer_says_it_too(tmp_path):
@@ -142,6 +142,54 @@ def test_an_ending_without_an_answer_says_it_too(tmp_path):
 def test_it_holds_when_graph_text_is_marked(tmp_path):
     env, _ = ask(tmp_path, [LOOK, finish("notes", "Stir slowly.")], wrap=True)
     assert env.answer.values[0].value == NOTES and [n.code for n in env.notices] == ["shortened"]
+
+
+# -- the values an empty filter lists --------------------------------------------------- #
+
+FILTER = [("expand", {"from": ["K1"], "relation": "madeBy", "direction": "in"})]
+
+
+def nothing(prop, op="starts_with"):
+    return [("filter", {"set": "set:1", "property": prop, "op": op, "value": "zzz"})]
+
+
+def test_a_filter_that_finds_nothing_lists_long_values_from_their_start(tmp_path):
+    _, results = ask(tmp_path, [FILTER, nothing("notes"), finish("year", 1987)])
+    said = results[1]
+    assert said["code"] == "empty" and T._size(said) <= T.ENTITY_CHARS and "saffron" not in json.dumps(said)
+    shown = re.search(r"values this set has: (.*) \[the first ([\d,]+) of ([\d,]+) characters\] \(1\)", said["fix"])
+    assert "Butter it. (1), " in said["fix"] and said["fix"].endswith("; the longest are shown only from their start, as marked")
+    assert NOTES.startswith(shown[1].removeprefix("Butter it. (1), ")) and len(shown[1].removeprefix("Butter it. (1), ")) == int(shown[2].replace(",", ""))
+    assert int(shown[2].replace(",", "")) > 15_000 and int(shown[3].replace(",", "")) == len(NOTES)
+
+
+def test_a_list_up_to_the_limit_is_as_before(tmp_path, monkeypatch):
+    monkeypatch.setattr(TT, "PROPS", {"R1": {**LONG, "notes": "x" * 19_000}, "R2": SHORT, "K1": {"name": "Bea"}})
+    _, results = ask(tmp_path, [FILTER, nothing("notes"), finish("year", 1987)])
+    assert results[1]["fix"] == "values this set has: Butter it. (1), " + "x" * 19_000 + " (1)"
+
+
+def test_twenty_long_values_fit(monkeypatch, tmp_path):
+    rnd = random.Random(7)
+    many = {f"R{i}": {"name": f"N{i}", "notes": "".join(rnd.choice('ab "\\é') for _ in range(rnd.randint(1, 90_000)))} for i in range(1, 25)}
+    monkeypatch.setattr(TT, "NODES", {i: ("Recipe", p["name"]) for i, p in many.items()} | {"K1": ("Cook", "Bea")})
+    monkeypatch.setattr(TT, "PROPS", many | {"K1": {"name": "Bea"}})
+    monkeypatch.setattr(TT, "EDGES", [(i, "madeBy", "K1") for i in many])
+    _, results = ask(tmp_path, [FILTER, nothing("notes")] + [[("not_expressible", {"part": "a", "needs": "b"})]])
+    assert T.ENTITY_CHARS * .9 < T._size(results[1]) <= T.ENTITY_CHARS and results[1]["fix"].count(" (1)") == 20
+
+
+def test_the_notice_leaves_out_a_value_the_run_was_given_whole(tmp_path, monkeypatch):
+    notes, more = "Stir slowly. " * 1_200, "Serve warm. " * 1_250            # each fits the limit, both together do not
+    monkeypatch.setattr(TT, "PROPS", {"R1": {"name": "Harvest Stew", "year": 1987, "notes": notes, "authors": [more]}, "R2": SHORT, "K1": {"name": "Bea"}})
+    parts = lambda env: [p.property for n in env.notices for p in n.parts]  # noqa: E731
+    look = [("describe", {"target": "R1"})]
+    env, results = ask(tmp_path, [FILTER, look, finish("year", 1987)])
+    assert set(results[1]["shortened"]) == {"notes", "authors"} and parts(env) == ["authors", "notes"]
+    env, _ = ask(tmp_path, [FILTER, look, nothing("notes"), finish("year", 1987)])
+    assert parts(env) == ["authors"] and "notes" not in env.answer.text.split("very long values")[1]
+    env, _ = ask(tmp_path, [FILTER, look, nothing("notes"), nothing("authors", "contains"), finish("year", 1987)])
+    assert env.notices == [] and "only the start" not in env.answer.text
 
 
 # -- many properties on Gremlin ------------------------------------------------------- #

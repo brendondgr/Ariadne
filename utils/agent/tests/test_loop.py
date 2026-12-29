@@ -249,7 +249,7 @@ def test_a_shortened_look_is_said_at_the_end(run):
                     "properties": {"notes": "abc"}, "shortened": {"notes": {"shown": 3, "of": 90_000, "unit": "characters"}}}
 
     env, log, rid, _, _ = run([[("make", {"name": "a"}), ("bad", {})], FINISH_1], toy=Looks(None))
-    said = "Only the start of some very long values was read, of Big One (T1): notes (3 of 90,000 characters)."
+    said = "A look at Big One (T1) showed the model only the start of some very long values: notes (3 of 90,000 characters)."
     assert env.status == "answered" and env.answer.text.endswith("\n\n" + said)
     assert [(n.code, n.entity, n.text) for n in env.notices] == [("shortened", "T1", said)]
     assert validate_envelope(env.model_dump(mode="json")) == env
