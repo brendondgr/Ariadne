@@ -589,6 +589,31 @@ def default_id_exists(dataset: str, value: str) -> bool | None:
     return None
 
 
+def longer_names(question: str, match: Match) -> tuple[Match, ...]:
+    """L12: the entities whose longer names ``question`` writes wherever it writes the matched one.
+
+    Empty when the question does not write the matched name, writes it on its own somewhere, or writes it
+    inside a longer name of the same entity: the match then stands.
+    """
+    index = exact_index(match.dataset)
+    words = tuple(_WORD_RE.findall((question or "").lower()))
+    name = tuple(_WORD_RE.findall((match.text or match.name).lower()))
+    size = len(name)
+    places = [i for i in range(len(words) - size + 1) if words[i:i + size] == name] if name else []
+    out: dict[str, Match] = {}
+    for i in places:
+        over = [e for start in range(i + 1) for n in index.first.get(words[start], ())
+                if len((e := index.entries[n]).words) > size and start + len(e.words) >= i + size
+                and words[start:start + len(e.words)] == e.words]
+        if not over or any(e.entity_id == match.entity_id for e in over):
+            return ()
+        longest = max(len(e.words) for e in over)
+        for e in over:
+            if len(e.words) == longest and (e.entity_id not in out or e.how == "name"):
+                out[e.entity_id] = Match(match.dataset, e.entity_id, e.label, e.name, e.how, e.text, float(longest))
+    return tuple(sorted(out.values(), key=lambda m: m.entity_id))
+
+
 def reorder(g: Grounding, order: Iterable[str]) -> Grounding:
     """L10: the second opinion reorders candidates and changes nothing else."""
     if g.status != CANDIDATES:
@@ -601,4 +626,4 @@ def reorder(g: Grounding, order: Iterable[str]) -> Grounding:
 
 __all__ = ["AMBIGUOUS", "CANDIDATES", "FOUND", "Grounding", "Match", "NONE", "NOT_FOUND", "SCOPES",
            "REST_MAX", "STATUSES", "TOP_K", "card_vocabulary", "default_id_exists", "exact_index", "ground", "held_ids", "kind_words", "ladder_on", "loop_ladder_on",
-           "live_vocabulary", "lookup_id", "none_rule", "reorder", "source_words", "stem", "unexplained"]
+           "live_vocabulary", "longer_names", "lookup_id", "none_rule", "reorder", "source_words", "stem", "unexplained"]

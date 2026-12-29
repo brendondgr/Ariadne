@@ -168,6 +168,18 @@ entity is listed first among the `candidates`, marked `contained`.
 unexplained. "Which techniques did the 2016 Industroyer assault on an Eastern European nation's
 distribution substations use?" leaves six words, so "Industroyer" is not accepted.
 
+**L12. A look-up of a shortened name does not decide** (amendment 11). In phrase scope, when a run has a
+question and the look-up is about to return one entity by its complete name or alias, the question is read
+again. If every place where it writes that name lies inside a longer name or alias of another entity, the
+look-up returns `candidates`: the entities with the longest such name first, the matched one last.
+- The match stands when the question also writes the name on its own, does not write it, or writes it inside
+  a longer name of the same entity, and when the look-up was by identifier.
+- It is done once per looked-up text in a run. A second look-up of that text that the loop lets run gives the match.
+- No value is fitted, and nothing is ranked.
+
+*Example.* The question says "Maple Syrup-Grade A" and the look-up asks for "Maple Syrup". Both names exist,
+so both entities are shown, "Maple Syrup-Grade A" first.
+
 ## 4. Choosing the relation (K)
 
 **K1. When this applies.** The shape of a question (expand, count, describe, scan, common) is
@@ -334,6 +346,7 @@ exists. The files arrive with their phases:
 | L9 | `test_kinds_only_from_caller_or_accepted_relation`, `test_filter_keeps_only_exact_match_marked_mismatch` |
 | L10 | `test_decider_reorders_candidates_only` |
 | L11 | `test_question_rest_must_be_accounted_for`, `test_card_and_function_words_are_explained` |
+| L12 | `test_a_name_written_only_inside_a_longer_one_is_not_decided`, `test_a_name_also_written_alone_stands`, `test_a_name_the_question_does_not_write_stands`, `test_a_longer_name_of_the_same_entity_changes_nothing`, `test_the_longest_name_is_the_one_shown` |
 | K1 | `test_shape_choice_unchanged` |
 | K2 | `test_only_card_options_chosen`, `test_direction_from_option` |
 | K3 | `test_card_word_accepted_without_margin`, `test_search_never_overrules_card_word`, `test_card_word_refused_when_another_relations_verb_is_written` |
@@ -444,3 +457,8 @@ exists. The files arrive with their phases:
     Before and after, over every id and name of ATT&CK and CAPEC and 2,350 open bank questions: "At" is
     now the name of two entities (`ambiguous`; it was `none`) and "The White Company" is `found` (it was
     a candidate). Nothing else changed.
+11. **2026-12-28, Step 14: L12 added (approved by the operator).** On a new graph the model looked up part of a full
+    name, another entity had exactly that shorter name, and it was taken as certain. Replayed with no model over
+    28,008 saved runs before any code, the rule speaks in 51 of them, and in 34 of the 16,968 that ended right. The
+    rule was chosen after those runs had been seen, so this is not a measured improvement. Its live test is
+    EXP-2026-12-025.

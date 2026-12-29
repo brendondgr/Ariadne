@@ -557,3 +557,7 @@ The files arrive with their phases:
    after those answers had been seen, so this is not a measured improvement. The operator decides on it after Step 14's second round.
 19. **2026-12-27, A3 beside V10 and V11, at the merge of Steps 12 and 14.** Neither branch said which speaks when one of these checks
    ends a run in which a name is shared. The check's sentence stands, so a refusal is never replaced without the reader seeing it.
+20. **2026-12-28, the look-up reads the question (Step 14, approved by the operator).** `resolve_entity` may now show two
+   entries where it returned one: rule L12 of `grounding-and-routing.md`. No rule of this document changed. G2 still refuses a
+   look-up repeated word for word; both entries can be used by the ids shown. What A1 calls a shared name is one name of
+   several entries, so L12's list is none.

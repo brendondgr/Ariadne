@@ -367,3 +367,54 @@ def test_card_and_function_words_are_explained():
 def test_held_id_of_any_scheme_is_an_identifier():
     assert L.held_ids("What is pat-1 exactly?", "g2") == ("PAT-1",)
     assert L.held_ids("What is Phishing?", "g1") == ()
+
+
+# --------------------------------------------------------------------------- #
+# L12: a look-up of a shortened name
+# --------------------------------------------------------------------------- #
+
+G5 = [("F1", "Food", "Maple Syrup", "", []), ("F2", "Food", "Maple Syrup-Grade A", "", []),
+      ("F3", "Food", "Maple Syrup-Grade A Dark", "", []), ("F4", "Food", "Oat Milk", "", ["Oat Milk Barista"]),
+      ("F5", "Shop", "Corner Maple Syrup", "", []), ("F6", "Food", "Rye", "", ["Rye Loaf Dark"]),
+      ("F7", "Shop", "Maple Syrup-Grade A", "", [])]
+
+
+@pytest.fixture
+def foods(tmp_path):
+    d = tmp_path / "data" / "graphs" / "g5" / "canonical"
+    d.mkdir(parents=True)
+    (d / "nodes.jsonl").write_text("\n".join(json.dumps(
+        {"id": i, "label": lab, "name": name, "properties": {"aliases": al}}) for i, lab, name, _, al in G5))
+
+    def longer(question, text):
+        return [m.entity_id for m in L.longer_names(question, g(text, scope="phrase", datasets=("g5",)).entity)]
+    return longer
+
+
+def test_a_name_written_only_inside_a_longer_one_is_not_decided(foods):
+    assert foods("Who sells maple syrup, grade A?", "Maple Syrup") == ["F2", "F7"]      # all that share the longer name
+    assert foods("Who sells corner maple syrup?", "Maple Syrup") == ["F5"]              # the longer name may start earlier
+    assert foods("Who sells corner maple syrup and Maple Syrup-Grade A?", "Maple Syrup") == ["F2", "F5", "F7"]
+    assert foods("Who sells Rye Loaf Dark?", "Rye") == []                               # its own alias
+    found = L.longer_names("Who sells Maple Syrup-Grade A Dark?", g("Maple Syrup", scope="phrase", datasets=("g5",)).entity)
+    assert [(m.how, m.name, m.label) for m in found] == [("name", "Maple Syrup-Grade A Dark", "Food")]
+
+
+def test_a_name_also_written_alone_stands(foods):
+    assert foods("Is Maple Syrup-Grade A dearer than Maple Syrup?", "Maple Syrup") == []
+    assert foods("Who sells Maple Syrup?", "Maple Syrup") == []
+    assert foods("Who sells Maple Syrups?", "Maple Syrup") == []                         # whole words only
+
+
+def test_a_name_the_question_does_not_write_stands(foods):
+    assert foods("Who sells the sweet stuff from trees?", "Maple Syrup") == []
+    assert foods("", "Maple Syrup") == []
+
+
+def test_a_longer_name_of_the_same_entity_changes_nothing(foods):
+    assert foods("Who sells Oat Milk Barista?", "Oat Milk") == []
+
+
+def test_the_longest_name_is_the_one_shown(foods):
+    assert foods("Who sells Maple Syrup-Grade A Dark?", "Maple Syrup") == ["F3"]
+    assert foods("Who sells Maple Syrup-Grade A Dark?", "Maple Syrup-Grade A Dark") == []

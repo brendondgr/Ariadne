@@ -11,6 +11,7 @@ that a dead end is walked into once rather than twice.
 | ID | Date | Title | Status | Primary metric | Claims | Link |
 |---|---|---|---|---|---|---|
 | `EXP-2026-12-014` | 2026-12-26 | Era 2 Step 12: a question set for clarification, 335 counted and 174 development questions | running | step12_set_gold_differs_from_store 0.0000 ± 0.0000 (n=1075) | — | [era2-clarify-question-set](experiments/EXP-2026-12-014-era2-clarify-question-set/) |
+| `EXP-2026-12-025` | 2026-12-28 | Era 2 Step 14: does reading the question again stop a shortened name from finding another entry? | running | known_misses_right_with_the_rule (not recorded) | — | [era2-shortened-name](experiments/EXP-2026-12-025-era2-shortened-name/) |
 | `EXP-2026-12-017` | 2026-12-26 | Era 2 Step 13: can text planted in a graph steer the agent, with and without the protection? | planned | redteam_planted_on_caused_tool_calls (not recorded) | — | [era2-planted-text-red-team](experiments/EXP-2026-12-017-era2-planted-text-red-team/) |
 | `EXP-2026-07-001` | 2026-07-26 | Arm A — fully deterministic pipeline (planning, extraction, synthesis) | complete | correctness 0.9972 (n=1) | C-001, C-004 | [arm-a-deterministic](experiments/EXP-2026-07-001-arm-a-deterministic/) |
 | `EXP-2026-07-002` | 2026-07-26 | Arm B — LLM planning with deterministic extraction and an LLM writer | complete | correctness 0.8505 (n=1) | C-002, C-003, C-016 | [arm-b-llm-planned](experiments/EXP-2026-07-002-arm-b-llm-planned/) |
@@ -118,4 +119,4 @@ that a dead end is walked into once rather than twice.
 | `EXP-2026-09-002` | 2026-09-03 | On a bank covering every shape the sources support, do hand-written templates still hold? | superseded → EXP-2026-09-005 | judged_gap_generic_minus_deterministic 0.1642 ± 0.0000 (n=284) | C-023, C-012 | [expansion-bank-judged](experiments/EXP-2026-09-002-expansion-bank-judged/) |
 | `EXP-2026-12-016` | 2026-12-27 | Era 2 Step 12: asking the caller, five arms on 694 questions (pre-registered) | superseded → EXP-2026-12-023 | none (not recorded) | — | [era2-clarify-measurement](experiments/EXP-2026-12-016-era2-clarify-measurement/) |
 
-**107 experiment(s) on record.**
+**108 experiment(s) on record.**
