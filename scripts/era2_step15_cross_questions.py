@@ -486,7 +486,7 @@ def build(wording: Path) -> None:
         questions.append({
             "id": f["key"], "dataset": "attack+capec", "group": f["group"], "question": words[f["key"][-3:]].strip(), "means": f["means"], "named_entries": named,
             "named_by": "id" if f["by_id"] else "name", "earlier_use": ["none", "older sets only", "banks folder"][f["tier"]],
-            "start": x.graph(start).dataset, "start_links": x.links(start), "start_band": band_of(x.links(start)), "one_source_suffices": enough_alone(x, f["shape"], f["params"]),
+            "start": x.graph(start).dataset, "links": x.links(start), "start_links": x.links(start), "start_band": band_of(x.links(start)), "one_source_suffices": enough_alone(x, f["shape"], f["params"]),
             **solve(x, f["shape"], f["params"]), "fact": {"shape": f["shape"], "params": f["params"]},
         })  # fmt: skip
     live = sum(len(v) for v in x.to_a.values())
@@ -542,7 +542,7 @@ def check() -> int:
     alone = {q["id"]: enough_alone(x, q["fact"]["shape"], q["fact"]["params"]) for q in qs}
     print(f"  answered by CAPEC alone: {sum('capec' in v for v in alone.values())}, by ATT&CK alone: {sum('attack' in v for v in alone.values())}")
     report("every question needs both sources", [k for k, v in alone.items() if v])
-    report("start links recount", [q["id"] for q in qs if q["start_links"] != x.links(q["fact"]["params"][0]) or q["start_band"] != band_of(q["start_links"])])
+    report("start links recount", [q["id"] for q in qs if not q["links"] == q["start_links"] == x.links(q["fact"]["params"][0]) or q["start_band"] != band_of(q["start_links"])])
     per = collections.Counter(n["graph_id"] for q in qs for n in q["named_entries"])
     report("one question per named entry", [k for k, n in per.items() if n > 1])
     report("no named entry of the 250 study questions", set(per) & study_entries())
@@ -553,6 +553,7 @@ def check() -> int:
         report(f"those are reported ({what})", [i for i in hit if x.graph(i).pub(i) not in meta["entries_used_before"]])
     low = {q["id"]: q["question"].lower() for q in qs}
     report("every named entry is in its question", [q["id"] for q in qs for n in q["named_entries"] if (n["id"] if q["named_by"] == "id" else n["name"]).lower() not in low[q["id"]]])
+    report("the technique's mitigations are told from the pattern's", [q["id"] for q in qs if q["fact"]["shape"] in ("x_ap_mit", "x_none_mit") and not re.search(r"(?:for|against) the attack pattern", low[q["id"]])])
     report("no database is named", [i for i, t in low.items() if re.search(r"att&ck|capec|mitre|neo4j|gremlin", t)])
     tokens = [t for g in (x.a, x.c) for t in [*g.by_label, *g.out] if re.search(r"[a-z][A-Z]|_", t)]
     report("no label or link names of the graph", [q["id"] for q in qs if any(t in q["question"] for t in tokens)])
