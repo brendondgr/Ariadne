@@ -113,13 +113,13 @@ without an exit; or `error` when the reply itself was broken.
 calls run first, then the first exit. Later exits of that turn are not run.
 
 **X11. The last calls are for the exit.** For the last two model calls of the step budget (§ 8) only the exits are offered, with
-one fixed note: finish as usual when the sets answer the whole question, else say what was found and what is missing (X12).
+one fixed note: finish as usual when the sets answer the whole question, else say so, with what was found and what is missing, for the log (X12).
 
 **X12. A finish may say that it is no full answer.** A `finish` of the last calls that begins with "I did not find a full answer." or "I found no
-answer." ends the run `insufficient`. The reason is the model's text and one sentence by code that names the entries the run opened, or else the words it
-looked up. The cited sets are `related`, never the answer. Such a finish needs no set. The identifiers in its text are checked by V4 as in any other; a handle that is no set, and `values`, are left out, because
-neither reaches the caller. The same text sent without a call counts as well. X11 and X12 stand in the loop itself (`drive`), so they hold for any tools and any checker; a checker
-without a check of its own for such a finish lets it pass.
+answer." ends the run `insufficient`. The caller gets only words written by code: "I did not find a full answer." and one sentence that names the entries the run opened, or
+else the words it looked up. The model's own text and the handles it cites go to the log as an `unchecked_text` event, labelled as not checked, and into no field of the envelope;
+`related` is empty. Nothing of such a finish is checked, because nothing of it reaches the caller. The same text sent without a call counts as well. X11 and X12 stand in the loop
+itself (`drive`), so they hold for any tools and any checker. The envelope's `run_id` leads to the event.
 
 ### Pausing and resuming (C)
 
@@ -486,7 +486,7 @@ The files arrive with their phases:
 | X9 | `test_model_exception_is_an_error_envelope` |
 | X10 | `test_exit_runs_after_the_turns_other_calls` |
 | X11 | `test_the_last_calls_are_for_the_exit`, `test_the_last_calls_are_the_same_for_any_tools_and_any_checker` |
-| X12 | `test_no_full_answer_is_not_lost_to_its_form`, `test_a_finish_of_the_last_calls_that_is_no_full_answer_ends_insufficient`, `test_the_words_of_no_full_answer_count_only_in_the_last_calls`, `test_a_spent_run_says_what_it_looked_at` |
+| X12 | `test_no_full_answer_is_not_lost_to_its_form`, `test_a_finish_of_the_last_calls_that_is_no_full_answer_ends_in_the_words_of_the_code`, `test_the_unchecked_words_are_logged_once_when_a_run_is_taken_up_again`, `test_the_words_of_no_full_answer_count_only_in_the_last_calls`, `test_a_spent_run_says_what_it_looked_at` |
 | C1 | `test_a_waiting_run_is_answered_and_finished_by_other_processes`, `test_waiting_reads_the_log_not_the_state` |
 | C2 | `test_a_run_pauses_once` |
 | C3 | `test_a_bad_answer_changes_nothing`, `test_words_that_name_an_option_choose_it`, `test_all_only_where_offered` |
@@ -657,3 +657,6 @@ The files arrive with their phases:
    In a trial with real questions about half of the runs spent every step and ended without a word; nearly all of these had never tried to finish. On other graphs it is about
    one run in twenty. Words typed into `find_schema` that name an entry found nothing, and the refusal did not say that entries were not searched. The sentence about long values
    named fields that mean nothing to the person who asks. The changes were chosen after those runs had been seen. Their test is EXP-2026-12-027.
+27. **2026-12-29, the model's words at the end of a run without a full answer stay in the log (X12; approved by the operator).** Amendment 26 gave them to the caller. In
+   EXP-2026-12-027 one blind reader found a false statement in 48 of 141 of them. The caller now gets the fixed first sentence and what was looked at, both by code; the model's text is an
+   `unchecked_text` event of the run. The message to the model did not change. The check of the identifiers in that text is gone, because the text reaches nobody.

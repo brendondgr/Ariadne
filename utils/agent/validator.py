@@ -196,11 +196,6 @@ class Validator:
                 return v
         return Verdict(True, "V5", "; ".join(x for x in (facts.judged, asked) if x), values=values)
 
-    def unfinished(self, request: AgentRequest, args: dict[str, Any], events: list[Event], handles: HandleStore) -> Verdict:
-        """X12: a finish that says it is no full answer. It claims none, but the identifiers it writes are checked (V4)."""
-        v = self._v4(request, args, [handles.get(h) for h in cited(args)], _Facts(events)) if self.stop_rule != "model" else None
-        return v if v is not None else Verdict(True, "X12", "it says that it is no full answer", status="insufficient")
-
     # -- V3 ------------------------------------------------------------- #
 
     def _v3(self, request: AgentRequest, args: dict[str, Any], records: list[SetRecord],

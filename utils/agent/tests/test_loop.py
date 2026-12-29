@@ -388,29 +388,48 @@ def test_the_last_calls_are_for_the_exit(run):
     assert [bool(e.payload.get("final")) for e in log.events(rid) if e.type == "model_call"] == [False] * 6 + [True]
 
 
-def test_a_finish_of_the_last_calls_that_is_no_full_answer_ends_insufficient(run):
-    said = "I did not find a full answer. Found: recipes go to Ada (n0). Not found: a date."
+def _only_in_the_log(env, log, rid, text, handles):
+    """X12: the caller gets the words of the code, and the log holds the model's, labelled as unchecked."""
+    assert env.status == "insufficient" and env.answer is None and env.reason == L.NOT_FULL and env.related == []
+    kept = [e.payload for e in log.events(rid) if e.type == "unchecked_text"]
+    assert kept == [{"text": text, "handles": handles, "note": L.UNCHECKED}]
+    assert "ZEBRA" not in env.model_dump_json()
+
+
+def test_a_finish_of_the_last_calls_that_is_no_full_answer_ends_in_the_words_of_the_code(run):
+    said = "I did not find a full answer. Found: ZEBRA goes to Ada (n0). Not found: a date."
     env, log, rid, _, _ = run([*MAKES, [("finish", {"answer": said, "handles": ["set:1"]})]], LONG)
-    assert env.status == "insufficient" and env.answer is None and env.reason.startswith(said)
-    assert [s.handle for s in env.related] == ["set:1"] and "budget" not in env.reason
-    env, *_ = run([*MAKES, [("finish", {"answer": "I found no answer. No date is given.", "handles": []})]], LONG, path="b.sqlite")
-    assert env.status == "insufficient" and env.reason.startswith("I found no answer.") and env.related == []
+    _only_in_the_log(env, log, rid, said, ["set:1"])
+    said = "I found no answer. No ZEBRA is given."
+    env, log, rid, _, _ = run([*MAKES, [("finish", {"answer": said, "handles": []})]], LONG, path="b.sqlite")
+    _only_in_the_log(env, log, rid, said, [])
 
 
 def test_no_full_answer_is_not_lost_to_its_form(run):
-    said = "I did not find a full answer. Found: a. Not found: a date."
-    odd = [("finish", {"answer": said, "handles": ["n0:1", "set:2"], "values": [{"id": "n0:1", "property": "count", "value": 38}]})]
-    env, *_ = run([*MAKES, odd], LONG)
-    assert env.status == "insufficient" and env.reason.startswith(said) and [s.handle for s in env.related] == ["set:2"]
-    env, *_ = run([*MAKES, said], LONG, path="b.sqlite")
-    assert env.status == "insufficient" and env.reason.startswith(said)
+    said = "I did not find a full answer. Found: ZEBRA. Not found: a date."
+    odd = [("finish", {"answer": said, "handles": ["n0:1", "set:2"], "values": [{"id": "n0:1", "property": "ZEBRA", "value": 38}]})]
+    env, log, rid, _, _ = run([*MAKES, odd], LONG)
+    _only_in_the_log(env, log, rid, said, ["n0:1", "set:2"])
+    env, log, rid, _, _ = run([*MAKES, said], LONG, path="b.sqlite")
+    _only_in_the_log(env, log, rid, said, [])
+
+
+def test_the_unchecked_words_are_logged_once_when_a_run_is_taken_up_again(run):
+    """A process that dies between the words and the envelope: the next drive closes the run the same way."""
+    said = "I found no answer. No ZEBRA is given."
+    env, log, rid, toy, model = run([*MAKES, [("finish", {"answer": said})]], LONG)
+    last = max(e.seq for e in log.events(rid) if e.type == "unchecked_text")
+    log._c.execute("DELETE FROM events WHERE run_id = ? AND seq > ?", (rid, last))
+    again, log, *_ = run([], LONG, run_id=rid, toy=toy, model=model)
+    assert again.comparable() == env.comparable() and model.calls == 7
+    _only_in_the_log(again, log, rid, said, [])
 
 
 def test_the_last_calls_are_the_same_for_any_tools_and_any_checker(run):
     """X11, X12 stand in the loop itself: a session with other tools and its own checker gets them unchanged."""
     never = lambda req, args, events, handles: L.Verdict(False, "Z1", "cite a result", refusal=E.refusal("invalid_request", "cite a result", "cite one"))  # noqa: E731
     env, _, _, _, model = run([*MAKES, [("finish", {"answer": "I found no answer. No date is given."})]], LONG, check=never)
-    assert env.status == "insufficient" and env.reason.startswith("I found no answer.") and model.seen[6][0][-1]["content"] == L.FINAL_NOTE
+    assert env.status == "insufficient" and env.reason == L.NOT_FULL and model.seen[6][0][-1]["content"] == L.FINAL_NOTE
     env, *_ = run([[("make", {"name": f"n{i}"})] for i in range(9)], LONG, path="b.sqlite", check=never)
     assert env.reason == "I did not find a full answer. (step budget of 8 model calls spent without an accepted exit)"
 

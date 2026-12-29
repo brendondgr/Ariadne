@@ -458,18 +458,14 @@ def _exit(log: RunLog, run_id: str, req: AgentRequest, call: dict[str, Any], ses
     events = log.events(run_id)
 
     if name == "finish":
-        begins = _unfinished(args, events)                                                          # X12
-        if begins:
-            args = _claims_nothing(args, session)
-        verdict = _verdict(log, run_id, req, {**call, "arguments": args}, session, events, already,
-                           _check_unfinished(session) if begins else session.check)
+        if _unfinished(args, events):                                                               # X12
+            result(call, {"ok": True})
+            return _without_answer(log, run_id, req, args, session)
+        verdict = _verdict(log, run_id, req, call, session, events, already)
         if not verdict.ok:
             result(call, verdict.refusal or E.refusal("invalid_request", verdict.detail or "the answer was refused",
                                                       "cite the sets the answer rests on", rule=verdict.rule))
             return None
-        if begins:
-            result(call, {"ok": True})
-            return _without_answer(log, run_id, req, args, session)
         out = None
         if session.readings is not None and verdict.ids is None and not verdict.said:   # V10, V11 keep their own words
             try:
@@ -529,11 +525,11 @@ def _ask(log: RunLog, run_id: str, cid: str, clar: Clarification, more: dict[str
 
 
 def _verdict(log: RunLog, run_id: str, req: AgentRequest, call: dict[str, Any], session: Session,
-             events: list[Event], already: bool, check: Checker) -> Verdict:
+             events: list[Event], already: bool) -> Verdict:
     """The checker's verdict on a finish, logged once (V6)."""
     prior = next((e for e in events if e.type == "validator" and e.payload.get("call_id") == call["id"]), None)
     try:
-        verdict = check(req, call["arguments"], events, session.handles)
+        verdict = session.check(req, call["arguments"], events, session.handles)
     except Exception as exc:  # noqa: BLE001 - a checker that breaks refuses; it never accepts by accident
         detail = f"the check failed: {type(exc).__name__}: {exc}"[:400]
         verdict = Verdict(False, "V6", detail, refusal=E.refusal(
@@ -546,25 +542,12 @@ def _verdict(log: RunLog, run_id: str, req: AgentRequest, call: dict[str, Any], 
     return verdict
 
 
-def _unfinished(args: dict[str, Any], events: list[Event]) -> str:
-    """X12: the words with which a finish of the last calls says that it is no full answer, or ``""``."""
+def _unfinished(args: dict[str, Any], events: list[Event]) -> bool:
+    """X12: does a finish of the last calls say that it is no full answer?"""
     last = last_model_call(events)
-    if last is None or not last.payload.get("final"):
-        return ""
     said = " ".join(str(args.get("answer") or "").split()).lower()
-    return next((w for w in (NOT_FULL, NOTHING_FOUND) if said.startswith(w.rstrip(".").lower())), "")
-
-
-def _claims_nothing(args: dict[str, Any], session: Session) -> dict[str, Any]:
-    """X12: what is checked of such a finish. A handle that is no set is left out, and so are ``values``: neither is given to the caller."""
-    held = set(session.handles.handles())
-    return {"answer": args.get("answer"), "handles": [h for h in cited(args) if h in held]}
-
-
-def _check_unfinished(session: Session) -> Checker:
-    """X12: the checker's own check of a finish that claims no answer. One that has none lets it pass: such a finish cites nothing it could refuse."""
-    return getattr(session.check, "unfinished", None) or (
-        lambda req, args, events, handles: Verdict(True, "X12", "it says that it is no full answer", status="insufficient"))
+    return last is not None and bool(last.payload.get("final")) and said.startswith(
+        tuple(w.rstrip(".").lower() for w in (NOT_FULL, NOTHING_FOUND)))
 
 
 def looked_at(events: list[Event]) -> str:
@@ -599,16 +582,17 @@ def looked_at(events: list[Event]) -> str:
 
 #: X12: how many entries or words the sentence names.
 SAID_AT_MOST = 5
+#: X12: the label of the model's words in the log.
+UNCHECKED = "the model's own words at the end of a run without a full answer: not checked, and not given to the caller"
 
 
 def _without_answer(log: RunLog, run_id: str, req: AgentRequest, args: dict[str, Any], session: Session) -> AnswerEnvelope:
-    """X12: the run ends ``insufficient`` in the model's words, with what was looked at; its sets are related, no answer."""
-    held = set(session.handles.handles())
-    related = [AnswerSet(handle=r.handle, kind=r.kind, total=r.total, complete=r.complete, ids=list(r.ids))
-               for r in (session.handles.get(h) for h in cited(args) if h in held) if r.ids or r.total]
-    reason = " ".join(x for x in (str(args["answer"]).strip(), looked_at(log.events(run_id))) if x) + _untried(log, run_id, req, session)
-    env = AnswerEnvelope(run_id=run_id, status="insufficient", path="loop", trace=_trace(log.events(run_id)), reason=reason,
-                         related=related)
+    """X12: the run ends ``insufficient`` in words written by code. The model's own words and the sets it cites stay in the log."""
+    events = log.events(run_id)
+    if not any(e.type == "unchecked_text" for e in events):
+        log.append(run_id, "unchecked_text", {"text": str(args.get("answer") or ""), "handles": cited(args), "note": UNCHECKED})
+    reason = " ".join(x for x in (NOT_FULL, looked_at(events)) if x) + _untried(log, run_id, req, session)
+    env = AnswerEnvelope(run_id=run_id, status="insufficient", path="loop", trace=_trace(events), reason=reason)
     return _close(log, run_id, env, "done")
 
 
@@ -760,9 +744,7 @@ def drive(log: RunLog, run_id: str, model: Model, session: Session) -> AnswerEnv
         if not reply.tool_calls:
             broken = reply.status != "ok"
             if not broken and _unfinished({"answer": reply.text}, log.events(run_id)):                # X12: said, but not as a call
-                args = _claims_nothing({"answer": reply.text}, session)
-                if _check_unfinished(session)(req, args, log.events(run_id), session.handles).ok:
-                    return _without_answer(log, run_id, req, args, session)
+                return _without_answer(log, run_id, req, {"answer": reply.text}, session)
             why = f"the model's reply was {reply.status}" if broken else "the model stopped without an exit"
             why += "" if broken else _untried(log, run_id, req, session)
             env = AnswerEnvelope(run_id=run_id, status="error" if broken else "insufficient", path="loop",

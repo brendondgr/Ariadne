@@ -78,3 +78,25 @@ Any mark missed. Then the cause is looked for, A to D may be run apart, and the 
 2. **The full test was stopped in its first graphs and started again, before any of its results was read.** The study of Step 15 runs other tools through the same loop, so the message of the last two calls has to fit "results" as well
    as "sets", and the rule may not depend on Ariadne's own checker. The message was reworded, the code of C stands in the loop alone, and the small proof was repeated. The stopped runs are kept apart and not counted. No mark and no question changed.
 
+
+## Amendment 2 — the model's closing words stay in the log (2026-12-29, written before any of its runs)
+
+The full test missed M3', mainly because the closing texts of repair C hold false statements (RESULTS.md). The operator decided to keep only the safe part of C and accepted that the 101 may stay just
+over their limit, at 5 of 90.
+
+**The change.** The last two calls stay reserved for the exit, with the same message to the model. When the model says there that it has no full answer, the caller gets "I did not find a full answer." and the sentence about what the
+run looked at, both written by code. The model's text and the sets it cites go to the run's log as an `unchecked_text` event and into no field of the envelope. Its identifiers are no longer checked, since
+nobody gets them. A, B and D do not change.
+
+**Checks.**
+
+1. *Recount, no model* (`data/recount.py`). Every saved new run of the full test with such a closing reply is cut before that reply, and today's loop closes it again. All other replies stay. A run closes rightly
+   if the envelope holds nothing but words written by code and the log holds the model's text once, whole and labelled. Pass: all runs. The marks M3', M4' and M5 are then read from the recounted replies with their old limits. The coordinator's
+   recount from the saved scores is known before: 8 of 170, and 5 of 90 for the 101. So this is no new test of M3'; it shows that the built code gives what was decided on.
+2. *Small proof with the model*: one round, old and new, of the nine spent pairs with at least two false closing texts and of eight controls that were right, four touched and four untouched (`data/pairs-proof4.json`). Pass: every closing reply is closed as in check 1; the
+   controls show no new fault.
+3. *A live pass, old against new.* Its size and what is read from it are written here before it starts, because of the forecast below.
+4. The full test suite: the two known failures only.
+
+**Forecast for check 3, made before it** (`data/forecast.py`). With the 188 silent pairs asked three times again, chance alone moves M3' a good deal. The old code against itself would be over 5% in 36% to 65% of the draws, and the new code with the safe part in
+about 90%, with 7% on average, although the recount gives 4.7%. The reason: a pair counts as turned when two of three replies change, and many pairs are wrong now and then with either code.

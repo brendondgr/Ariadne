@@ -701,12 +701,3 @@ def test_a_filter_of_the_turned_set_rests_on_it_too(run, v11):
 ])
 def test_v11s_sentence_names_up_to_five_and_gives_the_total(empty, start, members, complete, want):
     assert way(None)._other_way(V._Turned("set:1", "knows", empty, start, members, complete)) == want
-
-
-def test_a_finish_that_claims_no_answer_may_not_name_what_the_run_never_met():
-    """X12: its identifiers are checked like any other finish's."""
-    v = Validator.__new__(Validator)
-    v.stop_rule, v._held, v._store = "validator", (lambda text: ()), (lambda written: (written,))
-    said = lambda text: v.unfinished(AgentRequest(question="Which fairs?", graph="g"), {"answer": text, "handles": []}, [], None)  # noqa: E731
-    assert said("I found no answer.").status == "insufficient"
-    assert (refused := said("I found no answer. See E77.")).rule == "V4" and not refused.ok
