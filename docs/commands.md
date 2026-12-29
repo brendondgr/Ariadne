@@ -127,6 +127,12 @@ uv run python -m utils.evaluation.summarize_untruncated --root <root>
 
 See [`evaluation/README.md`](evaluation/README.md) for which report is current.
 
+## MCP server
+
+| Command | What it does |
+|---|---|
+| `python -m utils.mcp_server` | Ariadne as an MCP server over standard input and output; `--http`, `--graph`, `--model` ([how to use it](era-2-expansion/sub-agent-interface.md)) |
+
 ## Research record (Makefile)
 
 The Makefile exists for the research record only; application commands stay on

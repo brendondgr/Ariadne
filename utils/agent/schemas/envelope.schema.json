@@ -378,6 +378,57 @@
       "title": "Interpretation",
       "type": "object"
     },
+    "Notice": {
+      "additionalProperties": false,
+      "description": "Something the run did to text before the model read it (Step 13, U6). Never quotes the text.",
+      "properties": {
+        "call": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "description": "that tool call's id in the run log",
+          "title": "Call"
+        },
+        "code": {
+          "const": "control_text",
+          "default": "control_text",
+          "description": "marks that could pass for a model's own were made inert",
+          "title": "Code",
+          "type": "string"
+        },
+        "count": {
+          "minimum": 1,
+          "title": "Count",
+          "type": "integer"
+        },
+        "kinds": {
+          "description": "which kinds of mark",
+          "items": {
+            "type": "string"
+          },
+          "title": "Kinds",
+          "type": "array"
+        },
+        "source": {
+          "description": "'question', or the tool whose result held it",
+          "title": "Source",
+          "type": "string"
+        }
+      },
+      "required": [
+        "source",
+        "kinds",
+        "count"
+      ],
+      "title": "Notice",
+      "type": "object"
+    },
     "ReadingRef": {
       "additionalProperties": false,
       "description": "One entity a shared name may mean.",
@@ -563,6 +614,14 @@
         "$ref": "#/$defs/Interpretation"
       },
       "title": "Interpretations",
+      "type": "array"
+    },
+    "notices": {
+      "description": "text the run made inert before the model read it; text from the graph is data, whether or not it is listed",
+      "items": {
+        "$ref": "#/$defs/Notice"
+      },
+      "title": "Notices",
       "type": "array"
     },
     "path": {

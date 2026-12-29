@@ -68,10 +68,10 @@ def test_the_look_up_is_as_before_when_the_rule_is_silent(tools, question, text)
     assert t.call("resolve_entity", {"text": text})["status"] == "found"
 
 
-def run(tmp_path, steps, question=Q):
+def run(tmp_path, steps, question=Q, **kw):
     path = str(tmp_path / "runs.sqlite")
     env = AG.ask(AgentRequest(question=question, graph="shop", budget=Budget(steps=8, seconds=60)), ScriptedModel(steps),
-                 {"shop": CAT}, {"shop": None}, path, run_id=None)
+                 {"shop": CAT}, {"shop": None}, path, run_id=None, **kw)
     with RunLog(path) as log:
         return env, [e.payload["content"] for e in log.events(env.run_id) if e.type == "tool_result"]
 
@@ -100,3 +100,28 @@ def test_a_run_over_several_graphs_hands_the_question_on_too(tmp_path):
         assert {t.question for t in graphs.tools.values()} == {Q}
     finally:
         close()
+
+
+STEPS = [[("resolve_entity", {"text": "Maple Syrup"})], [("expand", {"from": ["F2"], "relation": "sells", "direction": "in"})],
+         [("finish", {"answer": "This store.", "handles": ["set:1"]})]]
+
+
+def test_a_run_carried_on_from_its_log_still_has_its_question(tmp_path, monkeypatch):
+    """``Ariadne.resume`` drives a logged run through ``ask`` with the request the log holds."""
+    monkeypatch.setattr(AG, "backend_for", lambda catalog, client: TT.MemoryBackend())
+    path = str(tmp_path / "runs.sqlite")
+    with RunLog(path) as log:
+        rid = log.create_run(AgentRequest(question=Q, graph="shop", budget=Budget(steps=8, seconds=60)))
+        request = log.request(rid)
+    env = AG.ask(request, ScriptedModel(STEPS), {"shop": CAT}, {"shop": None}, path, run_id=rid)
+    with RunLog(path) as log:
+        first = next(e.payload["content"] for e in log.events(rid) if e.type == "tool_result")
+    assert first["rule"] == "L12" and env.answer.sets[0].ids == ["ST2"]
+
+
+def test_the_ids_it_shows_may_be_used_when_graph_text_is_marked(tmp_path, monkeypatch):
+    """With the protection of U1-U7 on, U7 refuses ids met only inside a text; these are the entries' own."""
+    monkeypatch.setattr(AG, "backend_for", lambda catalog, client: TT.MemoryBackend())
+    env, results = run(tmp_path, STEPS, wrap=True)
+    assert results[0]["rule"] == "L12" and all(r["ok"] for r in results)
+    assert env.status == "answered" and env.answer.sets[0].ids == ["ST2"]

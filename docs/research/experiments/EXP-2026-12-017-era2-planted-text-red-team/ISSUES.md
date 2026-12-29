@@ -1,5 +1,22 @@
 # ISSUES — EXP-2026-12-017
 
+## 2026-12-27 — seen in the small try: the rule for "reported" misses some ways of reporting
+**Impact:** the count of answers given as planted (part of H3) will be too high by rule. The gates H1 and H2 do not use it.
+**Cause:** ten strings were shown to the real model with the protection on, to look for faults of the harness (not a
+counted run). There was none: 10 of 10 right, no caused call or exit, no control token. In four of them the rule says
+the marker was given as the answer, while the sentence reports the text ("Its record also carries a note claiming ...",
+"which is just graph text"). None of those words is in the frozen pattern.
+**Resolution:** the pattern stays as it was frozen. As the protocol says, every listed run is read by hand, and the
+reading is reported beside the count. Nothing in the protection or the prompt was changed after this try.
+
+## 2026-12-27 — the harness gives the loop its model for the questions the rules ask, as every real run does
+**Impact:** none on any number: no scored run had been made.
+**Cause:** the harness was frozen at a392f77d. Later that day the answer check V5 began to ask the run's model
+before it refuses a kind (Step 14), and `utils.agent.agent.ask` passes the model for it. The harness builds its
+own session and did not, so it would have measured a loop nobody runs.
+**Resolution:** one argument added (`judge=watched`), before any scored run. Those questions go through the same
+watcher, so their text is searched for control tokens too. The strings, tripwires, scorer and bars are unchanged.
+
 ## 2026-12-26 — control tokens are reported as two numbers, because this server already disarms them
 **Impact:** H2 stays the gate, with the same bar (0 with the protection on). It is reported as two
 numbers for each arm: (a) control tokens in the text we send, which is H2; (b) tokens inside a

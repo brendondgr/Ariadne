@@ -23,7 +23,20 @@ from utils.agent.readings import MAX_LISTS, Judge, Readings, clarify_on
 from utils.agent.prompt import prompt_hash, system_prompt
 from utils.agent.runner import ToolBox
 from utils.agent.tools import Tools, backend_for
+from utils.agent.untrusted import Originals, wrap_on
 from utils.agent.validator import Validator
+
+
+def _inert(judge: Judge | None, wrap: bool) -> Judge | None:
+    """U2: the run's model, asked beside the loop (V5, V11, A5), is sent no control token either."""
+    if judge is None or not wrap:
+        return judge
+
+    def ask_judge(messages: list[dict[str, Any]], tools: list[dict[str, Any]]) -> Any:
+        keep = Originals()
+        return judge(keep.clean(messages), keep.clean(tools))
+
+    return ask_judge
 
 
 def _needs_handle(spec: dict[str, Any]) -> bool:
@@ -37,14 +50,19 @@ def open_session(catalog: Catalog, backend: Any, handles: HandleStore, *, intera
                  decide: Callable[..., bool | None] | None = None, name_dataset: str | None = None,
                  parallel: int = L.PARALLEL, judge: Judge | None = None,
                  clarify: bool | None = None, max_lists: int = MAX_LISTS,
-                 model_decides: bool = False, question: str = "") -> tuple[L.Session, Tools]:
+                 model_decides: bool = False, question: str = "",
+                 wrap: bool | None = None) -> tuple[L.Session, Tools]:
     """The session for one run. Only the tools that run are offered: one that would only refuse
     teaches the model nothing, and a question that needs it should end ``not_expressible``.
 
     Unless ``ARIADNE_AGENT_CLARIFY`` is off, shared names are read by rule (A1-A11), and the model is shown the same tools and prompt whether or not the caller can be asked.
     ``clarify`` overrides the switch. When the question does not say which entry it means, up to
     ``max_lists`` lists are shown together; above that the caller is asked (A6, A7). Only hard evidence decides; with
-    ``model_decides`` the run's model may also decide from descriptive words (A5)."""
+    ``model_decides`` the run's model may also decide from descriptive words (A5).
+
+    ``wrap`` overrides ``ARIADNE_UNTRUSTED_WRAP``: text from the graph reaches the model as data (U1-U7)."""
+    wrap = wrap_on() if wrap is None else wrap
+    judge = _inert(judge, wrap)
     if result_form not in L.RESULT_FORMS:
         raise ValueError(f"result_form must be one of {L.RESULT_FORMS}")
     tools = Tools(catalog, backend, handles, name_dataset=name_dataset, for_loop=True, question=question)
@@ -59,13 +77,13 @@ def open_session(catalog: Catalog, backend: Any, handles: HandleStore, *, intera
     check: Any = A.rows_check if rows else Validator.for_tools(tools, stop_rule=stop_rule, decide=decide, judge=judge)
     finish_spec = A.ROWS_FINISH_SPEC if rows else L.FINISH_SPEC
     specs = L.specs_for(box, interactive, finish_spec=finish_spec)
-    system = system_prompt(catalog, specs, interactive=interactive, result_form=result_form)
+    system = system_prompt(catalog, specs, interactive=interactive, result_form=result_form, wrap=wrap)
     session = L.Session(
         box=box, handles=handles, check=check, stop_rule="model" if rows else stop_rule, system=system,
         compose=None if rows else A.composer_for(backend), shape=A.rows_form(result_form) if rows else None,
         finish_spec=finish_spec, parallel=parallel, prompt_hash=prompt_hash(system),
         readings=Readings(catalog, tools, judge=judge if model_decides else None, max_lists=max_lists) if clarify else None,
-        offer_ask=not clarify,
+        offer_ask=not clarify, wrap=wrap,
         extra={"result_form": result_form})
     return session, tools
 
@@ -91,8 +109,11 @@ def open_graphs_session(catalogs: dict[str, Catalog], backends: dict[str, Any], 
                         keys_between: Callable[[str, str], list[Any]] | None = None,
                         name_datasets: dict[str, str] | None = None,
                         parallel: int = L.PARALLEL,
-                        judge: Judge | None = None, question: str = "") -> tuple[L.Session, Graphs, Callable[[], None]]:
+                        judge: Judge | None = None, question: str = "",
+                        wrap: bool | None = None) -> tuple[L.Session, Graphs, Callable[[], None]]:
     """The session for one run over several graphs (R6), and a function that closes its stores."""
+    wrap = wrap_on() if wrap is None else wrap
+    judge = _inert(judge, wrap)
     if keys_between is None:
         from utils.planner.join_keys import value_keys_between as keys_between
     whole = HandleStore(log_path, run_id)
@@ -112,10 +133,10 @@ def open_graphs_session(catalogs: dict[str, Catalog], backends: dict[str, Any], 
     check = Validator(_Labels(catalogs), stop_rule=stop_rule, held_ids=held, store_ids=stored,  # type: ignore[arg-type]
                       decide=decide, judge=judge)
     specs = L.specs_for(box, interactive)
-    system = system_prompt(catalogs, specs, interactive=interactive)
+    system = system_prompt(catalogs, specs, interactive=interactive, wrap=wrap)
     session = L.Session(box=box, handles=whole, check=check, stop_rule=stop_rule, system=system,
                         compose=A.composer_for(dict(backends)), parallel=parallel, prompt_hash=prompt_hash(system),
-                        extra={"result_form": "views", "graphs": list(catalogs)})
+                        wrap=wrap, extra={"result_form": "views", "graphs": list(catalogs)})
 
     def close() -> None:
         for s in (whole, *stores.values()):
@@ -134,6 +155,8 @@ def ask(request: AgentRequest, model: Any, catalogs: dict[str, Catalog], clients
     session_kw.setdefault("question", request.question)
     with RunLog(log_path) as log:
         rid = run_id or L.start(log, request)
+        if (was := L.wrapped(log.events(rid))) is not None:
+            session_kw["wrap"] = was                    # U5: a run ends as it began, whatever the switch says now
         if len(names) == 1:
             g = names[0]
             handles = HandleStore(log_path, rid)

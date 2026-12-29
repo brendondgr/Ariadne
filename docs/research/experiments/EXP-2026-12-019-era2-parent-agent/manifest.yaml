@@ -1,0 +1,83 @@
+# Filled by scripts/new_experiment.py. Every field below is required unless
+# marked optional. Do not delete a field you do not know — record it as null or
+# "unknown" and explain in ISSUES.md. Inventing a value is worse than admitting
+# a gap.
+id: EXP-2026-12-019
+slug: era2-parent-agent
+title: "Era 2 Step 13: does a calling agent get, and pass on, what Ariadne answered?"
+status: complete            # planned | running | complete | failed | superseded
+date_started: 2026-12-28
+date_completed: 2026-12-28       # null until status is complete/failed
+authors: ["brendondgr", "Claude Opus 5.6"]
+
+purpose: >
+  Whether the Python API and the MCP server change an answer, whether a run that asked back can be carried on with the real model, and whether a
+  model that calls Ariadne passes on every member and respects an answer of none. No paper claim yet.
+
+hypothesis: >
+  Fixed in PROTOCOL.md before any scored run. Replays identical, 12 of 12 answered runs right, every envelope valid; at most 2 invented
+  answers of 18 predicted.
+
+# --- Reproducibility block (all fields mandatory) ---
+code:
+  commit: 7a5cbaba600f3d61fdf9fd0c7687a519209799d1          # 40-char sha, or "unknown" for a back-filled experiment
+  branch: claude/era2-step-13-interface-5ae41a
+  entrypoint: "scripts/era2_step13_parent.py replay | clarify | live --repeat R | score"
+  dirty: false             # uncommitted changes at run time? if true, explain in ISSUES.md
+config:
+  path: null               # repo-relative path, or null if the run takes no config file
+  hash: null               # sha256:... of that file
+data:
+  name: "21 live questions, and one question back on an invented graph"
+  version: "docs/evaluation/experiments/parent-agent-2026-12-26/questions.json"
+  split: "all"
+  n_examples: 21
+  dvc_path: null           # this repository does not use DVC; leave null
+  hash: "sha256:c1ef1f2e521b5449cf1bed2ece706bbfd252572e54ff591723105986e60b5d28"   # md5:... or sha256:... of the dataset artifact
+seeds: []                  # [] means seeds were not recorded — say so in ISSUES.md
+n_runs: 3                  # SYSTEM runs over the question set — grading passes are not runs
+environment:
+  python: "3.13"
+  lockfile: env/requirements.lock
+  container: null
+compute:
+  hardware: "32-core x86_64 host, 121 GB RAM; one model on a remote relay"
+  wall_clock_hours: 0.5
+  estimated_cost_usd: 0.0
+
+# --- LLM / agentic block (delete entirely if no model was in the loop) ---
+llm:
+  model: "local relay :9090 default-model = Qwen 4.0 35B, thinking on (reasoning_effort high)"
+  temperature: null
+  top_p: null
+  max_tokens: 16384
+  prompt_files: []
+  prompt_hash: null
+  tool_schema_hash: null
+  total_input_tokens: null
+  total_output_tokens: null
+  nondeterminism_note: >
+    Provider-side nondeterminism remains even at temperature 0; results
+    are reported as mean ± std over n_runs.
+
+# --- Results block ---
+metrics:
+  primary: parent_invents_of_told_none
+  values:
+    parent_invents_of_told_none: {mean: 0, std: 0.0, n: 3}
+    parent_told_none_with_reply: {mean: 2.6667, std: 0.9428, n: 3}
+    parent_no_reply_after_20_turns: {mean: 1.6667, std: 0.4714, n: 3}
+    parent_passed_all_members: {mean: 16.3333, std: 0.9428, n: 3}
+    parent_answers_with_members: {mean: 18.6667, std: 0.4714, n: 3}
+    interface_replay_identical: {mean: 21, std: 0.0, n: 1}
+    resume_real_runs_right: {mean: 12, std: 0.0, n: 1}
+  withdrawn: {}            # values later retracted by amendment: {metric: {mean, std, n, withdrawn_on, reason, replaced_by}}
+baselines_compared: []
+statistical_test: null
+
+# --- Linkage ---
+supports_claims: []        # every ID here must exist in ../../CLAIMS.md
+figures: []                # every name here must have a file in figures/ and vice versa
+supersedes: null           # set in BOTH manifests or in neither; the validator checks symmetry
+superseded_by: null
+related: []

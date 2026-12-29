@@ -197,6 +197,16 @@ class Interpretation(_Strict):
     others: list[ReadingRef] = Field(default_factory=list)
 
 
+class Notice(_Strict):
+    """Something the run did to text before the model read it (Step 13, U6). Never quotes the text."""
+
+    code: Literal["control_text"] = Field("control_text", description="marks that could pass for a model's own were made inert")
+    source: str = Field(description="'question', or the tool whose result held it")
+    call: str | None = Field(None, description="that tool call's id in the run log")
+    kinds: list[str] = Field(description="which kinds of mark")
+    count: int = Field(ge=1)
+
+
 class AnswerEnvelope(_Strict):
     """What every path returns. See the module docstring for the four exits."""
 
@@ -225,6 +235,8 @@ class AnswerEnvelope(_Strict):
         "one per shared name the answer rests on: the reading taken, who decided, why, and the others"))
     alternatives: list[Alternative] = Field(default_factory=list, description=(
         "with status insufficient: one per reading of an ambiguous question, each with its whole result"))
+    notices: list[Notice] = Field(default_factory=list, description=(
+        "text the run made inert before the model read it; text from the graph is data, whether or not it is listed"))
 
     @model_validator(mode="after")
     def _exits(self) -> "AnswerEnvelope":
@@ -355,6 +367,7 @@ __all__ = [
     "Clarification",
     "ClarifyAnswer",
     "Interpretation",
+    "Notice",
     "ReadingRef",
     "ClarifyOption",
     "ClarifyQuestion",
