@@ -150,6 +150,20 @@ def compare(arms: dict[str, dict[str, list[dict[str, Any]]]], resamples: int = R
     return out
 
 
+def settings(arm: str, rows: list[dict[str, Any]]) -> dict[str, int]:
+    """How many questions of an arm ran with the lists on and with the protection on. Stops on a wrong one.
+
+    ``protected`` is read from the run's log, so a question whose run never started has none.
+    """
+    lists = [r.get("shared_names") for r in rows]
+    protected = [r["protected"] for r in rows if "protected" in r]
+    if not all(v is True for v in lists):
+        raise SystemExit(f"arm {arm}: the shared-name lists were not on for {sum(v is not True for v in lists)} of {len(rows)} rows")
+    if (wrong := sum(v is not (arm == "on") for v in protected)):
+        raise SystemExit(f"arm {arm}: the protection was in the wrong state for {wrong} of {len(protected)} runs")
+    return {"shared_names_on": len(lists), "protected": sum(protected), "runs_logged": len(protected)}
+
+
 def cmd_compare(args: argparse.Namespace) -> int:
     out = Path(args.out)
     arms: dict[str, dict[str, list[dict[str, Any]]]] = {"off": {}, "on": {}}
@@ -161,7 +175,7 @@ def cmd_compare(args: argparse.Namespace) -> int:
             for q in json.loads(p.read_text())["per_question"]:
                 by.setdefault(q["case_id"], []).append(q)
         rows = [r for x in raw for r in x["rows"]]
-        cost[arm] = {"repeats": len(files), "commits": sorted({x["meta"]["commit"] for x in raw}),
+        cost[arm] = {"settings": settings(arm, rows), "repeats": len(files), "commits": sorted({x["meta"]["commit"] for x in raw}),
                      "workers": [x["meta"]["workers"] for x in raw],
                      "exact_per_repeat": [json.loads(p.read_text())["summary"]["right"] for p in files],
                      "model_less": sum(r["status"] in ("error", "harness_error") for r in rows),

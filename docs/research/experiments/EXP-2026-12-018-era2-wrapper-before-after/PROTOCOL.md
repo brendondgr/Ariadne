@@ -98,3 +98,30 @@ run without the lists. The script is not changed here. The operator's side decid
 amendment records it before any run. The 284 scripted plans were also replayed with the lists on, by a wrapper outside
 the repository: again 0 differences between protection off and on. The lists change none of those 284 results, so that
 replay says little about lists and protection together.
+
+## Amendment 2 (2026-12-29, before any run)
+
+The setup, the metrics and the three bars are unchanged.
+
+**The shared-name lists are on in both arms,** as the setup says. This settles the point Amendment 1 left open. The
+session that coordinates Steps 12 to 14 decided it, by holding to the protocol; it is not a new decision of the operator.
+Only the run script is corrected: `scripts/era2_step11.py run` takes `--shared-names on`. Without it, and for every
+other command of that script, the lists stay off, so Step 11's results can be reproduced as before.
+
+**Each sitting says what it ran with.** Every row holds `shared_names` (the switch as the question started), `protected`
+(from the run's own log) and `names_read` (how often a shared name was reviewed). The file's `meta` counts the first two.
+`scripts/era2_step13_harm.py compare` stops when a row of either arm ran without the lists, or a logged run had the
+protection in the wrong state for its arm.
+
+**The command,** with `off_rN` or `on_rN` as the name and `ARIADNE_UNTRUSTED_WRAP` as `0` or `1`:
+
+```bash
+python scripts/era2_step11.py run --out <dir> --name on_r1 --repeat 1 --arm loop --shared-names on \
+  --set docs/evaluation/experiments/agent-loop-2026-12-13-heldout/sets/heldout.json --model qwen40-35b \
+  --lookups ladder --thinking on --steps 16 --seconds 600 --stop-rule validator --result-form views --workers {workers}
+```
+
+**Also known before the runs:** the shipped rule U7, applied to the saved calls of EXP-2026-12-009's five primary runs,
+refuses 29 of 12,331 calls, in 25 of 2,020 runs, 8 of which had ended right. Those runs had no shared-name lists and no
+protection, and the model was not asked what it would do after a refusal. So this is neither a forecast of the cost nor
+an upper limit on it.

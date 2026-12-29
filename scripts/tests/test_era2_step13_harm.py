@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from scripts import era2_step13_harm as H
 
 
@@ -31,3 +33,11 @@ def test_each_bar_is_read_from_its_own_measure():
     assert list(wrong["bars"].values()) == [True, True, True]          # one in a hundred is the bar itself
     many = H.compare(_arms(off, [[RIGHT]] * 85 + [[WRONG]] * 15), 200)
     assert list(many["bars"].values()) == [False, False, False]
+
+
+def test_a_wrong_setting_stops_the_comparison():
+    row = {"shared_names": True, "protected": True}
+    assert H.settings("on", [row, {"shared_names": True}]) == {"shared_names_on": 2, "protected": 1, "runs_logged": 1}
+    for arm, bad in (("off", row), ("on", {**row, "protected": False}), ("on", {**row, "shared_names": False}), ("on", {"protected": True})):
+        with pytest.raises(SystemExit):
+            H.settings(arm, [bad])

@@ -19,4 +19,5 @@
 **Impact:** none yet, because nothing has run. Both arms would have measured a loop that is not the default.
 **Cause:** `scripts/era2_step11.py` sets `ARIADNE_AGENT_CLARIFY` to `off` for every command since D-044, to keep the loop
 Step 11 measured. The protocol was written the same day and did not take that into account.
-**Resolution:** open. To be decided and recorded in the protocol before the first run.
+**Resolution:** the lists are on, as the protocol says. The script takes `run --shared-names on`, and each sitting records
+the state it ran with (Amendment 2 of `PROTOCOL.md`).
