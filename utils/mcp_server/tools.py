@@ -22,16 +22,17 @@ import threading
 from collections import OrderedDict
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import anyio.to_thread
 from mcp.server.mcpserver import Context, MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp_types import CallToolResult, TextContent, ToolAnnotations
-from pydantic import Field
+from pydantic import BaseModel, Field, create_model
 
 from utils.agent.api import MAX_PAGE, MEASURED_SECONDS, MEASURED_STEPS, Ariadne, AriadneError
-from utils.agent.contracts import AnswerEnvelope, Budget, Caller
+from utils.agent.clarify import ALL_LABEL
+from utils.agent.contracts import AnswerEnvelope, Budget, Caller, Clarification, ClarifyAnswer
 from utils.agent.untrusted import TRUSTED, Originals, defuse, render_result
 
 #: Questions answered at the same time, and how many more may wait their turn.
@@ -48,7 +49,8 @@ Ariadne answers questions over graph databases. It only reads.
 Use ariadne_ask for a question: it finds the answer itself and returns every member of it, with \
 identifiers. Read `status` first. `insufficient` means the graph does not hold the answer and \
 `not_expressible` means the question cannot be asked of it: report that, and do not fill the gap \
-with a guess. A question can take minutes.
+with a guess. A question can take minutes. `needs_clarification` comes only when you asked with \
+`interactive`: put its questions to the person, and send the answers with ariadne_resume.
 
 Use the other tools only to explore a graph yourself. They keep each result as a set with a handle \
 (set:3) in a workspace; pass the `workspace` id back with every later call. A view shows a sample; \
@@ -140,6 +142,70 @@ class Service:
         self.ariadne.close()
 
 
+# --------------------------------------------------------------------------- #
+# A question back
+# --------------------------------------------------------------------------- #
+
+
+def as_shown(clar: Clarification, answers: list[ClarifyAnswer]) -> list[ClarifyAnswer]:
+    """The answers with each copied label or identifier put back as the run wrote it: what left was made inert."""
+    out = []
+    for a in answers:
+        if a.question < len(clar.questions) and not a.all:
+            q, given = clar.questions[a.question], a.choice if a.choice is not None else a.text
+            words = " ".join(defuse(given or "").split()).casefold()
+            hits = [o for o in q.options if words in {" ".join(defuse(t).split()).casefold() for t in (o.label, o.id or o.label)}]
+            if len(hits) == 1:
+                a = ClarifyAnswer(question=a.question, choice=hits[0].label)
+        out.append(a)
+    return out
+
+
+def form(clar: Clarification) -> tuple[str, type[BaseModel], Callable[[BaseModel], list[ClarifyAnswer] | None]]:
+    """The questions as one form: its message, its fields, and how to read it back. Options are told apart by position."""
+    fields: dict[str, Any] = {}
+    lines: list[str] = []
+    shown: list[list[str]] = []
+    for n, q in enumerate(clar.questions):
+        labels = [f"{i}. {defuse(o.label)}" for i, o in enumerate(q.options, 1)] + ([ALL_LABEL] if q.allow_all else [])
+        shown.append(labels)
+        lines += [defuse(q.question), *(f"{lab}: {defuse(o.detail)}" for lab, o in zip(labels, q.options) if o.detail)]
+        choice: Any = Literal[tuple(labels)]  # type: ignore[valid-type]
+        if q.more:
+            lines.append(f"{q.more} more are not listed; to choose one of those, write its identifier.")
+            fields[f"q{n + 1}"] = (choice | None, Field(None, description=defuse(q.header)))
+            fields[f"q{n + 1}_other"] = (str | None, Field(None, description="or an identifier that is not listed", max_length=200))
+        else:
+            fields[f"q{n + 1}"] = (choice, Field(description=defuse(q.header)))
+
+    def read(data: BaseModel) -> list[ClarifyAnswer] | None:
+        out = []
+        for n, q in enumerate(clar.questions):
+            other, picked = getattr(data, f"q{n + 1}_other", None), getattr(data, f"q{n + 1}")
+            if other and other.strip():
+                out.append(ClarifyAnswer(question=n, text=other))
+            elif picked is None:
+                return None
+            elif picked == ALL_LABEL:
+                out.append(ClarifyAnswer(question=n, all=True))
+            else:
+                out.append(ClarifyAnswer(question=n, choice=q.options[shown[n].index(picked)].label))
+        return out
+
+    return "\n".join(lines), create_model("Answers", **fields), read
+
+
+def can_ask(ctx: Context) -> bool:
+    """Has the client said that it can put a form to its person?"""
+    try:
+        can = ctx.session.client_capabilities
+    except Exception:  # noqa: BLE001 - a client that did not say so cannot
+        return False
+    asks = getattr(can, "elicitation", None)
+    # an empty declaration means forms; one that names only links does not
+    return asks is not None and (getattr(asks, "form", None) is not None or getattr(asks, "url", None) is None)
+
+
 def _text(text: str) -> CallToolResult:
     return CallToolResult(content=[TextContent(type="text", text=text)])
 
@@ -161,6 +227,36 @@ def register(server: MCPServer, service: Service) -> None:
     async def look(graph: str, workspace: str | None, name: str, **arguments: Any) -> CallToolResult:
         return _text(await _off_loop(service.look, graph, workspace, name, arguments))
 
+    async def follow(ctx: Context, call: Callable[[], AnswerEnvelope], limit: float) -> AnswerEnvelope:
+        """Run one question, or the rest of one, in its slot, and say now and then that it still runs."""
+        run = asyncio.wrap_future(service.submit(call))
+        waited = 0.0
+        try:
+            while not (await asyncio.wait({run}, timeout=PROGRESS_EVERY_S))[0]:
+                waited += PROGRESS_EVERY_S
+                await ctx.report_progress(waited, max(limit, waited), f"still working ({waited:.0f} s)")
+            return run.result()
+        except AriadneError as exc:
+            raise ToolError(defuse(str(exc))) from None
+        finally:
+            run.cancel()     # a question still waiting is dropped; one that is running ends within its budget
+
+    def reply(envelope: AnswerEnvelope) -> CallToolResult:
+        data = clean(envelope.model_dump(mode="json"))
+        return CallToolResult(content=[TextContent(type="text", text=AnswerEnvelope.model_validate(data)
+                                                   .model_dump_json(exclude_none=True))], structured_content=data)
+
+    async def put_to_the_person(ctx: Context, envelope: AnswerEnvelope) -> list[ClarifyAnswer] | None:
+        """Their answers, or ``None`` when the client cannot ask, or they did not answer."""
+        if envelope.clarification is None or not can_ask(ctx):
+            return None
+        message, fields, read = form(envelope.clarification)
+        try:
+            got = await ctx.elicit(message, fields)
+        except Exception:  # noqa: BLE001 - a client that fails to ask leaves the run waiting; the caller gets the question
+            return None
+        return read(got.data) if got.action == "accept" else None
+
     @tool("ariadne_ask", "Ask a graph a question",
           "Ask a question about a graph. Returns the complete, cited answer, or says that the graph does not hold it "
           "(insufficient) or that the tools cannot express it (not_expressible). Do not fill those in with a guess. "
@@ -174,23 +270,35 @@ def register(server: MCPServer, service: Service) -> None:
             description="the graph's key, or several to ask across them; may be left out when only one is open")] = None,
         max_seconds: Annotated[float, Field(ge=1, le=MEASURED_SECONDS,
                                             description="stop looking after this long")] = MEASURED_SECONDS,
+        interactive: Annotated[bool, Field(description=(
+            "true: the question may come back as needs_clarification when it cannot be settled. The person is asked "
+            "directly where this client can do that; otherwise answer with ariadne_resume"))] = False,
     ) -> Annotated[CallToolResult, AnswerEnvelope]:
         budget = Budget(steps=MEASURED_STEPS, seconds=max_seconds)
-        run = asyncio.wrap_future(service.submit(
-            lambda: service.ariadne.ask(question, graph, budget=budget, caller=Caller(kind="mcp"))))
-        waited = 0.0
-        try:
-            while not (await asyncio.wait({run}, timeout=PROGRESS_EVERY_S))[0]:
-                waited += PROGRESS_EVERY_S
-                await ctx.report_progress(waited, max_seconds, f"still working ({waited:.0f} s)")
-            envelope = run.result()
-        except AriadneError as exc:
-            raise ToolError(defuse(str(exc))) from None
-        finally:
-            run.cancel()     # a question still waiting is dropped; one that is running ends within its budget
-        data = clean(envelope.model_dump(mode="json"))
-        return CallToolResult(content=[TextContent(type="text", text=AnswerEnvelope.model_validate(data)
-                                                   .model_dump_json(exclude_none=True))], structured_content=data)
+        envelope = await follow(ctx, lambda: service.ariadne.ask(
+            question, graph, interactive=interactive, budget=budget, caller=Caller(kind="mcp")), max_seconds)
+        answers = await put_to_the_person(ctx, envelope)
+        if answers is not None:
+            envelope = await follow(ctx, lambda: service.ariadne.resume(envelope.run_id, answers), MEASURED_SECONDS)
+        return reply(envelope)
+
+    @tool("ariadne_resume", "Answer a question Ariadne asked back",
+          "Give the person's answers to a run that ended with needs_clarification, and carry the same run on. Send one "
+          "entry for each of its questions. Do not answer for the person. The run gets at least 60 more seconds, so it can "
+          "pass the limit it was first given. Without answers, a run that was answered but cut off is carried on, and one "
+          "that has ended gives its answer again.")
+    async def ariadne_resume(
+        ctx: Context,
+        run_id: Annotated[str, Field(min_length=1, max_length=64, description="`clarification.resume` of the reply that asked")],
+        answers: Annotated[list[ClarifyAnswer] | None, Field(max_length=4, description=(
+            "`question` is its position from 0; give one of `choice` (an option's label), `all` (every reading, where "
+            "allow_all is true) or `text` (an identifier or the person's own words)"))] = None,
+    ) -> Annotated[CallToolResult, AnswerEnvelope]:
+        def carry_on() -> AnswerEnvelope:
+            clar = service.ariadne.waiting(run_id) if answers else None
+            return service.ariadne.resume(run_id, as_shown(clar, answers) if clar is not None and answers else answers)
+
+        return reply(await follow(ctx, carry_on, MEASURED_SECONDS))
 
     @tool("ariadne_graphs", "List the graphs",
           "List the graphs that can be asked about, with their labels and relations.")
@@ -258,4 +366,5 @@ def register(server: MCPServer, service: Service) -> None:
         return await look(graph, workspace, "members", handle=set, after=after, size=size)
 
 
-__all__ = ["INSTRUCTIONS", "MAX_QUESTION", "READ_ONLY", "RUNNING", "WAITING", "Service", "clean", "register"]
+__all__ = ["INSTRUCTIONS", "MAX_QUESTION", "READ_ONLY", "RUNNING", "WAITING", "Service", "as_shown", "can_ask", "clean", "form",
+           "register"]

@@ -9,6 +9,14 @@
 in the envelope's ``status``; it is never raised. What is raised, always an :class:`AriadneError`,
 is a mistake in the call itself, or a store or model that is down before the run can start.
 
+With ``interactive=True`` a question may come back as ``needs_clarification``: the run waits, for as
+long as it takes. :meth:`Ariadne.resume` gives the caller's answer and carries the same run on, from
+this process or another one:
+
+    envelope = ariadne.ask("Which dishes does Garden Mint season?", "kitchen", interactive=True)
+    if envelope.status == "needs_clarification":
+        envelope = ariadne.resume(envelope.run_id, [{"question": 0, "choice": "Garden Mint (HB1)"}])
+
 :meth:`Ariadne.workspace` is for a caller that wants to drive the graph itself: the catalog's
 read-only tools over one graph, with every result kept as an exact set on this side.
 
@@ -19,6 +27,7 @@ and answers, in one SQLite file on this computer.
 from __future__ import annotations
 
 import contextlib
+import fcntl
 import json
 import os
 import re
@@ -26,7 +35,7 @@ import secrets
 import sqlite3
 import threading
 import time
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -34,9 +43,11 @@ from typing import Any
 from utils.agent import errors as E
 from utils.agent.agent import ask as run_question
 from utils.agent.catalog import HANDLE_PATTERN, IMPLEMENTED, Catalog, catalog_for
-from utils.agent.contracts import AgentRequest, AnswerEnvelope, Budget, Caller
+from utils.agent.clarify import ResumeError, accept, waiting
+from utils.agent.contracts import AgentRequest, AnswerEnvelope, Budget, Caller, Clarification, ClarifyAnswer
 from utils.agent.handles import HandleStore
 from utils.agent.log import RunLog
+from utils.agent.loop import start
 from utils.agent.runner import Model, RegistryModel
 from utils.agent.tools import Tools, backend_for
 
@@ -83,6 +94,18 @@ class RunNotFound(AriadneError):
 
 class RunNotFinished(AriadneError):
     """The run exists but has no envelope yet."""
+
+
+class RunBusy(AriadneError):
+    """Another caller is carrying this run on right now."""
+
+
+class RunNotWaiting(AriadneError):
+    """The run asks nothing, so it cannot be answered."""
+
+
+class AlreadyAnswered(AriadneError):
+    """The run has its answer already. Resume it without one to carry it on, or to read how it ended."""
 
 
 @dataclass(frozen=True)
@@ -236,8 +259,6 @@ class Ariadne:
             raise InvalidRequest("the question is empty")
         if not req.graphs or len(set(req.graphs)) != len(req.graphs):
             raise InvalidRequest("name at least one graph, each once")
-        if req.interactive:
-            raise InvalidRequest("interactive runs are not offered yet: a paused run could not be continued")
         if req.mode == "fast":
             raise InvalidRequest("this interface runs the agent loop; mode 'fast' is the pipeline's own path")
         self._known(req.graphs)
@@ -266,6 +287,7 @@ class Ariadne:
         """One question, one envelope. Blocks until the run ends, at most about ``budget.seconds``.
 
         ``graph`` may be left out when one graph is open. Read ``status`` before ``answer``:
+        With ``interactive`` the run may stop to ask back (``needs_clarification``); see :meth:`resume`.
         ``insufficient`` and ``not_expressible`` are results, with their ``reason``. When a name in the
         question belongs to several entries, ``interpretations`` says which sets belong to which.
 
@@ -273,7 +295,74 @@ class Ariadne:
         them to a model should treat them as data (:mod:`utils.agent.untrusted`).
         """
         req = self._request(question, graph, interactive, budget, caller)
-        return run_question(req, self._connected_model(), self._catalogs, self._clients, self._log_path)
+        model = self._connected_model()
+        with RunLog(self._log_path) as log:
+            run_id = start(log, req)
+        with self._driving(run_id):
+            return run_question(req, model, self._catalogs, self._clients, self._log_path, run_id=run_id)
+
+    @contextlib.contextmanager
+    def _driving(self, run_id: str) -> Iterator[None]:
+        """One driver a run, among all processes that share this log. The system frees the lock of one that dies."""
+        folder = self._log_path.with_name(self._log_path.name + ".locks")
+        folder.mkdir(exist_ok=True)
+        path = folder / f"{run_id}.lock"
+        while True:
+            with path.open("a") as held:
+                try:
+                    fcntl.flock(held, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                except BlockingIOError:
+                    raise RunBusy(f"run {run_id} is being carried on by another caller") from None
+                if not path.exists() or os.fstat(held.fileno()).st_ino != path.stat().st_ino:
+                    continue                    # the one before us removed the file between our open and our lock
+                try:
+                    yield
+                finally:
+                    path.unlink(missing_ok=True)
+                return
+
+    def resume(self, run_id: str, answers: Sequence[ClarifyAnswer | Mapping[str, Any]] | None = None) -> AnswerEnvelope:
+        """Answer a run that asked back, and carry it on to its end. Blocks as :meth:`ask` does.
+
+        ``answers`` holds one entry for each question of ``clarification.questions``: ``question`` is its
+        position from 0, with one of ``choice`` (an option's label, as shown), ``all`` (true: every reading,
+        where ``allow_all`` is set) or ``text`` (an identifier, or the caller's own words). An answer that does
+        not fit raises :class:`InvalidRequest` and leaves the run waiting.
+
+        Without ``answers``, a run that stopped after it was answered (the process died, say) is carried on, and one
+        that has ended gives its envelope again. An answered run has at least 60 seconds and four model
+        calls left, so it can pass the budget it began with. Waiting is never counted.
+        """
+        with RunLog(self._log_path) as log:
+            try:
+                req = log.request(run_id)
+            except KeyError:
+                raise RunNotFound(f"no run {run_id!r}") from None
+            self._known(req.graphs)
+            with self._driving(run_id):
+                if answers is None:
+                    if waiting(log, run_id) is not None:
+                        raise InvalidRequest(f"run {run_id} is waiting for an answer; give one entry for each question")
+                    last = next((e for e in reversed(log.events(run_id)) if e.type != "state"), None)
+                    if last is not None and last.type == "envelope":
+                        return AnswerEnvelope.model_validate(last.payload)
+                model = self._connected_model()     # before the answer is written: a model that is down leaves the run waiting
+                if answers is not None:
+                    try:
+                        accept(log, run_id, answers if isinstance(answers, (str, bytes, Mapping)) else list(answers))  # type: ignore[arg-type]
+                    except ResumeError as exc:
+                        kind = {"unknown_run": RunNotFound, "not_waiting": RunNotWaiting, "already_answered": AlreadyAnswered,
+                                "bad_answer": InvalidRequest}[exc.code]
+                        raise kind(exc.detail) from None
+                return run_question(req, model, self._catalogs, self._clients, self._log_path, run_id=run_id)
+
+    def waiting(self, run_id: str) -> Clarification | None:
+        """What a run is waiting to be told, or ``None`` when it asks nothing."""
+        with RunLog(self._log_path, commit="read") as log:
+            try:
+                return waiting(log, run_id)
+            except ResumeError as exc:
+                raise RunNotFound(exc.detail) from None
 
     def envelope(self, run_id: str) -> AnswerEnvelope:
         """The envelope of an earlier run, from the run log."""
@@ -364,6 +453,7 @@ class Workspace:
         self.close()
 
 
-__all__ = ["MEASURED_SECONDS", "MEASURED_STEPS", "WORKSPACE_TOOLS", "Ariadne", "AriadneError", "GraphInfo",
-           "InvalidRequest", "ModelUnavailable", "RunNotFinished", "RunNotFound", "StoreUnavailable", "UnknownGraph",
+__all__ = ["MEASURED_SECONDS", "MEASURED_STEPS", "WORKSPACE_TOOLS", "AlreadyAnswered", "Ariadne", "AriadneError",
+           "GraphInfo", "InvalidRequest", "ModelUnavailable", "RunBusy", "RunNotFinished", "RunNotFound", "RunNotWaiting",
+           "StoreUnavailable", "UnknownGraph",
            "Workspace"]

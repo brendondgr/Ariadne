@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import multiprocessing as mp
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
 
 from utils.agent import agent as agent_module
+from utils.agent import clarify as C
 from utils.agent import api as A
 from utils.agent.catalog import catalog_for
 from utils.agent.contracts import AgentRequest, AnswerEnvelope, Budget, Caller
@@ -87,6 +89,131 @@ def test_above_four_entries_there_is_no_answer_but_each_is_named(tmp_path, monke
     assert all(a.set.ids for a in env.alternatives)
 
 
+# -- a question back ---------------------------------------------------------- #
+
+FIVE = [TR.look("Many Basil"), TR.dishes(*[f"HC{i}" for i in range(1, 6)]), TR.finish("set:1")]
+PICK = [{"question": 0, "choice": "Many Basil (HC4)"}]
+
+
+def test_a_run_that_asks_back_is_answered_and_carried_on(tmp_path, monkeypatch):
+    ariadne = kitchen(tmp_path, monkeypatch, FIVE)
+    asked = ariadne.ask(TR.BASIL, interactive=True)
+    assert asked.status == "needs_clarification" and asked.clarification.resume == asked.run_id
+    assert ariadne.waiting(asked.run_id) == asked.clarification and ariadne.envelope(asked.run_id) == asked
+    # another process would open the log like this
+    again = kitchen(tmp_path, monkeypatch, FIVE)
+    env = again.resume(asked.run_id, PICK)
+    assert env.status == "answered" and env.run_id == asked.run_id and env.answer.sets[0].ids == ["DS1", "DS2", "DS4"]
+    assert env.interpretations[0].by == "caller" and again.waiting(asked.run_id) is None
+    # the same through Step 12's own functions
+    req = AgentRequest(question=TR.BASIL, graph="kitchen", interactive=True)
+    args = (ScriptedModel(FIVE), {"kitchen": TR.CAT}, {"kitchen": TT.MemoryBackend()}, tmp_path / "direct.sqlite")
+    first = agent_module.ask(req, *args)
+    with RunLog(args[3]) as log:
+        C.accept(log, first.run_id, PICK)
+    direct = agent_module.ask(req, *args, run_id=first.run_id)
+    assert same(asked.model_copy(update={"clarification": None, "status": "error", "reason": "x"}),
+                first.model_copy(update={"clarification": None, "status": "error", "reason": "x"}))
+    assert same(env, direct) and not list(tmp_path.glob("*.locks/*"))
+
+
+def test_each_wrong_answer_has_its_own_error_and_changes_nothing(tmp_path, monkeypatch):
+    ariadne = kitchen(tmp_path, monkeypatch, FIVE)
+    rid = ariadne.ask(TR.BASIL, interactive=True).run_id
+    for bad in ([], [{"question": 0, "choice": "Basil"}], [{"question": 1, "choice": "x"}], [{"question": 0}], PICK * 2, "HC4", PICK[0]):
+        with pytest.raises(A.InvalidRequest):
+            ariadne.resume(rid, bad)
+        assert ariadne.waiting(rid) is not None
+    with pytest.raises(A.InvalidRequest, match="waiting for an answer"):
+        ariadne.resume(rid)
+    for call in (ariadne.resume, ariadne.waiting):
+        with pytest.raises(A.RunNotFound):
+            call("r_none")
+    env = ariadne.resume(rid, [{"question": 0, "all": True}])
+    assert env.status == "answered" and len(env.answer.sets) == 5
+    with pytest.raises(A.AlreadyAnswered):
+        ariadne.resume(rid, PICK)
+    assert ariadne.resume(rid) == env                                    # asking how it ended is always allowed
+    done = make(tmp_path / "other")
+    with pytest.raises(A.RunNotWaiting):
+        done.resume(done.ask(Q).run_id, PICK)
+
+
+def test_a_model_that_is_down_leaves_the_run_waiting(tmp_path, monkeypatch):
+    ariadne = kitchen(tmp_path, monkeypatch, FIVE)
+    rid = ariadne.ask(TR.BASIL, interactive=True).run_id
+
+    def down(self):
+        raise A.ModelUnavailable("down")
+
+    with monkeypatch.context() as m:
+        m.setattr(A.Ariadne, "_connected_model", down)
+        with pytest.raises(A.ModelUnavailable):
+            ariadne.resume(rid, PICK)
+    assert ariadne.waiting(rid) is not None and ariadne.resume(rid, PICK).status == "answered"
+
+
+def test_a_run_cut_off_after_its_answer_is_carried_on_without_one(tmp_path, monkeypatch):
+    ariadne = kitchen(tmp_path, monkeypatch, FIVE)
+    rid = ariadne.ask(TR.BASIL, interactive=True).run_id
+    with monkeypatch.context() as m:
+        m.setattr(A, "run_question", lambda *a, **k: (_ for _ in ()).throw(KeyboardInterrupt()))
+        with pytest.raises(KeyboardInterrupt):
+            ariadne.resume(rid, PICK)
+    with pytest.raises(A.AlreadyAnswered):
+        ariadne.resume(rid, PICK)
+    env = ariadne.resume(rid)
+    assert env.status == "answered" and env.interpretations[0].chosen.id == "HC4"
+
+
+def test_a_run_being_carried_on_is_busy_until_its_driver_is_gone(tmp_path, monkeypatch):
+    ariadne = kitchen(tmp_path, monkeypatch, FIVE)
+    rid = ariadne.ask(TR.BASIL, interactive=True).run_id
+
+    def hold(ready):
+        with ariadne._driving(rid):
+            ready.set()
+            mp.Event().wait()
+
+    ctx = mp.get_context("fork")
+    ready = ctx.Event()
+    other = ctx.Process(target=hold, args=(ready,), daemon=True)
+    other.start()
+    assert ready.wait(20)
+    with pytest.raises(A.RunBusy):
+        ariadne.resume(rid, PICK)
+    other.kill()                                                         # its lock goes with it
+    other.join(20)
+    assert ariadne.resume(rid, PICK).status == "answered"
+
+
+def test_of_two_processes_that_answer_at_once_one_carries_on(tmp_path, monkeypatch):
+    ariadne = kitchen(tmp_path, monkeypatch, FIVE)
+    rids = [ariadne.ask(TR.BASIL, interactive=True).run_id for _ in range(100)]
+    ctx = mp.get_context("fork")
+    gate, out = ctx.Barrier(2), ctx.Queue()
+
+    def answer():
+        got = []
+        for rid in rids:
+            gate.wait(30)
+            try:
+                got.append(ariadne.resume(rid, PICK).status)
+            except (A.RunBusy, A.AlreadyAnswered) as exc:
+                got.append(type(exc).__name__)
+        out.put(got)
+
+    both = [ctx.Process(target=answer) for _ in range(2)]
+    for p in both:
+        p.start()
+    a, b = out.get(timeout=120), out.get(timeout=120)
+    for p in both:
+        p.join(20)
+    assert all(sorted((x, y))[1] == "answered" and sorted((x, y))[0] in ("AlreadyAnswered", "RunBusy") for x, y in zip(a, b, strict=True))
+    with RunLog(tmp_path / "runs.sqlite") as log:
+        assert all(sum(e.type == "envelope" for e in log.events(r)) == 2 for r in rids)
+
+
 def test_an_answer_resting_on_a_cut_set_is_partial(tmp_path):
     class Cut(TT.MemoryBackend):
         def stream(self, spec, ceiling):
@@ -124,7 +251,7 @@ def test_mistakes_in_the_call_are_raised_before_anything_runs(tmp_path):
     ariadne = make(tmp_path, model=model, graphs=("toy", "other"))
     with pytest.raises(A.UnknownGraph, match="toy, other"):
         ariadne.ask(Q, "nowhere")
-    for kw in ({}, {"graph": []}, {"graph": ["toy", "toy"]}, {"graph": "toy", "interactive": True}):
+    for kw in ({}, {"graph": []}, {"graph": ["toy", "toy"]}):
         with pytest.raises(A.InvalidRequest):
             ariadne.ask(Q, **kw)
     for question in ("", "   ", AgentRequest(question=Q, graph="toy", mode="fast")):
