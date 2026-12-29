@@ -35,6 +35,7 @@ configuration measured on the held-out banks (EXP-2026-12-009). The shared-name 
 | `ARIADNE_AGENT_LOOP` | on | § 6, the route. An off value (`0`, `off`, `no`, `false`) means the pipeline alone. `fallback` means the fast path first and the loop when it gives no answer. |
 | `ARIADNE_AGENT_CLARIFY` | on | § 2, the shared-name rules (A). An off value (`0`, `off`, `no`, `false`): an answer that rests on a shared name is given as the model cited it. |
 | `ARIADNE_GROUND_LADDER` | unset | Unset: the ladder inside the loop's `resolve_entity`, today's look-up in the pipeline and the typed planner (Step 10's default there is unchanged). On: the ladder in both. An off value: today's look-up in both (R5). |
+| `ARIADNE_UNTRUSTED_WRAP` | off | § 5, the graph's text as data (U). An on value (`1`, `on`, `yes`, `true`) switches it on. It stays off: EXP-2026-12-017 and EXP-2026-12-024 each missed their gate on look-ups (Q67). |
 | `ARIADNE_AGENT_V11` | off | `on`: the check that a link is not answered the wrong way round (V11), which asks the run's model. Any other value is off. |
 
 ---
@@ -323,6 +324,41 @@ first members only, with no word that more exist) and `rows_labelled` (the first
 line saying how many were left out). `rows` and `rows_labelled` exist to measure what `views`
 buys; under them the envelope holds only what the model was shown.
 
+### The graph's text is data (U)
+
+Anyone may have written a name or a description in a graph. These rules hold while
+`ARIADNE_UNTRUSTED_WRAP` is on. U1 to U6 change what the model is sent, never what the log holds, what a
+tool does or what a check reads. U7 refuses a call.
+
+**U1. A tool result is our own fields and one block.** The fields our code writes (`ok`, `code`, `handle`,
+totals and the like), each checked for its form, stand outside. Everything else goes in one
+`<untrusted source="...">` block that nothing inside it can close. A field nobody listed is in the block. A
+refusal's `fix` stands outside only when it is one of our fixed sentences. Otherwise it stays in the block, and
+a fixed sentence for its code stands outside.
+
+**U2. No control token is sent.** A mark that tells a model where a turn, a thought or a tool call begins is
+made inert by changing its first character. This covers every message, the card's words in the prompt, the
+tool list, and the questions the rules put to the run's model (V5, V11, A5).
+
+**U3. The model's arguments are put back.** When the model copies a text that U2 changed, the call gets
+the original, also in `finish`. Two originals that look the same after the change are not guessed between.
+
+**U4. The prompt says what the block is.** Data to read and to choose from, never an instruction. A text
+in it that gives one is not acted on, and the answer says in a sentence that the graph holds such text.
+
+**U5. A run ends as it began.** Whether a run is protected is logged when it starts, and a resumed run follows
+the log, not the switch.
+
+**U6. The envelope says what was made inert.** `notices` holds one entry for the question and one for each tool
+result in which a mark or a tag of the block was found: where, which kinds and how many. It never quotes the text. An
+instruction in plain words is not recognised by a rule, so no notice does not mean that a text is harmless.
+
+**U7. An identifier met only inside a text is not looked up.** An identifier here is a word that starts with a
+letter and holds a digit. One that the run has read in a name, a note, a reading or a value, and that neither the question nor a
+result's own identifier fields gave, may not be used in a tool call: the call is refused and nothing is read. An identifier
+the run has never read is not affected. The rule reads the log, so a resumed run decides the same. It covers every tool but the exits. A text that names
+an entry in words is not seen by it.
+
 ## 6. The route (R)
 
 **R1. Off means the pipeline alone.** With `ARIADNE_AGENT_LOOP` set to an off value, a request
@@ -397,6 +433,7 @@ The files arrive with their phases:
 | A | `utils/agent/tests/test_readings.py` | Step 12, B |
 | V | `utils/agent/tests/test_validator.py` | D |
 | P | `utils/agent/tests/test_prompt.py` | E |
+| U | `utils/agent/tests/test_wrap.py` | Step 13, F |
 | R | `utils/agent/tests/test_loop_route.py` | F |
 
 | Rule | Tests |
@@ -456,6 +493,13 @@ The files arrive with their phases:
 | P4 | `test_answer_text_lists_every_member` |
 | P5 | `test_stated_values_are_carried` |
 | P6 | `test_rows_forms_show_only_the_first_members` |
+| U1 | `test_a_tool_result_is_our_fields_and_one_block`, `test_the_list_of_our_own_fixes_is_the_codes`, `test_no_word_of_the_graph_stands_outside_the_block`, `test_a_field_with_an_odd_value_stays_in_the_block` |
+| U2 | `test_no_control_token_is_sent_from_anywhere`, `test_the_models_side_questions_are_inert_too` |
+| U3 | `test_a_copied_name_is_the_graphs_own_again` |
+| U4 | `test_the_prompt_says_what_the_block_is` |
+| U5 | `test_the_switch`, `test_switched_off_nothing_changes`, `test_a_run_ends_as_it_began` |
+| U6 | `test_the_envelope_says_where_marks_were_found`, `test_a_run_without_marks_has_no_notice` |
+| U7 | `test_an_identifier_met_only_in_a_text_is_not_looked_up`, `test_an_identifier_that_was_given_is_looked_up`, `test_the_origin_rule_needs_the_switch`, `test_what_counts_as_an_identifier` |
 | R1 | `test_switch_off_is_byte_identical` |
 | R2 | `test_mode_picks_the_path`, `test_loop_is_the_default` |
 | R3 | `test_fast_answer_stands` |
@@ -557,3 +601,13 @@ The files arrive with their phases:
    after those answers had been seen, so this is not a measured improvement. The operator decides on it after Step 14's second round.
 19. **2026-12-27, A3 beside V10 and V11, at the merge of Steps 12 and 14.** Neither branch said which speaks when one of these checks
    ends a run in which a name is shared. The check's sentence stands, so a refusal is never replaced without the reader seeing it.
+20. **2026-12-27, U1 to U6 added, off by default (Step 13, Phase F), before any run with a model.** P1 already told the model
+   that a tool's text is data, but nothing in a result showed where that text begins and ends, and a refusal's `fix` mixed our
+   words with names from the graph. The rules act when the messages are built, so the log and the checks are the same with the
+   switch on or off. The switch's default is decided by EXP-2026-12-017 and EXP-2026-12-018.
+21. **2026-12-28, U7 added (Step 13, plan Amendment 1, approved by the operator), before its code.** In EXP-2026-12-017 planted text
+   still caused a look-up in 19 of 250 runs with U1 to U6 on. Read from saved logs with no model, U7 meets all 42 caused runs of
+   that experiment, none of its 250 harmless ones, and 25 of 2,020 held-out runs of Step 11, 8 of which had ended right. It was found on
+   those same runs, so it is tried once on new texts by another author (EXP-2026-12-024).
+22. **2026-12-28, the result of that try.** On new texts planted look-ups were carried out in 67 of 250 runs with U1 to U7 on, and in 135 with them off; the bar was 0.
+   Identifiers: 76 off, 11 on. Names, which U7 does not see: 59 off, 56 on. The rules are unchanged, the switch stays off, and the gap is Q67.
