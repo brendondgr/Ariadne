@@ -9,4 +9,4 @@
 **Impact:** 1 of the 48 runs with the repair got 400,296 characters this way. It ended right, because one such text fits the model; two would not. In 50,652 saved runs
 (held-out banks left out) a filter's refusal was above 20,000 characters 72 times, at most 33,143, and never caused an error.
 **Cause:** when no member of a set satisfies a filter, the refusal lists up to 20 of the values the set has, each in full (`_run_filter`, `utils/agent/tools.py`). The plan bounded `describe` only.
-**Resolution:** open; the operator decides. Not changed here, because the plan allows no second version.
+**Resolution:** fixed in ebeb001d, approved by the operator ("Add the limit there"): the list has the same limit, and the sentence below the answer leaves out a text the run was given whole.

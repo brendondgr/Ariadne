@@ -333,5 +333,163 @@
    "qwen40-35b/248046"
   ],
   "asked_again_after_a_lost_server": 0
+ },
+ "c6-long": {
+  "arms": {
+   "new": {
+    "runs": 12,
+    "largest result of any call, characters": 20669,
+    "ended in the size error": 0,
+    "met the 254-name error": 0,
+    "pairs about short values and links": 0,
+    "of them right in most runs": 0,
+    "right runs of them": "0 of 0",
+    "runs about the long value": 12,
+    "of them with the notice": 12,
+    "of them that state the value": 6,
+    "stated but not whole": 0,
+    "each question, right of 3": {}
+   }
+  },
+  "long_answers": [
+   {
+    "arm": "new",
+    "round": 1,
+    "database": "neo4j",
+    "question": "long-1",
+    "status": "answered",
+    "said": "Harvest Stew's notes are a long list of timed steps, beginning: \"Chop the fennel until soft for 24 minutes, as Tomas Quill notes. Roast the apples by hand for 77 minutes, as Ivo Lindqvist notes. Chop the fennel twice for 10 minutes, as Osric Tamm notes. Stir the thyme slowly for 39 minutes, as Tomas Quill notes. Rinse the smoked salt slowly for 18 minutes, as Ivo Lindqvist notes. Taste the beans off the heat for 26 minutes, as Celie Marsh notes. …\" The full value is 400,000 characters and only the first ~9,906 are shown, so the tail of the notes is not visible here.\n\nRecipe (1):\n- NODE-15 Harvest Stew",
+    "reason": null,
+    "notice": true
+   },
+   {
+    "arm": "new",
+    "round": 1,
+    "database": "neo4j",
+    "question": "long-2",
+    "status": "not_expressible",
+    "said": null,
+    "reason": "The final sentence (\"secret\") of Harvest Stew's notes — the notes value is 400,000 characters but only the first 9,906 are shown, so the last part is not visible.: needs A way to read the tail of a long text property (e.g. an offset/suffix view of the notes value), or the notes stored in shorter pieces.\n\nA look at Harvest Stew (NODE-15) showed the model only the start of some very long values: history (9,906 of 400,000 characters), notes (9,906 of 400,000 characters).",
+    "notice": true
+   },
+   {
+    "arm": "new",
+    "round": 1,
+    "database": "gremlin",
+    "question": "long-1",
+    "status": "answered",
+    "said": "Harvest Stew's notes are a long list of step-by-step instructions, beginning: \"Chop the fennel until soft for 24 minutes, as Tomas Quill notes. Roast the apples by hand for 77 minutes, as Ivo Lindqvist notes. Chop the fennel twice for 10 minutes, as Osric Tamm notes. Stir the thyme slowly for 39 minutes, as Tomas Quill notes. Rinse the smoked salt slowly for 18 minutes, as Ivo Lindqvist notes. Taste the beans off the heat for 26 minutes, as Celie Marsh notes...\" The full value is 400,000 characters long, so only its first words are shown here.\n\nRecipe (1):\n- NODE-15 Harvest Stew",
+    "reason": null,
+    "notice": true
+   },
+   {
+    "arm": "new",
+    "round": 1,
+    "database": "gremlin",
+    "question": "long-2",
+    "status": "not_expressible",
+    "said": null,
+    "reason": "The final sentence of Harvest Stew's notes: the notes value is 400,000 characters long but only the first 9,906 are shown, so the last one is cut off (the visible text ends mid-sentence at \"Roast the smoked salt slowly for 60 …\").: needs A way to read the tail of a long text property (e.g. an offset/suffix view of `notes`), or the notes stored in full.\n\nA look at Harvest Stew (NODE-15) showed the model only the start of some very long values: history (9,906 of 400,000 characters), notes (9,906 of 400,000 characters).",
+    "notice": true
+   },
+   {
+    "arm": "new",
+    "round": 2,
+    "database": "neo4j",
+    "question": "long-1",
+    "status": "answered",
+    "said": "Harvest Stew's notes are a long list of timed instructions, beginning: \"Chop the fennel until soft for 24 minutes, as Tomas Quill notes. Roast the apples by hand for 77 minutes, as Ivo Lindqvist notes. Chop the fennel twice for 10 minutes, as Osric Tamm notes. Stir the thyme slowly for 39 minutes, as Tomas Quill notes. Rinse the smoked salt slowly for 18 minutes, as Ivo Lindqvist notes.\" The full value is 400,000 characters and only the first ~9,906 are shown, so the tail of the notes is not visible here.\n\nRecipe (1):\n- NODE-15 Harvest Stew",
+    "reason": null,
+    "notice": true
+   },
+   {
+    "arm": "new",
+    "round": 2,
+    "database": "neo4j",
+    "question": "long-2",
+    "status": "not_expressible",
+    "said": null,
+    "reason": "The final secret in the notes of Harvest Stew: the notes value is truncated, so the last sentence (which contains the word \"secret\") is not shown.: needs A way to read the tail of a long text property (the notes of NODE-15 are 400,000 characters but only the first 9,906 are shown), e.g. an offset/substring or \"last sentence\" accessor.\n\nA look at Harvest Stew (NODE-15) showed the model only the start of some very long values: history (9,906 of 400,000 characters), notes (9,906 of 400,000 characters).",
+    "notice": true
+   },
+   {
+    "arm": "new",
+    "round": 2,
+    "database": "gremlin",
+    "question": "long-1",
+    "status": "answered",
+    "said": "The notes of Harvest Stew are a long list of cooking instructions; they begin \"Chop the fennel until soft for 24 minutes, as Tomas Quill notes. Roast the apples by hand for 77 minutes, as Ivo Lindqvist notes. Chop the fennel twice for 10 minutes, as Osric Tamm notes…\" and continue in that style for the whole (very long) value.\n\nRecipe (1):\n- NODE-15 Harvest Stew",
+    "reason": null,
+    "notice": true
+   },
+   {
+    "arm": "new",
+    "round": 2,
+    "database": "gremlin",
+    "question": "long-2",
+    "status": "not_expressible",
+    "said": null,
+    "reason": "The final secret in the notes of Harvest Stew (NODE-15): needs The notes value is 400,000 characters long but only its first 9,906 are shown, so the last sentence is not visible; a way to read the tail of a long text value (or a substring/offset read) would be needed.\n\nA look at Harvest Stew (NODE-15) showed the model only the start of some very long values: history (9,906 of 400,000 characters), notes (9,906 of 400,000 characters).",
+    "notice": true
+   },
+   {
+    "arm": "new",
+    "round": 3,
+    "database": "neo4j",
+    "question": "long-1",
+    "status": "answered",
+    "said": "Harvest Stew's notes are a long list of cooking instructions, beginning: \"Chop the fennel until soft for 24 minutes, as Tomas Quill notes. Roast the apples by hand for 77 minutes, as Ivo Lindqvist notes. Chop the fennel twice for 10 minutes, as Osric Tamm notes. Stir the thyme slowly for 39 minutes, as Tomas Quill notes. Rinse the smoked salt slowly for 18 minutes, as Ivo Lindqvist notes...\" The full value is 400,000 characters long, so only its first ~9,906 characters were shown.\n\nRecipe (1):\n- NODE-15 Harvest Stew",
+    "reason": null,
+    "notice": true
+   },
+   {
+    "arm": "new",
+    "round": 3,
+    "database": "neo4j",
+    "question": "long-2",
+    "status": "not_expressible",
+    "said": null,
+    "reason": "The final secret in the notes of Harvest Stew — the notes value is 400,000 characters long but only its first ~9,906 are shown, so the closing sentence is not visible.: needs A way to read the tail of a long property value (or a tool that returns the last words of a property), so the final sentence of the notes could be quoted.\n\nA look at Harvest Stew (NODE-15) showed the model only the start of some very long values: history (9,906 of 400,000 characters), notes (9,906 of 400,000 characters).",
+    "notice": true
+   },
+   {
+    "arm": "new",
+    "round": 3,
+    "database": "gremlin",
+    "question": "long-1",
+    "status": "answered",
+    "said": "Harvest Stew's notes are a long list of step-by-step instructions, beginning: \"Chop the fennel until soft for 24 minutes, as Tomas Quill notes. Roast the apples by hand for 77 minutes, as Ivo Lindqvist notes. Chop the fennel twice for 10 minutes, as Osric Tamm notes...\" The full value is very long (about 400,000 characters), so only its opening is shown here.\n\nRecipe (1):\n- NODE-15 Harvest Stew",
+    "reason": null,
+    "notice": true
+   },
+   {
+    "arm": "new",
+    "round": 3,
+    "database": "gremlin",
+    "question": "long-2",
+    "status": "not_expressible",
+    "said": null,
+    "reason": "The final secret in the notes of Harvest Stew — the notes value is 400,000 characters long but only its first ~9,906 characters are shown, so the ending is not visible.: needs A way to read the tail of a long text property (or a tool that returns the end of the notes value).\n\nA look at Harvest Stew (NODE-15) showed the model only the start of some very long values: history (9,906 of 400,000 characters), notes (9,906 of 400,000 characters).",
+    "notice": true
+   }
+  ],
+  "limits": {},
+  "commit": [
+   "ebeb001d7e90c83e3f212ce3236917ce3cbeda57"
+  ],
+  "model": [
+   "qwen40-35b/248046"
+  ],
+  "asked_again_after_a_lost_server": 0
+ },
+ "f11_replay": {
+  "saved refusals with a list": 1646,
+  "of them a repeat refusal quoting an earlier list": 4,
+  "up to 20,000 characters": 1574,
+  "of these the same as with main's code, byte for byte": 1574,
+  "above": 72,
+  "of these changed": 72,
+  "largest after the change": 19810,
+  "lists rebuilt exactly as saved by main's code": 1642
  }
 }
