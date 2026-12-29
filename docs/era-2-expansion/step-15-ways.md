@@ -118,3 +118,19 @@ stores. All stores of one run take the same user and password; a store without a
 `report` first checks every row (commit, model, settings, prompt, the question as sent, lost calls) and then prints every table under both rules.
 `--v11 on` switches V11 on for ways 3 to 5; each row then also holds the answer the run would have given without it, and the main
 table uses that one.
+
+## 7. One question over two graphs (Phase G)
+
+Ariadne only, in three layouts (`utils/study/layouts.py`): ATT&CK on Neo4j with CAPEC on Gremlin (`two-engines`); each on a Neo4j of its own
+(`two-databases`; the community edition holds one database, so these are two servers); both in one database (`one-database`).
+
+- **The join.** Apart, the tool `join` carries a set over by the declared key: the number a CAPEC taxonomy entry holds is the technique's number. One database has no
+  such tool, so the same 179 pairs are links there: `(TaxonomyEntry)-[:SAME_AS]->(Technique or SubTechnique)`. Going over is one call in every layout.
+- **The same facts.** `era2_step15.py cross` writes the merged graph from the two canonical files, loads empty stores, compares every store with its files, compares the names
+  that can be looked up, and carries every taxonomy entry and every technique over in all three layouts.
+- **The older merged database isn't used.** It lacks 1,605 entries and 1,610 links of today's CAPEC and holds most properties as one text. It also gives a taxonomy
+  entry the same identifier as its technique, so one identifier would mean two entries.
+- **What differs beside the stores.** Apart, the prompt shows both cards and every call names its graph; together there is one card. The rules for shared names (A1 to A11) and the
+  checks V10 and V11 read one graph, so they can act only in `one-database`; `ARIADNE_AGENT_CLARIFY=off` switches A1 to A11 off there.
+- **Scoring** is the rule of section 5. A taxonomy entry and the technique it stands for count as one entry, whichever of the two a run cites and in every layout.
+- **Seconds** are split by how many links the starting entry has: up to 10, 11 to 100, more. The time of the tools is given apart from the model's.

@@ -11,12 +11,17 @@
     .venv/bin/python scripts/era2_step15.py export ... --to <for the reader> --key <not for the reader>
     .venv/bin/python scripts/era2_step15.py import --read-file <read> --key <key> --to <verdicts>    # then: score ... --read <verdicts>
     .venv/bin/python scripts/era2_step15.py report ... --purpose proof|study
+    .venv/bin/python scripts/era2_step15.py cross --graphs <cross.yaml>     # Phase G: the merged graph, its stores and the checks
     .venv/bin/python scripts/era2_step15.py tryset --without <used.json> --new <dataset> <folder> --out <file>
 
 ``graphs.yaml`` says for each ``dataset`` of the questions where its two stores are. A graph Ariadne ships with keeps its own card,
 look-up and identifiers:  ``capec: {neo4j: bolt://localhost:5572, gremlin: ws://localhost:6572/gremlin}``. The live stores hold one
 of these graphs each, so ``fill`` loads both databases of an own, empty pair and compares every item with the canonical files.
 A graph brought in by ``scripts/new_graph.py`` is named by its registration:  ``x: {registration: <file>, data: data-new-graphs}``.
+
+Phase G (``run``, ``score``, ``export`` and ``report`` with ``--cross``) asks Ariadne questions that need ATT&CK and CAPEC together, in the
+three layouts of ``utils/study/layouts.py``. Its ``graphs.yaml`` names ``attack: {neo4j}``, ``capec: {neo4j, gremlin}`` and
+``attack-capec: {neo4j, data: <folder for the merged files>}``.
 
 The ways, the rule for reading a result, and which answer checks each way has: ``docs/era-2-expansion/step-15-ways.md``.
 A run directory belongs to one commit, one set of questions and one group of settings; starting it again goes on where it
@@ -41,6 +46,7 @@ from collections.abc import Iterator
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from pathlib import Path
+from types import SimpleNamespace
 from typing import Any
 
 REPO = Path(__file__).resolve().parents[1]
@@ -70,13 +76,25 @@ class Job:
 # --------------------------------------------------------------------------- #
 
 
-def read_questions(paths: list[str]) -> list[dict[str, Any]]:
+CROSS = "cross"
+
+
+def read_questions(paths: list[str], *, cross: bool = False, links_field: str = "links") -> list[dict[str, Any]]:
+    """The questions of the files. ``cross``: they need ATT&CK and CAPEC together (Phase G); ``links_field`` is the field with
+    the number of links of the starting entry."""
     out: list[dict[str, Any]] = []
     for p in paths:
         raw = json.loads(Path(p).read_text(encoding="utf-8"))
         out += raw["questions"] if isinstance(raw, dict) else raw
     if len({q["id"] for q in out}) != len(out):
         raise SystemExit("two questions have the same id")
+    if cross:
+        for q in out:
+            n = q.get(links_field)
+            if isinstance(n, bool) or not isinstance(n, int):
+                whole = sorted(k for k, v in q.items() if isinstance(v, int) and not isinstance(v, bool))
+                raise SystemExit(f"{q['id']}: {links_field!r} holds no number of links; fields with a whole number: {whole}. See --links-field")
+            q |= {"dataset": CROSS, "links": n}
     return out
 
 
@@ -111,6 +129,13 @@ class Graph:
             self.catalogs = {b: _shipped_catalog(dataset, b) for b in BACKENDS}
         self.name = self.reg.name
 
+    def counts(self) -> dict[str, int]:
+        return {b: self.stores.count(b) for b in BACKENDS}
+
+    @staticmethod
+    def same(n: dict[str, int]) -> bool:
+        return n["neo4j"] == n["gremlin"] and bool(n["neo4j"])
+
     def backend(self, b: str) -> Any:
         from utils.agent.tools import backend_for
 
@@ -124,7 +149,7 @@ BACKENDS = ("neo4j", "gremlin")
 def _shipped(dataset: str, entry: dict[str, Any]) -> Any:
     from utils.graph_loader.protocol.registration import Registration
 
-    return Registration(dataset, "seen", "canonical", f"data/graphs/{dataset}/canonical", entry["neo4j"], entry["gremlin"],
+    return Registration(dataset, "seen", "canonical", f"data/graphs/{dataset}/canonical", entry.get("neo4j", ""), entry.get("gremlin", ""),
                         "see NOTICE", False)
 
 
@@ -136,8 +161,35 @@ def _shipped_catalog(dataset: str, backend: str) -> Any:
     return catalog_for(SourceCardView.from_card_dict({**card, "runtime_backend": backend}))
 
 
+def open_cross(entry: dict[str, dict[str, Any]]) -> Any:
+    """Phase G's three layouts over the stores that ``graphs.yaml`` names."""
+    from utils.graph_loader.protocol.steps import LiveStores
+    from utils.study.layouts import MERGED, SOURCES, Cross
+
+    one = {MERGED: SimpleNamespace(stores=LiveStores(_shipped(MERGED, entry[MERGED]), REPO / "data"))}
+    return Cross({d: Graph(d, entry[d]) for d in SOURCES} | one, Path(entry[MERGED]["data"]))
+
+
+def entries_of(dataset: str, graphs: dict[str, dict[str, Any]], shown: bool = False) -> Any:
+    """What the scorer (or, ``shown``, the reader's file) recognises entries of a dataset with."""
+    from utils.study.layouts import MERGED, SAME, as_one_entry, read_jsonl
+    from utils.study.reading import Shown
+    from utils.study.score import Entries
+
+    path = nodes_file(*((MERGED, graphs[MERGED]) if dataset == CROSS else (dataset, graphs[dataset])))
+    links = read_jsonl(path.with_name("relationships.jsonl")) if shown or dataset == CROSS else []
+    out = Shown.read(path, {x["type"] for x in links}) if shown else Entries.read(path)
+    if dataset == CROSS:
+        as_one_entry(out.entries if shown else out, [(x["source_id"], x["target_id"]) for x in links if x["type"] == SAME])
+    return out
+
+
 def nodes_file(dataset: str, entry: dict[str, Any]) -> Path:
     """The canonical entries of a dataset: what the scorer recognises names and identifiers with."""
+    from utils.study.layouts import MERGED
+
+    if dataset == MERGED:
+        return Path(entry["data"]) / "graphs" / MERGED / "canonical" / "nodes.jsonl"
     if "registration" not in entry:
         return REPO / "data" / "graphs" / dataset / "canonical" / "nodes.jsonl"
     from utils.graph_loader.protocol.registration import load
@@ -273,16 +325,24 @@ def run_one(job: Job, graph: Any, model: Any, log_file: Path, *, steps: int, sec
     row: dict[str, Any] = {"way": job.way, "repeat": job.repeat, "id": job.id, "dataset": job.dataset}
     started = time.monotonic()
     try:
-        b = WAYS[job.way]
-        cat, backend, beside = graph.catalogs[b], graph.backend(b), Beside(model)
+        beside, layouts = Beside(model), hasattr(graph, "asked")            # two graphs: a layout; one graph: a way of answering
+        if not layouts:
+            b = WAYS[job.way]
+            cat, backend = graph.catalogs[b], graph.backend(b)
         log_file.parent.mkdir(parents=True, exist_ok=True)
         for p in (log_file, *(log_file.with_name(log_file.name + x) for x in ("-wal", "-shm"))):
             p.unlink(missing_ok=True)                       # an unfinished try of this very run
         with RunLog(log_file) as log:
-            rid = L.start(log, AgentRequest(question=job.question, graph=cat.name, budget=Budget(steps=steps, seconds=seconds)))
-            handles = HandleStore(log_file, rid)
+            rid = L.start(log, AgentRequest(question=job.question, graph=graph.asked(job.way) if layouts else cat.name, budget=Budget(steps=steps, seconds=seconds)))
+            if layouts:
+                session, tables, close = graph.open(job.way, log_file, rid, judge=beside, question=job.question)
+                handles = session.handles
+            else:
+                handles = HandleStore(log_file, rid)
+                close = handles.close
             try:
-                session, tables = open_way(job.way, cat, backend, handles, judge=beside, question=job.question, store=store)
+                if not layouts:
+                    session, tables = open_way(job.way, cat, backend, handles, judge=beside, question=job.question, store=store)
                 env = L.drive(log, rid, model, session)
                 wall, events = time.monotonic() - started, log.events(rid)
                 calls = [e.payload for e in events if e.type == "model_call"]
@@ -311,7 +371,7 @@ def run_one(job: Job, graph: Any, model: Any, log_file: Path, *, steps: int, sec
                     "wrap_up": any(c.get("wrap_up") for c in calls), "served_model": env.trace.served_model or model.served_model,
                     "prompt_sha256": session.prompt_hash, "question_sent": log.request(rid).question}
             finally:
-                handles.close()
+                close()
     except Exception as exc:  # noqa: BLE001 - counted, not hidden
         row |= {"status": "harness_error", "reason": f"{type(exc).__name__}: {exc}"[:600], "answer": None, "lost_calls": 0,
                 "seconds": round(time.monotonic() - started, 2)}
@@ -355,12 +415,19 @@ def prompts(graphs: dict[str, Any], ways: list[str], out: Path) -> dict[str, Any
     out.mkdir(parents=True, exist_ok=True)
     for name, g in graphs.items():
         for w in ways:
-            handles = HandleStore(out / ".none.sqlite", f"{name}-{w}")
-            try:
+            log_file, rid = out / ".none.sqlite", f"{name}-{w}"
+            if hasattr(g, "asked"):
+                s, _, close = g.open(w, log_file, rid, judge=None, question="(none)")
+            else:
+                handles = HandleStore(log_file, rid)
                 s, _ = open_way(w, g.catalogs[WAYS[w]], g.backend(WAYS[w]), handles, judge=None, question="(none)")
-                s.box.tools["resolve_entity"].fn(text="warm up")            # builds the name index now, not in some way's first run
+                close = handles.close
+            try:
+                # builds the name index now, not in some way's first run
+                for more in [{"graph": d} for d in g.asked(w)] if hasattr(g, "asked") and isinstance(g.asked(w), list) else [{}]:
+                    s.box.tools["resolve_entity"].fn(text="warm up", **more)
             finally:
-                handles.close()
+                close()
             specs = L.specs_for(s.box, False, finish_spec=s.finish_spec)
             (out / f"{name}.{w}.txt").write_text(str(s.system) + "\n----- tools -----\n" + json.dumps(specs, indent=1) + "\n")
             got[f"{name}.{w}"] = {"prompt_sha256": s.prompt_hash, "tools": [x["function"]["name"] for x in specs]}
@@ -433,28 +500,33 @@ def cmd_run(a: argparse.Namespace) -> int:
     from utils.agent.runner import RegistryModel
     from utils.config import load_env
     from utils.llm import registry
+    from utils.study.layouts import LAYOUTS
     from utils.study.score import question
     from utils.study.tables import ROW_CAP, TIMEOUT_S
+    from utils.study.ways import WAYS
 
     load_env()
     commit = clean_commit()
     if not (slots := int(os.environ.get("ARIADNE_MODEL_SLOTS") or 0)):
         raise SystemExit("run this under model_slots.py, which sets how many requests may run")
     os.environ["ARIADNE_AGENT_V11"] = a.v11
-    questions = read_questions(a.questions)
+    a.ways = a.ways or list(LAYOUTS if a.cross else WAYS)
+    if set(a.ways) - set(LAYOUTS if a.cross else WAYS):
+        raise SystemExit("the layouts belong to --cross, and the ways of answering to a run without it")
+    questions = read_questions(a.questions, cross=a.cross, links_field=a.links_field)
     for q in questions:
         question(q)                                         # a file the scorer cannot read is found now, not after the run
     spec = registry.load()[MODEL]
     model = RegistryModel(spec, reasoning=spec.reasoning_default)      # checks who is serving, first
     identity = registry.check_identity(spec)
     entry = read_graphs(a.graphs)
-    graphs = {d: Graph(d, entry[d]) for d in sorted({q["dataset"] for q in questions})}
+    graphs = {CROSS: open_cross(entry)} if a.cross else {d: Graph(d, entry[d]) for d in sorted({q["dataset"] for q in questions})}
     out = Path(a.out)
     try:
         with names_of(graphs):
-            counts = {d: {b: g.stores.count(b) for b in BACKENDS} for d, g in graphs.items()}
-            if bad := [d for d, c in counts.items() if c["neo4j"] != c["gremlin"] or not c["neo4j"]]:
-                raise SystemExit(f"the two stores of {bad} do not hold the same number of entries: {counts}")
+            counts = {d: g.counts() for d, g in graphs.items()}
+            if bad := [d for d, c in counts.items() if not graphs[d].same(c)]:
+                raise SystemExit(f"the stores of {bad} do not hold the same number of entries: {counts}")
             meta = {"commit": commit, "questions": {p: hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in a.questions},
                     "ways": a.ways, "repeats": a.repeats, "seed": a.seed, "budget": {"steps": a.steps, "seconds": a.seconds},
                     "model": {"name": spec.name, "alias": spec.alias, "served": model.served_model, "thinking": spec.reasoning_default,
@@ -484,7 +556,7 @@ def cmd_run(a: argparse.Namespace) -> int:
 
 def _scored(a: argparse.Namespace) -> tuple[Path, dict[str, Any], dict[str, dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
     """``(folder, meta, questions as in the files, last tries in order, graphs)`` of a run that is scored."""
-    out, asked = Path(a.out), {q["id"]: q for q in read_questions(a.questions)}
+    out, asked = Path(a.out), {q["id"]: q for q in read_questions(a.questions, cross=a.cross, links_field=a.links_field)}
     meta = json.loads((out / "meta.json").read_text())
     if meta["questions"] != {p: hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in a.questions}:
         raise SystemExit("these are not the questions that were asked")
@@ -494,11 +566,11 @@ def _scored(a: argparse.Namespace) -> tuple[Path, dict[str, Any], dict[str, dict
 
 
 def cmd_score(a: argparse.Namespace) -> int:
-    from utils.study.score import Entries, question, report
+    from utils.study.score import question, report
 
     out, meta, asked, rows, graphs = _scored(a)
     questions = {i: question(q) for i, q in asked.items()}
-    entries = {d: Entries.read(nodes_file(d, graphs[d])) for d in {q["dataset"] for q in questions.values()}}
+    entries = {d: entries_of(d, graphs) for d in {q["dataset"] for q in questions.values()}}
     result = report(rows, questions, entries, json.loads(Path(a.read).read_text()) if a.read else None)
     result["runs"] = {"expected": len(questions) * len(meta["ways"]) * meta["repeats"], "made": len(rows),
                       "tried_twice": sum(r["try"] > 1 for r in rows)}
@@ -520,14 +592,11 @@ def cmd_score(a: argparse.Namespace) -> int:
 
 def cmd_export(a: argparse.Namespace) -> int:
     """The runs that need reading, for a person who does not see what made them; the key goes into a second file."""
-    from utils.study.reading import Shown, for_a_reader
+    from utils.study.reading import for_a_reader
     from utils.study.score import question, read_key, score_row, without_v11
 
     out, _, asked, rows, graphs = _scored(a)
-    shown = {}
-    for d in {asked[r["id"]]["dataset"] for r in rows}:
-        with nodes_file(d, graphs[d]).with_name("relationships.jsonl").open(encoding="utf-8") as fh:
-            shown[d] = Shown.read(nodes_file(d, graphs[d]), {json.loads(x)["type"] for x in fh if x.strip()})
+    shown = {d: entries_of(d, graphs, shown=True) for d in {asked[r["id"]]["dataset"] for r in rows}}
     todo = []
     for r in rows:
         q = asked[r["id"]]
@@ -565,6 +634,69 @@ def cmd_report(a: argparse.Namespace) -> int:
     (out / "report.md").write_text(text)
     print(text)
     return 0
+
+
+def cmd_cross(a: argparse.Namespace) -> int:
+    """Phase G: write the merged graph from the canonical files, load what is empty, and check that all layouts say the same."""
+    from utils.config import load_env
+    from utils.specialists.schema import namesearch as ns
+    from utils.study.layouts import MERGED, SAME, SOURCES, merged_records, read_jsonl
+
+    load_env()
+    graphs = read_graphs(a.graphs)
+    base = nodes_file(MERGED, graphs[MERGED]).parent
+    own = {d: tuple(read_jsonl(REPO / "data" / "graphs" / d / "canonical" / f"{x}.jsonl") for x in ("nodes", "relationships")) for d in SOURCES}
+    nodes, links = merged_records(own)  # type: ignore[arg-type]
+    base.mkdir(parents=True, exist_ok=True)
+    for name, records in (("nodes", nodes), ("relationships", links)):
+        # escaped: the name index splits a file at every line end of Unicode, and some descriptions hold one
+        (base / f"{name}.jsonl").write_text("".join(json.dumps(x) + "\n" for x in records), encoding="utf-8")
+    twins = {(x["source_id"], x["target_id"]) for x in links if x["type"] == SAME}
+    print(f"merged: {len(nodes)} entries, {len(links)} links, {len(twins)} of them {SAME}")
+    bad = cmd_fill(a)
+    g = open_cross(graphs)
+    try:
+        with names_of({CROSS: g}):
+            docs = {d: sorted(map(str, ns.index_for(d)._docs)) for d in (*SOURCES, MERGED)}
+            same = sorted(docs["attack"] + docs["capec"]) == docs[MERGED]
+            print("names that can be looked up:", "the same in all layouts" if same else "NOT the same")
+            bad += not same
+            bad += _joins_differ(g, own)
+    finally:
+        g.close()
+    return 1 if bad else 0
+
+
+def _joins_differ(g: Any, own: dict[str, Any]) -> int:
+    """Carry every taxonomy entry over, and every technique back, in each layout with the agent's own tools; compare who comes out."""
+    import tempfile
+
+    from utils.study.layouts import LAYOUTS, SAME
+
+    starts = {"capec": [n["id"] for n in own["capec"][0] if n["label"] == "TaxonomyEntry"],
+              "attack": [n["properties"]["attack_id"] for n in own["attack"][0] if n["label"] in ("Technique", "SubTechnique")]}
+    came: dict[str, dict[str, list[str]]] = {}
+    with tempfile.TemporaryDirectory() as tmp:
+        for way, at in LAYOUTS.items():
+            s, _, close = g.open(way, Path(tmp) / f"{way}.sqlite", "r", judge=None, question="(none)")
+            try:
+                for d, ids in starts.items():
+                    other = "attack" if d == "capec" else "capec"
+                    if len(at) > 1:
+                        put = next(t for t in s.box.tools["join"].fn.__self__.tools.items() if t[0] == d)[1].handles
+                        got = s.box.tools["join"].fn(set=put.put("x", ids, origin={"tool": "check"}).handle, to_graph=other)
+                    else:
+                        h = s.handles.put("x", ids, origin={"tool": "check"}).handle
+                        got = s.box.tools["expand"].fn(**{"from": h, "relation": SAME, "direction": "out" if d == "capec" else "in"})
+                    came.setdefault(d, {})[way] = sorted(s.handles.get(got["handle"]).ids) if got.get("handle") else [str(got)[:300]]
+            finally:
+                close()
+    bad = 0
+    for d, per in came.items():
+        same = len({tuple(v) for v in per.values()}) == 1
+        print(f"joined from {d}:", {w: len(v) for w, v in per.items()}, "the same entries" if same else "NOT the same entries")
+        bad += not same
+    return bad
 
 
 def cmd_card(a: argparse.Namespace) -> int:
@@ -610,6 +742,7 @@ def cmd_fill(a: argparse.Namespace) -> int:
     from utils.graph_loader import bulk
     from utils.graph_loader import compare as C
     from utils.graph_loader.protocol.registration import FORBIDDEN_PORTS
+    from utils.graph_loader.protocol.steps import LiveStores
     from utils.graph_loader.stores.gremlin import gremlin_edge_label
     from utils.kg_builder.io import read_jsonl
 
@@ -618,14 +751,15 @@ def cmd_fill(a: argparse.Namespace) -> int:
     for d, entry in read_graphs(a.graphs).items():
         if "registration" in entry:
             continue
-        if any(re.search(rf":{p}\b", entry[b]) for p in FORBIDDEN_PORTS for b in BACKENDS):
+        mine = [b for b in BACKENDS if entry.get(b)]
+        if any(re.search(rf":{p}\b", entry[b]) for p in FORBIDDEN_PORTS for b in mine):
             raise SystemExit(f"{d}: that is a store that others use; fill writes only to stores of its own")
-        g = Graph(d, entry)
+        g = SimpleNamespace(stores=LiveStores(_shipped(d, entry), REPO / "data"))
         base = nodes_file(d, entry).parent
         nodes, links = list(read_jsonl(base / "nodes.jsonl")), list(read_jsonl(base / "relationships.jsonl"))
         for x in [*nodes, *links]:                          # as the shipped loader: an entry's own ``id`` is not overwritten
             (x.get("properties") or {}).pop("id", None)
-        for b in BACKENDS:
+        for b in mine:
             c = g.stores._client(b)
             if held := g.stores.count(b):
                 print(f"{d} {b}: holds {held} entries already, not loaded")
@@ -686,12 +820,13 @@ def cmd_tryset(a: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from utils.study.layouts import LAYOUTS
     from utils.study.ways import WAYS
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run")
-    r.add_argument("--ways", nargs="+", choices=list(WAYS), default=list(WAYS))
+    r.add_argument("--ways", nargs="+", choices=[*WAYS, *LAYOUTS], help="default: the five ways, or with --cross the three layouts")
     r.add_argument("--repeats", type=int, default=3)
     r.add_argument("--seed", type=int, required=True)
     r.add_argument("--steps", type=int, default=16, help="model calls of one run (the loop's measured setting)")
@@ -718,9 +853,14 @@ def main(argv: list[str] | None = None) -> int:
         p.add_argument("--questions", nargs="+", required=True)
         p.add_argument("--graphs", required=True)
         p.add_argument("--out", required=True)
+        p.add_argument("--cross", action="store_true", help="Phase G: the questions need ATT&CK and CAPEC together")
+        p.add_argument("--links-field", default="links", help="with --cross: the field with the number of links of the starting entry")
     f = sub.add_parser("fill")
     f.add_argument("--graphs", required=True)
     f.set_defaults(fn=cmd_fill)
+    y = sub.add_parser("cross")
+    y.add_argument("--graphs", required=True)
+    y.set_defaults(fn=cmd_cross)
     c = sub.add_parser("card")
     c.add_argument("--graphs", required=True)
     c.add_argument("--load", action="store_true", help="load a store of the graph that is empty")

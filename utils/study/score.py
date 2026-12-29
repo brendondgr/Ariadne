@@ -34,6 +34,7 @@ import re
 from collections import Counter, defaultdict
 from collections.abc import Callable, Iterable
 from pathlib import Path
+from statistics import median
 from typing import Any
 
 from utils.study.tables import ENTRY, LINK, MAP
@@ -401,7 +402,7 @@ def question(q: dict[str, Any]) -> dict[str, Any]:
     ids = [e.get("graph_id") or e["id"] for e in q.get("answer_entries") or []]
     use = ids if q["answer_type"] == "ids" and ids else q.get("answer")
     return {"id": q["id"], "dataset": q["dataset"], "group": q.get("group"), "expected_exit": want,
-            "answer_type": q["answer_type"], "answer": use, "named": [n for n in named if n]}
+            "answer_type": q["answer_type"], "answer": use, "named": [n for n in named if n], "links": q.get("links")}
 
 
 # --------------------------------------------------------------------------- #
@@ -519,6 +520,43 @@ def summary(scored: list[dict[str, Any]], way: str) -> dict[str, Any]:
             "seconds": mean("seconds"), "model_seconds": mean("model_seconds")}
 
 
+#: Bins for the number of links of the starting entry (Phase G): up to ten, up to a hundred, more.
+LINKS = ((0, 10), (11, 100), (101, None))
+
+
+def by_links(scored: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Seconds and exact answers of each layout, split by how many links the starting entry has."""
+    out = []
+    for low, high in LINKS:
+        mine = [s for s in scored if s["links"] is not None and s["links"] >= low and (high is None or s["links"] <= high)]
+        for w in dict.fromkeys(s["way"] for s in mine):
+            rows = [s for s in mine if s["way"] == w and s["outcome"] != "lost"]
+            if not rows:
+                continue
+            kept = [s for s in rows if s["outcome"] not in OPEN]
+            row: dict[str, Any] = {"links": f"{low} to {high}" if high else f"{low} or more", "way": w, "questions": len({s["id"] for s in rows}), "runs": len(rows),
+                                   "exact": sum(s["outcome"] == "exact" for s in kept) / len(kept) if kept else None}
+            for k in ("seconds", "model_seconds", "tool_seconds"):
+                got = [s[k] for s in rows if s.get(k) is not None]
+                row[k] = {"mean": round(sum(got) / len(got), 3), "median": round(median(got), 3)} if got else None
+            out.append(row)
+    return out
+
+
+def seconds_between(scored: list[dict[str, Any]], a: str, b: str, key: str) -> dict[str, Any] | None:
+    """Seconds of ``a`` minus those of ``b``: each question's mean over its repeats, paired, with a 95% interval."""
+    got: dict[str, dict[str, list[float]]] = {a: defaultdict(list), b: defaultdict(list)}
+    for s in scored:
+        if s["way"] in got and s["outcome"] != "lost" and s.get(key) is not None:
+            got[s["way"]][s["id"]].append(s[key])
+    both = sorted(got[a].keys() & got[b].keys())
+    if not both:
+        return None
+    d = [sum(got[a][q]) / len(got[a][q]) - sum(got[b][q]) / len(got[b][q]) for q in both]
+    lo, hi = interval(d)
+    return {"a": a, "b": b, "measure": key, "questions": len(both), "difference": round(sum(d) / len(d), 3), "low": round(lo, 3), "high": round(hi, 3)}
+
+
 def gates(scored: list[dict[str, Any]], *, three: tuple[str, str, str, str] = ("free-cypher", "free-gremlin", "ariadne-neo4j",
                                                                              "ariadne-gremlin")) -> dict[str, Any]:
     """G1 to G5 as the plan words them (section 6). ``None`` where the runs needed are not there."""
@@ -536,6 +574,8 @@ def gates(scored: list[dict[str, Any]], *, three: tuple[str, str, str, str] = ("
     return out
 
 
+#: What Phase G compares: apart against together, and the two that are apart.
+LAYOUT_PAIRS = (("two-engines", "one-database"), ("two-databases", "one-database"), ("two-engines", "two-databases"))
 SETTLED = (*ANSWERED, "right_refusal")
 
 
@@ -574,18 +614,18 @@ def report(rows: list[dict[str, Any]], questions: dict[str, dict[str, Any]], ent
             if s["outcome"] == "needs_reading" and said in SETTLED:
                 s |= {"by_a_person": True, **_settled(s, said, x["status"])}
             out.append({"id": r["id"], "way": r["way"], "repeat": r["repeat"], "group": q["group"], "dataset": q["dataset"],
-                        "expected_exit": q["expected_exit"], **{k: r.get(k) for k in ("steps", "tokens", "seconds",
-                                                                                      "model_seconds", "lost_calls")}, **s})
+                        "expected_exit": q["expected_exit"], "links": q.get("links"),
+                        **{k: r.get(k) for k in ("steps", "tokens", "seconds", "model_seconds", "tool_seconds", "lost_calls")}, **s})
         return out
 
     def tables(scored: list[dict[str, Any]]) -> dict[str, Any]:
         ways = [w for w in dict.fromkeys(s["way"] for s in scored)]
         pairs = [("ariadne-neo4j", "free-cypher"), ("ariadne-gremlin", "free-gremlin"), ("ariadne-cypher", "ariadne-neo4j"),
-                 ("ariadne-cypher", "free-cypher")]
+                 ("ariadne-cypher", "free-cypher"), *LAYOUT_PAIRS]
         return {"ways": {w: summary(scored, w) for w in ways},
                 "differences": [d for a, b in pairs for m in MEASURES if (d := difference(scored, a, b, m))],
-                "agreement": [x for x in (agreement(scored, "ariadne-neo4j", "ariadne-gremlin"),
-                                          agreement(scored, "free-cypher", "free-gremlin")) if x],
+                "agreement": [x for x in (agreement(scored, a, b) for a, b in (
+                    ("ariadne-neo4j", "ariadne-gremlin"), ("free-cypher", "free-gremlin"), *LAYOUT_PAIRS)) if x],
                 "gates": gates(scored)}
 
     # the table uses the answer without V11, which is the default; the same runs also give the answer with it
@@ -610,6 +650,9 @@ def report(rows: list[dict[str, Any]], questions: dict[str, dict[str, Any]], ent
     for part in ("dataset", "group"):
         out[f"by_{part}"] = {str(v): {w: summary([s for s in main if s[part] == v], w) for w in dict.fromkeys(s["way"] for s in main)}
                              for v in sorted({s[part] for s in main}, key=str)}
+    if any(s["links"] is not None for s in main):
+        out["by_links"] = by_links(main)
+        out["seconds_between"] = [d for a, b in LAYOUT_PAIRS for k in ("seconds", "tool_seconds") if (d := seconds_between(main, a, b, k))]
     groups: dict[tuple[str, str], list[int]] = defaultdict(list)
     for n, s in enumerate(main):
         groups[s["way"], s["id"]].append(n)

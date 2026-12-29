@@ -91,7 +91,8 @@ def _gates(lenient: dict[str, Any], strict: dict[str, Any]) -> list[str]:
 def write(meta: dict[str, Any], scores: dict[str, Any], rows: list[dict[str, Any]], held: dict[str, list[str]], sittings: list[dict[str, Any]],
           *, purpose: str, asked: dict[str, dict[str, Any]]) -> str:
     proof, ways = purpose == "proof", {k: scores[k]["ways"] for k, _ in RULES}
-    out = [f"# Era 2 Step 15: {'the small proof' if proof else 'the five ways of answering'}", ""]
+    layouts = "by_links" in scores
+    out = [f"# Era 2 Step 15: {'one question over two graphs, three layouts' if layouts else 'the five ways of answering'}{', a small try' if proof else ''}", ""]
     if proof:
         out += ["**This is no result.** It proves that the runner, the scorer and this report work on real data. The questions come from "
                 "graphs and tuning banks that were seen while the ways were built, there are few of them, and no claim may rest on a number below.", ""]
@@ -109,10 +110,22 @@ def write(meta: dict[str, Any], scores: dict[str, Any], rows: list[dict[str, Any
                 [k, "none" if not v else f"{len(v)}: {', '.join(v[:5])}{' ...' if len(v) > 5 else ''}"] for k, v in held.items()]),
             "## Outcomes", "", "Where two numbers stand, the first is the lenient rule and the second the strict one "
             "(`docs/era-2-expansion/step-15-ways.md`, section 5).", "",
-            *_outcomes(ways["main"], ways["strict"]), *_shares(ways["main"], ways["strict"]),
-            "## Gates, under both rules", "", "Differences are paired by question; the 95% interval resamples questions.", "",
-            *_gates(scores["main"]["gates"], scores["strict"]["gates"])]
-    if "gates_if_open_runs_are" in scores:
+            *_outcomes(ways["main"], ways["strict"]), *_shares(ways["main"], ways["strict"])]
+    if layouts:
+        def both(x: dict[str, float] | None) -> str:
+            return "-" if x is None else f"{x['mean']:.2f} / {x['median']:.2f}"
+
+        out += ["## Seconds, by the number of links of the starting entry", "", "Mean / median. \"Stores\" is the time the tools took, most of it in the databases.", "",
+                *_table(["links", "layout", "questions", "runs", "exact, lenient", "seconds", "model", "stores"], [
+                    [x["links"], x["way"], x["questions"], x["runs"], _n(x["exact"]), *(both(x[k]) for k in ("seconds", "model_seconds", "tool_seconds"))]
+                    for x in scores["by_links"]]),
+                *_table(["layout", "minus", "of", "difference in seconds"], [
+                    [x["a"], x["b"], "the whole run" if x["measure"] == "seconds" else "the stores",
+                     f"{x['difference']:+.2f} [{x['low']:+.2f}, {x['high']:+.2f}], {x['questions']} questions"] for x in scores["seconds_between"]])]
+    else:
+        out += ["## Gates, under both rules", "", "Differences are paired by question; the 95% interval resamples questions.", "",
+                *_gates(scores["main"]["gates"], scores["strict"]["gates"])]
+    if "gates_if_open_runs_are" in scores and not layouts:
         g = scores["gates_if_open_runs_are"]
         out += ["The same gates if every run that needs reading were settled at its worst, and at its best:", "",
                 *_table(["gate", "lenient, worst", "lenient, best", "strict, worst", "strict, best"],
@@ -120,7 +133,7 @@ def write(meta: dict[str, Any], scores: dict[str, Any], rows: list[dict[str, Any
     out += ["## Paired differences", "", *_table(["way", "minus", "share", "lenient", "strict"], [
         [a["a"], a["b"], a["measure"].replace("_", " "), *(f"{x['difference']:+.3f} [{x['low']:+.3f}, {x['high']:+.3f}]" for x in (a, b))]
         for a, b in zip(scores["main"]["differences"], scores["strict"]["differences"], strict=True)])]
-    out += ["## The same question on two databases", "", *_table(["ways", "lenient", "strict"], [
+    out += ["## The same question in two layouts" if layouts else "## The same question on two databases", "", *_table(["ways", "lenient", "strict"], [
         [f"{a['a']}, {a['b']}", *(f"{x['same']} of {x['pairs']}" for x in (a, b))]
         for a, b in zip(scores["main"]["agreement"], scores["strict"]["agreement"], strict=True)])]
     if agree := scores.get("only_if_all_agree"):
