@@ -1233,4 +1233,5 @@ readings shortlist as a D4 gate) still need confirming on held-out data.
 - **Why it matters:** a graph whose text others can write can steer what the agent looks at. The protection is off by default,
   and its cost in accuracy is not measured (EXP-2026-12-018 was not run).
 
-**To settle:** a decision by the operator first. The approved try is spent, and any new rule needs new texts.
+**Decided 2026-12-28 by the operator, with the approval of the one try:** if the rule missed, work on it stops and this is reported as a known gap.
+It missed. Taking it up again would need a new decision and new texts.
