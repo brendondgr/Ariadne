@@ -1,0 +1,471 @@
+#!/usr/bin/env python3
+"""The five ways of answering of Era 2 Step 15, as sessions of the one agent loop.
+
+=================  =========  ================================================================
+way                store      tools
+=================  =========  ================================================================
+free-cypher        Neo4j      the look-ups, and ``run_cypher`` in place of the typed tools
+free-gremlin       Gremlin    the look-ups, and ``run_gremlin`` in place of the typed tools
+ariadne-neo4j      Neo4j      Ariadne as shipped (:func:`utils.agent.agent.open_session`)
+ariadne-gremlin    Gremlin    Ariadne as shipped
+ariadne-cypher     Neo4j      Ariadne as shipped, and ``run_cypher``
+=================  =========  ================================================================
+
+Nothing in :mod:`utils.agent` knows of this module. The free ways use the loop's own hooks: a toolbox, a
+prompt, a checker. What is shared and what is not, with the reason for each answer check, is written in
+``docs/era-2-expansion/step-15-ways.md``.
+"""
+
+from __future__ import annotations
+
+import copy
+import dataclasses
+import json
+from collections.abc import Callable
+from typing import Any
+
+from utils.agent import errors as E
+from utils.agent import loop as L
+from utils.agent import prompt as P
+from utils.agent.agent import open_session
+from utils.agent.answer import composer_for
+from utils.agent.catalog import CardModel, Catalog, LabelModel, RelationModel, _fn
+from utils.agent.handles import HandleStore, SetRecord
+from utils.agent.log import Event
+from utils.agent.loop import Verdict, cited, handles_exist
+from utils.agent.runner import ToolBox
+from utils.agent.tools import Tools
+from utils.agent.validator import _MISSING, Validator, _Facts, _key, _same
+from utils.study.guard import NotAllowed
+from utils.study.tables import CypherStore, GremlinStore, QueryFailed, Table, TableStore, find_entries, is_empty, leaves, view
+
+WAYS = {"free-cypher": "neo4j", "free-gremlin": "gremlin", "ariadne-neo4j": "neo4j", "ariadne-gremlin": "gremlin",
+        "ariadne-cypher": "neo4j"}
+FREE = ("free-cypher", "free-gremlin")
+LOOKUPS = ("find_schema", "resolve_entity", "describe")
+QUERY_TOOL = "run_query"        # the origin of a set that a free query made
+
+
+# --------------------------------------------------------------------------- #
+# The same card, with the names a query must use
+# --------------------------------------------------------------------------- #
+
+
+def as_stored(catalog: Catalog) -> Catalog:
+    """The catalog with each link under the name the store has. The typed tools translate a card's name
+    (``PartOf``) to the stored one (``PART_OF``) themselves; someone who writes the query has to be told it.
+    ``expand``'s depth limit is not shown: it is no limit of a query."""
+    m = catalog.model
+    name = {r.name: (r.store_name or r.name) for r in m.relations.values()}
+    rels = {name[r.name]: RelationModel(name[r.name], r.gloss, r.aliases, r.patterns, r.properties, name[r.name])
+            for r in m.relations.values()}
+    labels = {x.name: LabelModel(x.name, x.gloss, x.key, x.properties,
+                                 [dataclasses.replace(o, relation=name[o.relation], repeating=False) for o in x.options])
+              for x in m.labels.values()}
+    return Catalog(CardModel(m.name, m.source_format, m.backend, labels, rels, 1, m.direction_source, None))
+
+
+#: Words of the look-ups that point to a typed tool, and what they say to someone who writes queries.
+_REWORDED = (("to expand or describe", "to describe, or use it in a query"),
+             ("resolve_entity or expand", "resolve_entity or a query"))
+
+
+def _reword(x: Any) -> Any:
+    if isinstance(x, dict):
+        return {k: (_say(v) if k in ("fix", "note", "detail") and isinstance(v, str) else _reword(v))
+                for k, v in x.items() if k != "max_depth"}
+    return [_reword(v) for v in x] if isinstance(x, list) else x
+
+
+def _say(text: str) -> str:
+    for a, b in _REWORDED:
+        text = text.replace(a, b)
+    return text
+
+
+# --------------------------------------------------------------------------- #
+# The query tool
+# --------------------------------------------------------------------------- #
+
+
+class QueryTool:
+    """Runs one read-only query, keeps its whole result under a handle, and shows a bounded view of it."""
+
+    def __init__(self, store: Any, backend: Any, handles: HandleStore, tables: TableStore, *, as_set: bool = False) -> None:
+        self.store, self.backend, self.handles, self.tables, self.as_set = store, backend, handles, tables, as_set
+        self.name = f"run_{store.language.lower()}"
+
+    @property
+    def spec(self) -> dict[str, Any]:
+        lang = self.store.language
+        more = (" When a column holds entries, the handle can also be used as a set in the other tools: the set of the "
+                "first such column.") if self.as_set else ""
+        return _fn(self.name, f"Run one read-only {lang} query on the graph. Returns a handle to the whole result and a "
+                   "view of it: the number of rows, the kinds of entries it holds, and the first rows. An error of the "
+                   "database comes back in full." + more, {"query": {"type": "string", "minLength": 1,
+                                                                "description": f"one {lang} query"}}, ["query"])
+
+    def __call__(self, query: str = "", **other: Any) -> dict[str, Any]:
+        lang = self.store.language
+        if other or not isinstance(query, str) or not query.strip():
+            return E.refusal("invalid_request", f"{self.name} takes one argument, query, as text", "send the query as text",
+                             [E.problem("query", query or sorted(other))])
+        try:
+            t = self.store.run(query)
+        except NotAllowed as exc:
+            return E.refusal("invalid_request", f"the query was not run: {exc}", "write it another way and run it again",
+                             [E.problem("query", "")])
+        except QueryFailed as exc:
+            return E.refusal("invalid_request", str(exc), f"this is what the database said: correct the {lang} and run it "
+                             "again", [E.problem("query", "")])
+        if all(is_empty(x) for r in t.rows for x in r):
+            said = "the query ran and returned no rows" if not t.rows else "the query ran and returned only empty values"
+            return E.refusal("empty", said, "check the direction of each link, the names, and the spelling of each value with "
+                             "describe; if the query says what was asked, the graph holds nothing for it",
+                             [], reason="no_rows", **({"warnings": t.hints} if t.hints else {}))
+        find_entries(t, lambda ids: self.backend.describe_ids(ids, ("name",)))
+        kinds = list(dict.fromkeys(t.kinds.get(i, "") for i in t.ids))
+        rec = self.handles.put("|".join(k for k in kinds if k) or "result", t.ids, complete=not t.capped, query=query,
+                               origin={"tool": QUERY_TOOL, "rows": len(t.rows)})
+        self.tables.put(rec.handle, t)
+        return {"ok": True, **view(rec.handle, t)}
+
+
+# --------------------------------------------------------------------------- #
+# The prompt of the free ways: Ariadne's, with the tools changed
+# --------------------------------------------------------------------------- #
+
+FREE_HEAD = (
+    "You answer questions about one graph by calling tools. You write the {lang} queries yourself, and you never "
+    "list a result's rows yourself: a query returns a handle (such as set:3) and a short view of the result, "
+    "and the caller is given every row of each result you cite when you finish."
+)
+FREE_HOW = (
+    "How to work\n"
+    "1. Find where the question starts. Use resolve_entity for a name or an identifier the question writes.\n"
+    "2. Find the link. Use find_schema with the question's own words, or describe a label, to see its "
+    "relations, their directions, what each one reaches, and its properties.\n"
+    "3. Query it. Use {tool}. Look at the view: do the kinds, the number of rows and the first rows fit the question? "
+    "If not, or if there is an error, correct the query and run it again. You may run as many small queries as you need "
+    "to find out how the graph is built before you write the one that answers. "
+    "To read the properties of one entity, describe its id.\n"
+    "4. End the run with exactly one exit, called alone."
+)
+FREE_EXITS = {
+    "finish": (
+        "finish(answer, handles): the results you hold answer the question. Write one or two sentences, and cite "
+        "the handle of each result that is the answer. Put any property value you state in `values`. If a tool "
+        "told you the result is empty and that is the honest answer, finish with no handles and say so."),
+    "not_expressible": (
+        "not_expressible(part, needs): the question asks for something this graph does not hold, or that no query on it "
+        "can work out: a kind of thing, a link or a property that is not on the card. Say which part, and "
+        "what would be needed. Use this exit instead of answering a narrower or a different question."),
+}
+ANSWER_QUERY = (
+    "The query you cite\n"
+    "- Its whole result is the answer, so it must return what was asked and nothing else. For entries, return each "
+    "entry's identifier and name, each entry once. For a number, return the number. For a property, return its value.\n"
+    "- Do not put a limit on it, unless the question asks for a number of entries. The view is short; the result is kept whole.\n"
+    "- Leave out the entry the question starts from, unless it is part of what was asked.\n"
+    "- If several entries share the name the question uses and it does not say which one, run the query for each of "
+    "them and cite each result."
+)
+
+CYPHER_NOTES = """Writing Cypher (Neo4j 5.26, Cypher 5)
+- An entry's identifier is {ids}. It is a property: do not use id() or elementId().
+- The arrow matters. (a)-[:R]->(b) and (a)<-[:R]-(b) are different; describe shows which way each relation goes. Leave the arrow out only when the question means both ways.
+- One entry can be reached by several paths. Use RETURN DISTINCT, and count(DISTINCT x).
+- Text comparison is exact and case-sensitive. For parts of a text: toLower(n.name) CONTAINS 'word'.
+- A property of type list holds several values: 'x' IN n.prop. A property an entry does not have is null; test it with IS NULL or IS NOT NULL.
+- There is no GROUP BY and no HAVING: the other returned columns are the groups, and WITH ... WHERE filters after counting.
+- "Without" and "not": WHERE NOT EXISTS {{ (a)-[:R]->(:Label) }}. The number of links: COUNT {{ (a)-[:R]->() }}. The length of a list: size(list).
+- Several steps along one relation: (a)-[:R*1..5]->(b).
+- One statement for each call, with the values written into it: there are no parameters, and APOC is not installed.
+- If a query on an entry returns nothing, check the entry's identifier first, then the arrow, then the label at the other end.
+
+Examples, on another graph (Bakery, Baker, Bread; (Bakery)-[:SELLS]->(Bread), (Baker)-[:WORKS_AT]->(Bakery), (Baker)-[:TRAINED]->(Baker))
+- Which breads does bakery b7 sell?
+  MATCH (:Bakery {{id: 'b7'}})-[:SELLS]->(x:Bread) RETURN DISTINCT x.id, x.name
+- Who trained baker k2? (the arrow points at k2)
+  MATCH (x:Baker)-[:TRAINED]->(:Baker {{id: 'k2'}}) RETURN DISTINCT x.id, x.name
+- Which breads with rye are sold where baker k2 works, but not at bakery b7?
+  MATCH (:Baker {{id: 'k2'}})-[:WORKS_AT]->(:Bakery)-[:SELLS]->(x:Bread) WHERE 'rye' IN x.grains AND NOT EXISTS {{ (:Bakery {{id: 'b7'}})-[:SELLS]->(x) }} RETURN DISTINCT x.id, x.name
+- How many bakeries sell more than ten breads?
+  MATCH (b:Bakery)-[:SELLS]->(x:Bread) WITH b, count(DISTINCT x) AS n WHERE n > 10 RETURN count(b) AS bakeries"""
+
+GREMLIN_NOTES = """Writing Gremlin (TinkerPop 3.8 server, Groovy syntax, TinkerGraph)
+- An entry's identifier is {ids}. It is a property: do not use hasId(), T.id or id(), which are the server's own numbers.
+- The direction matters. out('R') follows the link, in('R') goes against it; describe shows which way each relation goes. Use both('R') only when the question means both ways.
+- One entry can be reached by several paths. Use dedup() before you return or count.
+- Inside a step, start with __. when the step is in, as, is, not or values: where(__.in('R')), not(__.out('R')).
+- Text comparison is exact and case-sensitive. For parts of a text: has('name', TextP.containing('word')), or has('name', TextP.regex('(?i)word')).
+- A property of type list is stored as one list, so has('prop', 'x') does not look inside it. Use filter(__.values('prop').unfold().is('x')).
+- by('prop') leaves out what an entry does not have. To keep the column: by(coalesce(__.values('prop'), constant(''))). Test with has('prop') or hasNot('prop').
+- To name what you return: project('id', 'name').by('id').by('name'). To count for each entry: project('id', 'n').by('id').by(__.out('R').dedup().count()).
+- To compare with an earlier step: as('a') ... where(neq('a')). To take another set away: where(not(__.in('R').has('id', 'x1'))).
+- Several steps along one relation: repeat(__.out('R')).emit().times(5).dedup().
+- Only reading steps can be used: no lambdas, no Java or Groovy calls. Order with order().by('name', desc).
+- Misspelt names give an empty result and no error. If a query on an entry returns nothing, check the entry's identifier first, then the direction, then the label at the other end.
+
+Examples, on another graph (Bakery, Baker, Bread; Bakery -SELLS-> Bread, Baker -WORKS_AT-> Bakery, Baker -TRAINED-> Baker)
+- Which breads does bakery b7 sell?
+  g.V().has('Bakery', 'id', 'b7').out('SELLS').hasLabel('Bread').dedup().project('id', 'name').by('id').by('name')
+- Who trained baker k2? (the link points at k2)
+  g.V().has('Baker', 'id', 'k2').in('TRAINED').hasLabel('Baker').dedup().project('id', 'name').by('id').by('name')
+- Which breads with rye are sold where baker k2 works, but not at bakery b7?
+  g.V().has('Baker', 'id', 'k2').out('WORKS_AT').out('SELLS').hasLabel('Bread').filter(__.values('grains').unfold().is('rye')).where(__.not(__.in('SELLS').has('id', 'b7'))).dedup().project('id', 'name').by('id').by('name')
+- How many bakeries sell more than ten breads?
+  g.V().hasLabel('Bakery').where(__.out('SELLS').hasLabel('Bread').dedup().count().is(gt(10))).count()"""
+
+#: Way 5: Ariadne's prompt says that no query is ever written, which is not so here.
+MIXED_HEAD = (P.HEAD.replace("You never write a query, and you never", "You never", 1).rstrip()
+              + " One tool, run_cypher, runs a query you write: use it only for what the other tools cannot say.")
+MIXED_NOTE = (
+    "When to write a query\n"
+    "- Use the other tools first: they check names, directions and kinds for you.\n"
+    "- Use run_cypher when the question needs something they cannot do: a calculation, a comparison between entries, a "
+    "condition on several links at once, a path of unknown length. Try it before you say not_expressible.\n"
+    "- A result it returns can be cited like any other set.")
+
+
+def id_words(backend: Any, catalog: Catalog) -> str:
+    """Where a query finds the identifiers the look-ups give: ``its `id` ``, or the first a node has of several."""
+    own = list(backend.id_props)
+    if len(own) > 1:
+        known = set(catalog.properties())
+        own = [p for p in own if p in known] or own
+    return "`" + "`, or where it has none `".join(own) + "`"
+
+
+def notes_for(language: str, backend: Any, catalog: Catalog) -> str:
+    text = {"Cypher": CYPHER_NOTES, "Gremlin": GREMLIN_NOTES}[language]
+    ids = id_words(backend, catalog)
+    return text.format(ids=ids) if language == "Cypher" else text.replace("{ids}", ids)
+
+
+def free_prompt(catalog: Catalog, specs: list[dict[str, Any]], tool: QueryTool, notes: str) -> str:
+    """Ariadne's prompt, part for part (:func:`utils.agent.prompt.system_prompt`), for a run that writes queries."""
+    lang = tool.store.language
+    return "\n\n".join([
+        FREE_HEAD.format(lang=lang), "The graph\n" + catalog.summary(), FREE_HOW.format(tool=tool.name),
+        "Tools\n" + "\n".join(P.tool_lines(specs)), notes, ANSWER_QUERY,
+        "Exits\n" + "\n".join(f"- {FREE_EXITS[e]}" for e in ("finish", "not_expressible")), P.RULES]) + "\n"
+
+
+def mixed_prompt(system: str, catalog: Catalog, specs: list[dict[str, Any]], notes: str) -> str:
+    """Ariadne's own prompt with three changes: the head, the tool's line, and when and how to write a query."""
+    old_tools = system[system.index("Tools\n"):system.index("\n\nExits\n")]
+    out = system.replace(P.HEAD, MIXED_HEAD, 1).replace(
+        old_tools, "Tools\n" + "\n".join(P.tool_lines(specs)) + "\n\n" + MIXED_NOTE + "\n\n" + notes, 1)
+    if MIXED_HEAD not in out or MIXED_NOTE not in out:
+        raise ValueError("Ariadne's prompt has changed: way 5 must be written again")
+    return out
+
+
+FREE_FINISH = copy.deepcopy(L.FINISH_SPEC)
+FREE_FINISH["function"]["description"] = (
+    "End the run with the answer. Cite the handles of the results that are the answer: the caller is given every row of "
+    "each cited result, so do not list rows yourself. `values` holds any property values the answer states.")
+FREE_NOT_EXPRESSIBLE = copy.deepcopy(L.NOT_EXPRESSIBLE_SPEC)
+FREE_NOT_EXPRESSIBLE["function"]["description"] = (
+    "Say that part of the question cannot be answered from this graph, and what would be needed. This ends the run.")
+
+
+# --------------------------------------------------------------------------- #
+# The answer checks
+# --------------------------------------------------------------------------- #
+
+
+def _texts(t: Table) -> list[str]:
+    """What the result says that is no entry: the property values it read."""
+    ids = {i for v in t.entries.values() for i in v}
+    out = []
+    for r in t.rows:
+        for x in (y for c in r for y in leaves(c)):
+            out += [str(v) for v in x["props"].values()] if isinstance(x, dict) else [] if x is None or str(x) in ids else [str(x)]
+    return out
+
+
+class TableValidator(Validator):
+    """Ariadne's checks, for a run in which queries made some of the sets. A run without a query's result is
+    checked by :class:`Validator` alone, unchanged."""
+
+    tables: TableStore
+
+    def _tables(self, records: list[SetRecord]) -> dict[str, Table]:
+        return {r.handle: t for r in records if r.origin.get("tool") == QUERY_TOOL and (t := self.tables.get(r.handle)) is not None}
+
+    # V3: a result with rows is not empty, also when it is a number and holds no entry
+    def _v3(self, request: Any, args: dict[str, Any], records: list[SetRecord], facts: _Facts) -> Verdict | None:
+        mine = self._tables(records)
+        rest = [r for r in records if r.handle not in mine]
+        return None if records and not rest else super()._v3(request, args, rest, facts)
+
+    # V4: an identifier is allowed when any column of a cited result holds it; a value, when a result the run read holds it
+    def _v4(self, request: Any, args: dict[str, Any], records: list[SetRecord], facts: _Facts) -> Verdict | None:
+        every = self.tables.all()
+        if not every:
+            return super()._v4(request, args, records, facts)
+        for h, t in self._tables(records).items():
+            facts.named |= {i for v in every[h].entries.values() for i in v}
+            facts.read_texts += _texts(t)
+        facts.seen += " " + " ".join(_key(json.dumps(t.rows, ensure_ascii=False, default=str)) for t in every.values())
+        left = [v for v in args.get("values") or [] if not (isinstance(v, dict) and self._in_a_result(v.get("value"), every))]
+        return super()._v4(request, {**args, "values": left}, records, facts)
+
+    @staticmethod
+    def _in_a_result(value: Any, tables: dict[str, Table]) -> bool:
+        def same(x: Any) -> bool:
+            return any(_same(v, value) for v in [*x["props"].values(), x.get("name")]) if isinstance(x, dict) else _same(x, value)
+
+        return value is not None and any(_same(c, value) if not isinstance(c, dict) else any(map(same, leaves(c)))
+                                         for t in tables.values() for r in t.rows
+                                         for cell in r for c in (cell, *(leaves(cell) if isinstance(cell, (list, dict)) else ())))
+
+    def _confirmed(self, args: dict[str, Any], facts: _Facts) -> list[dict[str, Any]]:
+        every = self.tables.all()
+        out = super()._confirmed(args, facts)
+        done = {(v["id"], v["property"]) for v in out}
+        return out + [{"id": str(v.get("id")), "property": str(v.get("property")), "value": v["value"]}
+                      for v in args.get("values") or [] if every and isinstance(v, dict) and v.get("value") is not None
+                      and (str(v.get("id")), str(v.get("property"))) not in done and self._in_a_result(v["value"], every)
+                      and facts.value(self._stored(str(v.get("id"))), str(v.get("property"))) is _MISSING]
+
+    # V5: the kinds of a result are the kinds of every column
+    def _v5(self, request: Any, args: dict[str, Any], records: list[SetRecord], facts: _Facts) -> Verdict | None:
+        mine = self._tables(records)
+        for h, t in mine.items():
+            facts.kinds[h] = {t.kinds[i] for v in t.entries.values() for i in v if t.kinds.get(i)}
+            if not facts.kinds[h]:
+                return None                                 # a number or a value: no kinds, no evidence
+        v = super()._v5(request, args, records, facts)
+        if v is not None and not v.ok and v.refusal and mine:
+            v.refusal["fix"] = v.refusal["fix"].replace("expand to that kind (to_label), then cite the set it returns",
+                                                        "return entries of that kind, then cite that result")
+        return v
+
+    # V10 reads the steps of expand; what a query followed is not known, as after a join of two graphs
+    def _v10(self, request: Any, records: list[SetRecord], events: list[Event], handles: HandleStore) -> Verdict | None:
+        return None if self.tables.all() else super()._v10(request, records, events, handles)
+
+
+class FreeValidator(TableValidator):
+    """The checks a free way gets: V2 to V5, and the part of V9 that needs no typed step."""
+
+    def __call__(self, request: Any, args: dict[str, Any], events: list[Event], handles: HandleStore) -> Verdict:
+        v = handles_exist(request, args, events, handles)                       # V2
+        if not v.ok:
+            return v
+        records = [handles.get(h) for h in cited(args)]
+        facts = _Facts(events)
+        for step in (self._v3, self._v4):
+            v2 = step(request, args, records, facts)
+            if v2 is not None and (not v2.ok or v2.status == "insufficient"):
+                return v2
+        values = tuple(self._confirmed(args, facts))
+        v2 = self._only_the_start(records, events, values) or self._v5(request, args, records, facts)
+        return v2 or Verdict(True, "V5", facts.judged, values=values)
+
+    def _only_the_start(self, records: list[SetRecord], events: list[Event], values: tuple[Any, ...]) -> Verdict | None:
+        """V9 (a): the answer cites only the entry it started from, after a query about it came back empty."""
+        if not records or values or any(r.origin.get("tool") != "resolve_entity" for r in records):
+            return None
+        calls = {e.payload["id"]: e.payload for e in events if e.type == "tool_call"}
+        own = {_key(i) for r in records for i in r.ids} | {_key(r.origin.get("text")) for r in records}
+        for e in reversed(events):
+            c = e.payload.get("content") if e.type == "tool_result" else None
+            if isinstance(c, dict) and c.get("reason") == "no_rows":
+                asked = _key((calls.get(e.payload["id"]) or {}).get("arguments", {}).get("query"))
+                if any(x in asked for x in own):
+                    return Verdict(True, "V9", "the answer cites only the entity it started from, after a query about it "
+                                   "returned nothing", status="insufficient", reason=str(c.get("detail")),
+                                   related=tuple(r.handle for r in records))
+        return None
+
+
+# --------------------------------------------------------------------------- #
+# The sessions
+# --------------------------------------------------------------------------- #
+
+
+def _composer(backend: Any, tables: TableStore) -> Callable[..., str]:
+    """P4 for results of queries: the sentence, then every row; other sets as Ariadne lists them."""
+    sets = composer_for(backend)
+
+    def compose(request: Any, sentence: str, records: list[SetRecord]) -> str:
+        plain = [r for r in records if r.origin.get("tool") != QUERY_TOOL]
+        parts = [sets(request, sentence, plain)] if plain else [sentence.strip()]
+        for r in records:
+            t = tables.get(r.handle) if r not in plain else None
+            if t is not None:
+                parts.append("\n".join([" | ".join(t.columns) + f" ({len(t.rows):,} rows" + (", capped)" if t.capped else ")"),
+                                        *("- " + " | ".join(_said(c) for c in row) for row in t.rows)]))
+        return "\n\n".join(p for p in parts if p)
+
+    return compose
+
+
+def _said(c: Any) -> str:
+    if isinstance(c, dict) and "~entry" in c:
+        return f"{c['~entry']} {c.get('name') or ''}".strip()
+    return c if isinstance(c, str) else json.dumps(c, ensure_ascii=False, default=str)
+
+
+def store_for(backend: Any, catalog: Catalog) -> CypherStore | GremlinStore:
+    """The free store over the same connection that Ariadne's own backend uses. ``catalog``: as stored."""
+    if backend.name == "gremlin":
+        return GremlinStore(backend, catalog.labels(), catalog.relations(), catalog.properties())
+    return CypherStore(backend, catalog.labels())
+
+
+def open_way(way: str, catalog: Catalog, backend: Any, handles: HandleStore, *, judge: Any, question: str,
+             name_dataset: str | None = None, store: Any = None) -> tuple[L.Session, Any]:
+    """The session of one way for one run, and the table store of its queries (``None`` for Ariadne as shipped)."""
+    if way not in WAYS:
+        raise ValueError(f"way must be one of {sorted(WAYS)}")
+    if not question:
+        raise ValueError("every way is told the question (rule L12 reads it)")
+    if way not in FREE:
+        session, tools = open_session(catalog, backend, handles, judge=judge, question=question, name_dataset=name_dataset)
+        if way != "ariadne-cypher":
+            return session, None
+        tables = TableStore(handles.path, handles.run_id)
+        tool = QueryTool(store or store_for(backend, as_stored(catalog)), backend, handles, tables, as_set=True)
+        session.box.add(tool.spec, tool)
+        check = TableValidator.for_tools(tools, stop_rule=session.stop_rule, judge=session.check._judge)  # type: ignore[attr-defined]
+        check.tables = tables
+        session.check = check
+        session.compose = _composer(backend, tables)
+        session.system = mixed_prompt(str(session.system), catalog, L.specs_for(session.box, False),
+                                      notes_for("Cypher", backend, catalog))
+        session.prompt_hash = P.prompt_hash(session.system)
+        return session, tables
+
+    cat = as_stored(catalog)
+    tools = Tools(cat, backend, handles, name_dataset=name_dataset, for_loop=True, question=question)
+    tables = TableStore(handles.path, handles.run_id)
+    tool = QueryTool(store or store_for(backend, cat), backend, handles, tables)
+    box = ToolBox()
+    for name, t in tools.toolbox().tools.items():
+        if name in LOOKUPS:
+            box.add(t.spec, _lookup(t.fn, tables))
+    box.add(tool.spec, tool)
+    box.add(FREE_NOT_EXPRESSIBLE, lambda **kw: {"ok": True})        # an exit: the loop handles it
+    check = FreeValidator.for_tools(tools, judge=judge)
+    check.tables = tables
+    system = free_prompt(cat, L.specs_for(box, False, finish_spec=FREE_FINISH), tool, notes_for(tool.store.language, backend, cat))
+    return L.Session(box=box, handles=handles, check=check, stop_rule=check.stop_rule, system=system,
+                     compose=_composer(backend, tables), finish_spec=FREE_FINISH, prompt_hash=P.prompt_hash(system),
+                     offer_ask=False, wrap=False, extra={"result_form": "views"}), tables
+
+
+def _lookup(fn: Callable[..., dict[str, Any]], tables: TableStore) -> Callable[..., dict[str, Any]]:
+    def call(**kw: Any) -> dict[str, Any]:
+        t = tables.get(kw["target"].strip()) if isinstance(kw.get("target"), str) else None
+        return {"ok": True, **view(kw["target"].strip(), t)} if t is not None else _reword(fn(**kw))
+
+    return call
+
+
+__all__ = ["FREE", "QUERY_TOOL", "WAYS", "FreeValidator", "QueryTool", "TableValidator", "as_stored", "free_prompt", "mixed_prompt",
+           "open_way", "store_for"]
