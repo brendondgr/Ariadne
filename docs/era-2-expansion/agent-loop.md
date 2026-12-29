@@ -418,7 +418,7 @@ None is fitted. Each is a plain choice, and changing one is an amendment.
 | Value | Rule | Chosen |
 |---|---|---|
 | calls of one turn run at a time | T3 | 8 |
-| characters of one entity's values shown, at most | T7 | 20,000: the largest entity of the public graphs has 14,929, and 16 such looks fit the model |
+| characters of one entity's values shown, at most | T7 | 20,000: the largest entity of the public graphs has about 15,500, and 16 such looks fit the model |
 | identical calls before the unconditional refusal | G2 | the third (the second, unless the first broke) |
 | repeat refusals before the wrap-up | G3 | 2 |
 | members shown under `rows` and `rows_labelled` | P6 | 10, the view's sample size |
