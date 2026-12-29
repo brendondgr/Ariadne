@@ -1,9 +1,9 @@
 id: EXP-2026-12-027
 slug: era2-real-questions-repair
 title: "Era 2, before Step 15: do four repairs end silent runs with a reason, without making right answers wrong?"
-status: running
+status: complete
 date_started: 2026-12-29
-date_completed: null
+date_completed: 2026-12-29
 authors: ["brendondgr", "Claude Opus 5.6"]
 
 purpose: >
@@ -14,7 +14,7 @@ hypothesis: >
 
 # --- Reproducibility block (all fields mandatory) ---
 code:
-  commit: 6754efd7ee36e91ec61c0690da1187f2d83a5343
+  commit: d5bb210b35cbc1ba51287706afcb930d791fc195
   branch: claude/era2-real-questions-repair
   entrypoint: "data/live.py OUT --rounds 3"
   dirty: false
@@ -36,16 +36,31 @@ environment:
   container: "neo4j and tinkerpop/gremlin-server:3.8.0, one pair per graph"
 compute:
   hardware: "32-core x86_64 host, 121 GB RAM"
-  wall_clock_hours: null
+  wall_clock_hours: 2.27
   estimated_cost_usd: 0.0
 
 # --- Results block ---
 metrics:
-  primary: null
-  values: {}
+  primary: silent_pairs_turned_wrong
+  values:
+    silent_pairs_held: {mean: 170, std: 0.0, n: 1}
+    silent_pairs_turned_wrong: {mean: 16, std: 0.0, n: 1}
+    the_101_held: {mean: 90, std: 0.0, n: 1}
+    the_101_turned_wrong: {mean: 7, std: 0.0, n: 1}
+    spent_replies_without_reason_old: {mean: 186, std: 0.0, n: 1}
+    spent_replies_without_reason_new: {mean: 15, std: 0.0, n: 1}
+    spent_right_replies_old: {mean: 24, std: 0.0, n: 1}
+    spent_right_replies_new: {mean: 38, std: 0.0, n: 1}
+    touched_pairs_lost: {mean: 1, std: 0.0, n: 1}
+    touched_pairs_won: {mean: 6, std: 0.0, n: 1}
+    untouched_pairs_lost: {mean: 0, std: 0.0, n: 1}
+    untouched_pairs_won: {mean: 0, std: 0.0, n: 1}
+    closing_texts_read: {mean: 141, std: 0.0, n: 1}
+    closing_texts_with_a_false_statement: {mean: 48, std: 0.0, n: 1}
+    runs: {mean: 2622, std: 0.0, n: 1}
   withdrawn: {}
 baselines_compared: []
-statistical_test: null
+statistical_test: "two-sided sign test, untouched pairs: none differs, p = 1.0; touched pairs: 1 lost, 6 won, p = 0.125; dealing the replies of the silent pairs out again 10,000 times: 16 or more turn in 0.3% of draws"
 
 # --- Linkage ---
 supports_claims: []        # every ID here must exist in ../../CLAIMS.md

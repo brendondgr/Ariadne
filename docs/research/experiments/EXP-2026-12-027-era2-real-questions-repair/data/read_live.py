@@ -65,6 +65,8 @@ for name in ("touched", "untouched"):
     was, now = ({p for p in ps if most([right(r) for r in by[p, a].values()])} for a in ("old", new))
     out[f"M5 {name}"] = {"pairs": len(ps), "right in most rounds": {"old": len(was), new: len(now)}, "lost": len(was - now), "won": len(now - was), "sign test p": round(sign(len(was - now), len(now - was)), 3),
                          "right replies": {a: sum(right(r) for p in ps for r in by[p, a].values()) for a in arms}, "which lost": sorted(was - now), "which won": sorted(now - was)}
+own = [r for r in rows if r["own_words"] and r["read"]]
+out["closing texts"] = {"read": len(own), "with a false statement": sum(r["read"] == "wrong" for r in own)}
 out["calls per run"] = {a: round(sum(r["calls"] or 0 for r in rows if r["arm"] == a) / max(1, sum(r["arm"] == a for r in rows)), 2) for a in arms}
 print(json.dumps(out, indent=1))
 if len(sys.argv) > 2:
