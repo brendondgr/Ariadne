@@ -19,8 +19,8 @@ stores = LiveStores(reg := load(registration_file("kitchen")), DATA)
 run = Run(reg, DATA, stores)
 nodes = [json.loads(x) for x in (DATA / "graphs/kitchen/canonical/nodes.jsonl").open()]
 long = max(nodes, key=lambda n: len(json.dumps(n["properties"])))
-hit = next((n, v) for n in nodes if n is not long for k, v in n["properties"].items() if isinstance(v, str) and k != "description" and len(v.split()) > 5)
-words = " ".join(hit[1].split()[1:6])
+hit = next((n, v) for n in nodes if n is not long for k, v in n["properties"].items() if isinstance(v, str) and k != "description" and len(v.split()) == 3)
+words = hit[1]
 look = [("describe", {"target": long["id"]})]
 part = [("finish", {"answer": "I did not find a full answer. Found: an entry. Not found: the rest.", "handles": []})]
 
