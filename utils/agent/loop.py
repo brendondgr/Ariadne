@@ -459,7 +459,9 @@ def _exit(log: RunLog, run_id: str, req: AgentRequest, call: dict[str, Any], ses
 
     if name == "finish":
         begins = _unfinished(args, events)                                                          # X12
-        verdict = _verdict(log, run_id, req, call, session, events, already, unfinished=bool(begins))
+        if begins:
+            args = _claims_nothing(args, session)
+        verdict = _verdict(log, run_id, req, {**call, "arguments": args}, session, events, already)
         if not verdict.ok:
             result(call, verdict.refusal or E.refusal("invalid_request", verdict.detail or "the answer was refused",
                                                       "cite the sets the answer rests on", rule=verdict.rule))
@@ -526,12 +528,11 @@ def _ask(log: RunLog, run_id: str, cid: str, clar: Clarification, more: dict[str
 
 
 def _verdict(log: RunLog, run_id: str, req: AgentRequest, call: dict[str, Any], session: Session,
-             events: list[Event], already: bool, *, unfinished: bool = False) -> Verdict:
+             events: list[Event], already: bool) -> Verdict:
     """The checker's verdict on a finish, logged once (V6)."""
     prior = next((e for e in events if e.type == "validator" and e.payload.get("call_id") == call["id"]), None)
     try:
-        verdict = session.check(req, {**call["arguments"], UNFINISHED: True} if unfinished else call["arguments"], events,
-                                session.handles)
+        verdict = session.check(req, call["arguments"], events, session.handles)
     except Exception as exc:  # noqa: BLE001 - a checker that breaks refuses; it never accepts by accident
         detail = f"the check failed: {type(exc).__name__}: {exc}"[:400]
         verdict = Verdict(False, "V6", detail, refusal=E.refusal(
@@ -555,6 +556,12 @@ def _unfinished(args: dict[str, Any], events: list[Event]) -> str:
         return ""
     said = " ".join(str(args.get("answer") or "").split()).lower()
     return next((w for w in (NOT_FULL, NOTHING_FOUND) if said.startswith(w.rstrip(".").lower())), "")
+
+
+def _claims_nothing(args: dict[str, Any], session: Session) -> dict[str, Any]:
+    """X12: what is checked of such a finish. A handle that is no set is left out, and so are ``values``: neither is given to the caller."""
+    held = set(session.handles.handles())
+    return {"answer": args.get("answer"), "handles": [h for h in cited(args) if h in held], UNFINISHED: True}
 
 
 def looked_at(events: list[Event]) -> str:
@@ -749,6 +756,10 @@ def drive(log: RunLog, run_id: str, model: Model, session: Session) -> AnswerEnv
 
         if not reply.tool_calls:
             broken = reply.status != "ok"
+            if not broken and _unfinished({"answer": reply.text}, log.events(run_id)):                # X12: said, but not as a call
+                args = _claims_nothing({"answer": reply.text}, session)
+                if session.check(req, args, log.events(run_id), session.handles).ok:
+                    return _without_answer(log, run_id, req, args, session)
             why = f"the model's reply was {reply.status}" if broken else "the model stopped without an exit"
             why += "" if broken else _untried(log, run_id, req, session)
             env = AnswerEnvelope(run_id=run_id, status="error" if broken else "insufficient", path="loop",

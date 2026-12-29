@@ -397,6 +397,15 @@ def test_a_finish_of_the_last_calls_that_is_no_full_answer_ends_insufficient(run
     assert env.status == "insufficient" and env.reason.startswith("I found no answer.") and env.related == []
 
 
+def test_no_full_answer_is_not_lost_to_its_form(run):
+    said = "I did not find a full answer. Found: a. Not found: a date."
+    odd = [("finish", {"answer": said, "handles": ["n0:1", "set:2"], "values": [{"id": "n0:1", "property": "count", "value": 38}]})]
+    env, *_ = run([*MAKES, odd], LONG)
+    assert env.status == "insufficient" and env.reason.startswith(said) and [s.handle for s in env.related] == ["set:2"]
+    env, *_ = run([*MAKES, said], LONG, path="b.sqlite")
+    assert env.status == "insufficient" and env.reason.startswith(said)
+
+
 def test_the_words_of_no_full_answer_count_only_in_the_last_calls(run):
     said = [("finish", {"answer": "I did not find a full answer. Found: a.", "handles": ["set:1"]})]
     assert run([MAKE_A, said], LONG)[0].status == "answered"

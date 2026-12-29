@@ -72,4 +72,6 @@ Any mark missed. Then the cause is looked for, A to D may be run apart, and the 
 
 ## Deviations
 
-None yet.
+1. **After the first small proof and before the full test, X12 was corrected.** In 3 of the 8 runs that ended in the last two calls without an answer to give, a finish that said so was refused or not seen for
+   its form: an entry's identifier in the place of a set's handle, a count in `values`, and the right text sent without a call. Handles that are no set and `values` are now left out, since neither reaches the caller,
+   and the text counts without a call. What is said is checked as before. The small proof is then repeated. No mark and no question changed.
