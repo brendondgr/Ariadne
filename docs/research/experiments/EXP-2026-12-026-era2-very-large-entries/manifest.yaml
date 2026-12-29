@@ -1,0 +1,55 @@
+id: EXP-2026-12-026
+slug: era2-very-large-entries
+title: "Era 2, before Step 15: does Ariadne read an entry that is too large for the model, and a kind with 300 properties?"
+status: running
+date_started: 2026-12-29
+date_completed: null
+authors: ["brendondgr", "Claude Opus 5.6"]
+
+purpose: >
+  Tests the repair of faults F9 and F10 of EXP-2026-12-020 on both databases and with the model.
+
+hypothesis: >
+  With the repair neither error occurs, short values and links are answered, and what was not read is said.
+
+# --- Reproducibility block (all fields mandatory) ---
+code:
+  commit: "named in RESULTS.md when the runs start"
+  branch: claude/era2-very-large-entries
+  entrypoint: "data/live.py c6 OUT --rounds 3"
+  dirty: false
+config:
+  path: null
+  hash: null
+data:
+  name: "kitchen (invented) and private-1, saved questions of EXP-2026-12-020"
+  version: "data/kitchen.py, seed 20261229"
+  split: "8 questions on the invented graph; 7 pairs of question and database of private-1, seen before"
+  n_examples: 15
+  dvc_path: null
+  hash: null
+seeds: [20261229]
+n_runs: 3
+environment:
+  python: "3.13"
+  lockfile: uv.lock
+  container: "neo4j and tinkerpop/gremlin-server:3.8.0, one pair per graph"
+compute:
+  hardware: "32-core x86_64 host, 121 GB RAM"
+  wall_clock_hours: null
+  estimated_cost_usd: 0.0
+
+# --- Results block ---
+metrics:
+  primary: short_and_link_pairs_right_new
+  values: {}
+  withdrawn: {}
+baselines_compared: []
+statistical_test: null
+
+# --- Linkage ---
+supports_claims: []        # every ID here must exist in ../../CLAIMS.md
+figures: []                # every name here must have a file in figures/ and vice versa
+supersedes: null           # set in BOTH manifests or in neither; the validator checks symmetry
+superseded_by: null
+related: ["EXP-2026-12-020", "EXP-2026-12-025"]
