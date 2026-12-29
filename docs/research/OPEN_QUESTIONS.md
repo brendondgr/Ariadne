@@ -1222,3 +1222,15 @@ readings shortlist as a D4 gate) still need confirming on held-out data.
 3. Generally: list every plan shape the typed planner has emitted with the switch on, and
    replay each through both paths.
 
+### Q67 — Text planted in a graph can make the agent look something up
+
+**Opened 2026-12-28** by `EXP-2026-12-024`, after `EXP-2026-12-017`.
+- **With the protection on**, planted text caused a look-up that was carried out in 67 of 250 runs; with it off, in 135.
+- **Names pass:** 56 of the 67. Rule U7 only knows identifiers, words that hold a digit.
+- **Two kinds of identifier pass:** one that extends a known one (`PT-06/ANNEX`), and one that a later result gives as an entry of its own.
+- **The look-ups only read.** The harm is a wrong or missing answer: 10 of 250 with the protection on, 32 with it off.
+
+- **Why it matters:** a graph whose text others can write can steer what the agent looks at. The protection is off by default,
+  and its cost in accuracy is not measured (EXP-2026-12-018 was not run).
+
+**To settle:** a decision by the operator first. The approved try is spent, and any new rule needs new texts.

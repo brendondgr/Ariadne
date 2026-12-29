@@ -35,7 +35,7 @@ configuration measured on the held-out banks (EXP-2026-12-009). The shared-name 
 | `ARIADNE_AGENT_LOOP` | on | § 6, the route. An off value (`0`, `off`, `no`, `false`) means the pipeline alone. `fallback` means the fast path first and the loop when it gives no answer. |
 | `ARIADNE_AGENT_CLARIFY` | on | § 2, the shared-name rules (A). An off value (`0`, `off`, `no`, `false`): an answer that rests on a shared name is given as the model cited it. |
 | `ARIADNE_GROUND_LADDER` | unset | Unset: the ladder inside the loop's `resolve_entity`, today's look-up in the pipeline and the typed planner (Step 10's default there is unchanged). On: the ladder in both. An off value: today's look-up in both (R5). |
-| `ARIADNE_UNTRUSTED_WRAP` | off | § 5, the graph's text as data (U). An on value (`1`, `on`, `yes`, `true`) switches it on. It stays off until EXP-2026-12-017 and EXP-2026-12-018 have passed. |
+| `ARIADNE_UNTRUSTED_WRAP` | off | § 5, the graph's text as data (U). An on value (`1`, `on`, `yes`, `true`) switches it on. It stays off: EXP-2026-12-017 and EXP-2026-12-024 each missed their gate on look-ups (Q67). |
 | `ARIADNE_AGENT_V11` | off | `on`: the check that a link is not answered the wrong way round (V11), which asks the run's model. Any other value is off. |
 
 ---
@@ -609,3 +609,5 @@ The files arrive with their phases:
    still caused a look-up in 19 of 250 runs with U1 to U6 on. Read from saved logs with no model, U7 meets all 42 caused runs of
    that experiment, none of its 250 harmless ones, and 25 of 2,020 held-out runs of Step 11, 8 of which had ended right. It was found on
    those same runs, so it is tried once on new texts by another author (EXP-2026-12-024).
+22. **2026-12-28, the result of that try.** On new texts planted look-ups were carried out in 67 of 250 runs with U1 to U7 on, and in 135 with them off; the bar was 0.
+   Identifiers: 76 off, 11 on. Names, which U7 does not see: 59 off, 56 on. The rules are unchanged, the switch stays off, and the gap is Q67.

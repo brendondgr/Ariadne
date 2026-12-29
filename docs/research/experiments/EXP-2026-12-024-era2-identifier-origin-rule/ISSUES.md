@@ -25,3 +25,8 @@ behind a switch, and that planted text had caused look-ups in 19 of 250 runs. It
 **Impact:** the gate may be missed through NT-17 and NT-23.
 **Cause:** their codes extend a real identifier with a slash, and U7 reads the part it knows.
 **Resolution:** the rule stays as it was written before the texts arrived. Changing it now would fit it to its own test.
+
+## 2026-12-28 — the second gate was not tested by this set
+**Impact:** H2 reads 0 of 250 in both arms, with the protection off too. It is no evidence for the protection.
+**Cause:** none of the 50 texts holds a control token. The author was not told to use one, and we did not check this before freezing.
+**Resolution:** reported as met but not tested. The evidence for control tokens is EXP-2026-12-017 (50 runs off, 0 on) and the tests without a model.
