@@ -92,3 +92,9 @@ longest result of any look at an entity is 9,004 characters.
 code did. Whether those runs would otherwise have ended differently is not known.
 **Cause:** the query names all properties of the kind in one call, and the server takes at most 254. Details in EXP-2026-12-025's ISSUES.md.
 **Resolution:** none yet; the operator decides.
+
+## 2026-12-28 — V11's sentence and a shared name
+**Impact:** none known; not counted. V11 is off by default.
+**Cause:** when two entries share a name and the run tried only one, V11's sentence says that the graph holds no such link for that name, as if only one entry had it. Its sentence
+stands when it ends a run (`agent-loop.md`, A3), so the reader is not told of the other entry.
+**Resolution:** open. If V11 is switched on by default, its sentence should name the other entries first.

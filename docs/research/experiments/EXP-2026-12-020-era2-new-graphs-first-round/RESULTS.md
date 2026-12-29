@@ -76,6 +76,7 @@ The main questions follow one link and are easy; 40 of 40 says the tools were bu
 ## 6. Reproduction
 
 As in PROTOCOL.md on febe683c (its code is df2a395e). `data/build_metrics.py` makes `data/metrics.json` from the saved reports; `data/build_metrics_round2.py` adds the second round.
+`data/v11_on_off.py` makes `data/v11.json` (section 8).
 
 ## 7. Second round
 
@@ -155,3 +156,69 @@ table: its answers may not leave the computer and were not read.
 - The main score is high on questions of this kind only. It does not say how Ariadne answers what the graph's real users would ask.
 - Main misses: 1 | 2, of which 1 | 1 without an answer and 0 | 1 wrong. Questions with nothing to find: 7 | 8 of 8. V10 and V11 refused nothing.
 - One question beyond the tools on Neo4j is open: the model thought until its limit of 16,384 tokens. It is not F9.
+
+## 8. Final report of Step 14
+
+**Ariadne loads and runs on graphs it has never seen without a code change: 5 of 6 on the first try, where the gate asked for 5.** This does not mean that it
+answers well: company met the gate with 8 of 40 main questions right on Neo4j. Section 2, the first round, is the only result of this step on unseen graphs.
+
+| What | Result | Where |
+|---|---|---|
+| First round, frozen code: the headline | 5 of 6 loaded and passed; main 163 \| 194 of 200 | sections 1 to 4 |
+| Second round, code changed because of the first | all 8 loaded; main 224 \| 225 of 240 on the six, 231 \| 231 with V11 off | section 7 |
+| ATT&CK in two shapes, links minus objects | first round 0.125 on Neo4j and 0.025 on Gremlin; second 0.075 and 0.100 | EXP-2026-12-021 |
+| Gremlin copy of CypherBench | 5 of 11 graphs built, no difference to the source; not published | EXP-2026-12-022 |
+| Shortened names (rule L12) | 5 of 5 known misses right with it, 0 of 5 without; none lost | EXP-2026-12-025 |
+
+### What has not had a fair test
+
+**Rule L12, for shortened names, has had no fair test.** It was written because of private-1 and tested on private-1 and wwc, both seen before. The same holds for checks V10 and V11, chosen
+after the first round's answers had been read. All three can be tested fairly only on graphs that nobody has opened: openstreetmap and twitter-trolls.
+
+### V11 on and off
+
+One run gives both: a run V11 stopped also holds the answer it stopped. The six public graphs, second round, from `data/v11.json`; Neo4j | Gremlin.
+
+| | V11 on | V11 off |
+|---|---|---|
+| Main questions scored right, of 240 | 224 \| 225 | 231 \| 231 |
+| Of these, false when read | 4 \| 3 | 10 \| 9 |
+| Questions with nothing to find that end right | 51 \| 46 | 50 \| 45 |
+| Scored confidently wrong, of 345 | 27 \| 28 | 28 \| 29 |
+
+The score gets worse and the answers get better, because some questions are worded against their known answer. V11 stopped 13 false answers that scored right (12 of them main) and 2 answers
+where nothing is to be found; it cost 1 right answer, and 1 refusal had no effect. It asked in 37 of 910 runs, for a median of 6.3 s and at most 82.6 s.
+
+### Known faults left in
+
+| Fault | What happens | State |
+|---|---|---|
+| F7 | an invented chain passes V10 on its second try | left in by the operator's decision |
+| F9 | one entry with about 750,000 characters of values is too large for the model | a small step of its own before the main study |
+| F10 | on Gremlin an entry whose kind has 255 properties cannot be described | not fixed; the operator decides |
+| V11's sentence | it names one entry only when several share the name | V11 is off by default |
+
+### Limits
+
+- **The model writes the questions, reads them back and answers them.** It is one model, Qwen 4.0 35B, which may also know these public graphs. "Unseen" is about Ariadne, not about the model.
+- **The questions come from the graph's link types**, not from people who use it. contact-tracing's 40 of 40 covers four kinds of question only.
+- One run per question and database in both rounds, so differences of a few answers may be chance.
+- Company's 32 lost questions of round one were not asked again; the reason is in section 4. The fault behind them is fixed (13.6 s against 1,048 s for the first look-up).
+- One reader judged which answers are false. Of private graphs only counts are given, and only 5 of private-2's planned 20 answers were checked by a person, so there is no agreement rate.
+- Every graph above has now shaped the code or been read. None of them can support a claim about unseen graphs again, except through the first round's figures.
+- No Step 12 code was on the branch during the two rounds; EXP-2026-12-025 ran with Step 12's code. No recorded number or answer key of Step 11 was changed.
+
+### The graphs
+
+| Graph | Group | Nodes / links | First try, frozen code | Licence | Derived files public? |
+|---|---|---|---|---|---|
+| contact-tracing | unseen | 5,614 / 15,130 | passed | graph's source not stated | no |
+| pole | unseen | 61,521 / 105,840 | passed | graph's source not stated | no |
+| legis-graph | unseen | 11,825 / 523,004 | passed | graph's source not stated | no |
+| graph-data-science | unseen | 2,640 / 16,747 | not loaded; passed in round two | graph's source not stated | no |
+| fictional-character | data unseen, schema seen by a test | 28,915 / 40,548 | passed | CypherBench Apache-2.0; facts CC0 | yes |
+| company | data unseen, schema seen by a test | 581,306 / 299,581 | passed, 8 \| 40 of 40 | CypherBench Apache-2.0; facts CC0 | yes |
+| private-1 | content unseen, apart | 17,839 / 20,389 | not loaded; passed in round two | not confirmed | no, counts only |
+| private-2 | content unseen, apart | 4,519 / 6,613 | not loaded; passed in round two | not confirmed | no, counts only |
+| openstreetmap | closed for Step 15 | not read | not tried | graph's source not stated | no |
+| twitter-trolls | closed for Step 15 | not read | not tried | graph's source not stated | no |
