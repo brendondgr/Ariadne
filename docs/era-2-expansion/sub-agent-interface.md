@@ -57,6 +57,10 @@ Read `status` first.
 | `needs_clarification` | Ariadne asks back; only if you set `interactive` | see below |
 | `error` | the run failed; `reason` says why | try once more, or report it |
 
+An entry with very long values is read only in part by the model: at most 20,000 characters of its values. The answer then says so
+in its last sentence, and `notices` lists what was cut. A long value the answer states is still in `answer.values` whole.
+`ariadne_describe` shows the same part and says how long each value is.
+
 A name that belongs to several entries is answered with one list for each, and `interpretations` says which list is whose.
 
 ## When Ariadne asks back

@@ -243,6 +243,15 @@ class CypherBackend:
 # --------------------------------------------------------------------------- #
 
 
+#: Property names in one Gremlin step, at most. The server compiles a query into Java calls, which take
+#: at most 254 arguments; a kind with more properties is read in parts.
+WIDE = 200
+
+
+def _parts(props: tuple[str, ...]) -> Iterator[tuple[str, ...]]:
+    yield from (props[k:k + WIDE] for k in range(0, max(len(props), 1), WIDE))
+
+
 class GremlinBackend:
     name = "gremlin"
 
@@ -352,20 +361,26 @@ class GremlinBackend:
         The store keeps every value in a list of one; that wrapping is taken off, so a
         list-valued property comes back as its list and a scalar as itself.
         """
-        sel = ", ".join(f"'{_ident(p, 'property')}'" for p in props)
-        q = f".project('id', 'v').by({self._id()}).by(valueMap({sel}))"
         out: dict[str, dict[str, Any]] = {}
-        for r in self._gather(ids, q):
-            out[str(r["id"])] = {k: (v[0] if isinstance(v, list) and len(v) == 1 else v)
-                                 for k, v in (r["v"] or {}).items()}
+        for some in _parts(props):
+            sel = ", ".join(f"'{_ident(p, 'property')}'" for p in some)
+            q = f".project('id', 'v').by({self._id()}).by(valueMap({sel}))"
+            for r in self._gather(ids, q):
+                out.setdefault(str(r["id"]), {}).update({k: (v[0] if isinstance(v, list) and len(v) == 1 else v)
+                                                         for k, v in (r["v"] or {}).items()})
         return out
 
     def find_by_value(self, label: str, props: tuple[str, ...], value: str, limit: int = 26) -> list[dict[str, Any]]:
         """Nodes of ``label`` one of whose ``props`` equals ``value`` exactly: ``[{id, name}]``, by id."""
-        tests = ", ".join(f"__.has('{_ident(p, 'property')}', v)" for p in props)
-        q = (f"g.V().hasLabel('{_ident(label, 'label')}').or({tests}).project('id', 'name').by({self._id()})"
-             f".by(coalesce(__.values('name'), __.constant(''))).dedup().order().by('id').limit({int(limit)})")
-        return [{"id": str(r["id"]), "name": str(r["name"] or "")} for r in self._submit(q, {"v": value})]
+        found: dict[str, dict[str, Any]] = {}
+        for some in _parts(props):
+            tests = ", ".join(f"__.has('{_ident(p, 'property')}', v)" for p in some)
+            q = (f"g.V().hasLabel('{_ident(label, 'label')}').or({tests}).project('id', 'name').by({self._id()})"
+                 f".by(coalesce(__.values('name'), __.constant(''))).dedup().order().by('id').limit({int(limit)})")
+            for r in self._submit(q, {"v": value}):
+                found.setdefault(str(r["id"]), {"id": str(r["id"]), "name": str(r["name"] or "")})
+        rows = list(found.values())
+        return rows if len(props) <= WIDE else sorted(rows, key=lambda r: r["id"])[:limit]
 
     def facet_counts(self, ids: list[str], prop: str | None) -> dict[str, int]:
         if prop is None:

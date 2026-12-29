@@ -64,6 +64,12 @@ request (P1, P2).
 **T6. A tool failure is a result.** A tool that refuses, or breaks, gives the model a refusal in
 the one refusal shape. It never ends the run by itself.
 
+**T7. One look at an entity is bounded, and what is not shown is said.** `describe` shows at most 20,000 characters of an entity's
+property values, as JSON. Below that nothing is changed. Above it the longest values are cut to one equal size: a text keeps its
+start, a list its first items, whole. Every property is still named, and `shortened` says for each one that was cut how much is shown and how
+long it is. When the run ends, the envelope's `notices` and one fixed sentence below the answer, or the reason, say the same. Sets, counts and links are
+never shortened (T4, X2).
+
 ## 2. The exits (X)
 
 **X1. One envelope ends a run.** It validates against the envelope schema, carries one of the
@@ -239,7 +245,8 @@ text that the graph holds must be a member of a cited set, an entity this run re
 described, or an identifier inside a property value this run read. (b) Any other token shaped
 like an identifier must have appeared in the question or in something a tool returned in this
 run: the answer does not bring in an identifier of its own. (c) A stated value (an entity, a
-property, a value) must equal a value this run read from the store for that entity and property.
+property, a value) must equal a value this run read from the store for that entity and property. Of a value that `describe`
+shortened (T7), the start is enough: P5 gives the caller the whole.
 
 **V5. The kind asked for is a kind returned.** When the question writes a kind other than the
 kind of the entity it starts from, at least one cited set must hold an entity of an asked kind,
@@ -317,7 +324,8 @@ followed by every member of the cited sets, written by rules from the handle sto
 store's names. No member passes through the model.
 
 **P5. Stated values are carried.** A value the answer states travels in the envelope with its
-entity and property, as read from the store.
+entity and property, as read from the store. One that `describe` shortened (T7) is read again by code and carried whole. If the store
+does not answer then, it is left out: a part is never given as the value.
 
 **P6. Three ways to show a result, for measurement.** `views` (the default: T4), `rows` (the
 first members only, with no word that more exist) and `rows_labelled` (the first members and a
@@ -400,6 +408,8 @@ These are reported when measured, not gated.
   as a link. The members of the cited sets are listed below the sentence in every answer (P4).
 - V11 sees a reversed link only when the run also tried the other direction and found it empty. A run that is stopped while it
   checks a finish asks V5's and V11's question again when it is resumed, and the model may then say something else.
+- T7 bounds one look, not a run: very many large entities read at once could still be too much for the model. A question whose
+  answer stands only in the part not shown is not answered, and the answer says that only the start was read.
 
 ## 8. Fixed values
 
@@ -408,6 +418,7 @@ None is fitted. Each is a plain choice, and changing one is an amendment.
 | Value | Rule | Chosen |
 |---|---|---|
 | calls of one turn run at a time | T3 | 8 |
+| characters of one entity's values shown, at most | T7 | 20,000: the largest entity of the public graphs has 14,929, and 16 such looks fit the model |
 | identical calls before the unconditional refusal | G2 | the third (the second, unless the first broke) |
 | repeat refusals before the wrap-up | G3 | 2 |
 | members shown under `rows` and `rows_labelled` | P6 | 10, the view's sample size |
@@ -444,6 +455,7 @@ The files arrive with their phases:
 | T4 | `test_model_sees_views_not_ids` |
 | T5 | `test_messages_are_rebuilt_from_the_log` |
 | T6 | `test_tool_failure_is_a_result` |
+| T7 | `test_a_shortened_look_is_said_at_the_end` |
 | X1 | `test_every_exit_is_one_valid_envelope` |
 | X2 | `test_finish_carries_every_member`, `test_incomplete_set_is_partial` |
 | X3 | `test_refused_finish_continues` |
@@ -479,7 +491,7 @@ The files arrive with their phases:
 | V1 | `test_stop_rule_model_checks_handles_only`, `test_stop_rule_validator_is_default` |
 | V2 | `test_unknown_handle_refused` |
 | V3 | `test_empty_set_refused`, `test_set_operation_empty_is_explained`, `test_no_handles_needs_an_explained_empty` |
-| V4 | `test_written_id_outside_cited_sets_refused`, `test_anchor_id_may_be_written`, `test_id_inside_a_read_value_may_be_written`, `test_invented_identifier_refused`, `test_stated_value_must_match_a_read` |
+| V4 | `test_written_id_outside_cited_sets_refused`, `test_anchor_id_may_be_written`, `test_id_inside_a_read_value_may_be_written`, `test_invented_identifier_refused`, `test_stated_value_must_match_a_read`, `test_the_start_of_a_shortened_value_is_enough` |
 | V5 | `test_wrong_kind_refused`, `test_no_kind_word_passes`, `test_unknown_kind_passes`, `test_narrower_kind_passes`, `test_value_answer_passes`, `test_the_model_is_asked_before_a_kind_is_refused`, `test_v5_gives_way_only_when_both_replies_name_a_cited_kind`, `test_what_the_judge_is_shown`, `test_the_judge_hands_over_in_a_whole_run`, `test_one_step_too_far_is_still_refused` |
 | V6 | `test_verdict_logged_with_rule`, `test_refusal_names_rule_and_fix` |
 | V7 | `test_decision_can_only_send_back`, `test_no_decision_model_does_nothing` |
@@ -615,3 +627,6 @@ The files arrive with their phases:
    entries where it returned one: rule L12 of `grounding-and-routing.md`. No rule of this document changed. G2 still refuses a
    look-up repeated word for word; both entries can be used by the ids shown. What A1 calls a shared name is one name of
    several entries, so L12's list is none.
+24. **2026-12-29, T7 added, V4 and P5 completed (plan "Very large entries", approved by the operator).** One entity of a private graph
+   held 750,000 characters, about 306,000 tokens, and two runs ended in an error. Of 51,927 saved looks at an entity, those of 32 runs are above
+   20,000 characters, all on private graphs; 11 of these runs state a value, none of them one that T7 cuts. The prompt and the tool list did not change.

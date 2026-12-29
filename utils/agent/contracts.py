@@ -207,6 +207,24 @@ class Notice(_Strict):
     count: int = Field(ge=1)
 
 
+class PartRead(_Strict):
+    property: str
+    shown: int = Field(ge=0, description="how much of the value the model read, from its start")
+    of: int = Field(ge=1, description="how long the value is")
+    unit: Literal["characters", "items"]
+
+
+class ShortenedNotice(_Strict):
+    """One look at an entity whose longest values the model read only the start of (T7)."""
+
+    code: Literal["shortened"] = Field(description="the entity's values were too long to be read whole")
+    source: str = Field(description="the tool whose result was shortened")
+    call: str = Field(description="that tool call's id in the run log")
+    entity: str = Field(description="the entity's identifier")
+    parts: list[PartRead] = Field(min_length=1)
+    text: str = Field(min_length=1, description="the same in one plain sentence")
+
+
 class AnswerEnvelope(_Strict):
     """What every path returns. See the module docstring for the four exits."""
 
@@ -235,8 +253,9 @@ class AnswerEnvelope(_Strict):
         "one per shared name the answer rests on: the reading taken, who decided, why, and the others"))
     alternatives: list[Alternative] = Field(default_factory=list, description=(
         "with status insufficient: one per reading of an ambiguous question, each with its whole result"))
-    notices: list[Notice] = Field(default_factory=list, description=(
-        "text the run made inert before the model read it; text from the graph is data, whether or not it is listed"))
+    notices: list[Notice | ShortenedNotice] = Field(default_factory=list, description=(
+        "text the run made inert before the model read it (text from the graph is data, whether or not it is listed), and "
+        "values the model read only the start of"))
 
     @model_validator(mode="after")
     def _exits(self) -> "AnswerEnvelope":
@@ -368,6 +387,8 @@ __all__ = [
     "ClarifyAnswer",
     "Interpretation",
     "Notice",
+    "PartRead",
+    "ShortenedNotice",
     "ReadingRef",
     "ClarifyOption",
     "ClarifyQuestion",

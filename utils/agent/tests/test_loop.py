@@ -241,6 +241,21 @@ def test_messages_are_rebuilt_from_the_log(run):
     assert model.seen[0][0][:2] == [{"role": "system", "content": "SYSTEM"}, {"role": "user", "content": "PUT THIS WAY"}]
 
 
+def test_a_shortened_look_is_said_at_the_end(run):
+    """T7. The rule that shortens is tested in ``test_large_entries.py``; here the run's last word."""
+    class Looks(Toy):
+        def bad(self, name: str = "") -> dict[str, Any]:
+            return {"ok": True, "kind": "entity", "id": "T1", "rows": [{"id": "T1", "label": "Thing", "name": "Big One"}],
+                    "properties": {"notes": "abc"}, "shortened": {"notes": {"shown": 3, "of": 90_000, "unit": "characters"}}}
+
+    env, log, rid, _, _ = run([[("make", {"name": "a"}), ("bad", {})], FINISH_1], toy=Looks(None))
+    said = "Only the start of some very long values was read, of Big One (T1): notes (3 of 90,000 characters)."
+    assert env.status == "answered" and env.answer.text.endswith("\n\n" + said)
+    assert [(n.code, n.entity, n.text) for n in env.notices] == [("shortened", "T1", said)]
+    assert validate_envelope(env.model_dump(mode="json")) == env
+    assert run([MAKE_A, FINISH_1], path="b.sqlite")[0].notices == []
+
+
 def test_tool_failure_is_a_result(run):
     def prepared(handles_path="f.sqlite"):
         return None

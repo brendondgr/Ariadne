@@ -130,8 +130,11 @@ def open_graphs_session(catalogs: dict[str, Catalog], backends: dict[str, Any], 
     def stored(written: str) -> tuple[str, ...]:
         return tuple(dict.fromkeys(i for t in tools.values() for i in t.store_ids_for(written)))
 
+    def whole_value(written: str, prop: str) -> Any:
+        return next((v for t in tools.values() if (v := t.whole_value(written, prop)) is not None), None)
+
     check = Validator(_Labels(catalogs), stop_rule=stop_rule, held_ids=held, store_ids=stored,  # type: ignore[arg-type]
-                      decide=decide, judge=judge)
+                      decide=decide, judge=judge, whole=whole_value)
     specs = L.specs_for(box, interactive)
     system = system_prompt(catalogs, specs, interactive=interactive, wrap=wrap)
     session = L.Session(box=box, handles=whole, check=check, stop_rule=stop_rule, system=system,
