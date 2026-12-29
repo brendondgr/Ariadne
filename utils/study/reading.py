@@ -28,7 +28,7 @@ from utils.study.tables import ENTRY, LINK, MAP
 SHOWN = 60
 MARK = "[…]"
 #: Labels a store keeps beside an entry's kind; only ``labels(n)`` in a query returns them.
-_BESIDE = {"attackobject", "stixobject", "capecobject"}
+_BESIDE = ("AttackObject", "STIXObject", "CapecObject")
 _TOOLS = ("find_schema", "resolve_entity", "describe", "expand", "filter", "set_op", "scan", "aggregate", "run_cypher", "run_gremlin", "run_query",
           "finish", "not_expressible", "answer_type", "group_count", "sample_of", "relation_absent", "label_excludes_all",
           "direction_reversed", "anchor_not_found", "no_match", "no_rows", "to_label")
@@ -65,7 +65,7 @@ class Shown:
         nodes = list(nodes)
         self.entries, self.links = Entries(nodes), link_words(links)
         self.node = {str(n["id"]): n for n in nodes}
-        self.kinds = {norm(n.get("label") or "") for n in nodes} | _BESIDE
+        self.kinds = {norm(n.get("label") or "") for n in nodes} | set(map(norm, _BESIDE))
         # the identifier people use, where an entry has one beside the store's: every way's result is printed with the same one
         self.public = {i: str(v) for i, n in self.node.items() if (v := (n.get("properties") or {}).get("attack_id"))}
 
