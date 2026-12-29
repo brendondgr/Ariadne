@@ -1072,7 +1072,7 @@ def check() -> int:
             more, _ = with_texts(g)
             told = [q for q in qs if q["fact"]["shape"] in SHAPES and text_changes(more, g, q["fact"]["shape"], q["fact"]["params"])]
             print(f"  questions whose answer would change if names in descriptions counted: {len(told)}")
-            report("those ask for what ATT&CK lists or attributes", [q["id"] for q in told if not re.search(r"\\blist|attribut", q["question"])])
+            report("those ask for what ATT&CK lists or attributes", [q["id"] for q in told if not re.search(r"\blist|attribut", q["question"])])
         text = RAW[dataset].read_text()
         report("absent entries are absent", [q["id"] for q in qs if q["fact"]["shape"] == "absent" and (q["named_entries"][0]["id"] in g.by_pub or any(n and n.lower() == g.name(i).lower() for n in [q["fact"]["params"][1]] for i in g.nodes) or (not q["named_entries"][0]["id"] and q["named_entries"][0]["name"].lower() in text.lower()))])
         per = collections.Counter(n["id"] or n["name"] for q in qs for n in q["named_entries"])
