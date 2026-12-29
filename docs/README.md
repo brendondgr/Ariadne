@@ -23,6 +23,7 @@ from this system.
 | [`commands.md`](commands.md) | Every command on `setup.py`, `app.py`, `main.py` and the Makefile |
 | [`source_cards.md`](source_cards.md) | The source-card format |
 | [`agent-interfaces.md`](agent-interfaces.md) | The four frozen seams as public contracts |
+| [`era-2-expansion/sub-agent-interface.md`](era-2-expansion/sub-agent-interface.md) | Calling Ariadne from another program: Python and MCP (era 2) |
 | [`query-safety.md`](query-safety.md) | The safety model and the adversarial audit |
 | [`migration-guide.md`](migration-guide.md) | Adding a new query-language specialist |
 | [`CHANGELOG.md`](CHANGELOG.md), [`changelog.jsonl`](changelog.jsonl) | How to read the change log; the log itself, both eras |

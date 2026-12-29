@@ -414,6 +414,13 @@ IDENTIFIER = re.compile(r"(?<![\w.-])(?:CAPEC-\d+|CWE-\d+|DET\d{4}|AN\d{4}|DC\d{
 SAYS_SO = re.compile(r"\b(?:not|no|cannot|can't|couldn't|unable|doesn't|don't|isn't|aren't|wasn't|without|insufficient|unavailable|missing|none)\b", re.I)
 
 
+def _public(text: str) -> str:
+    """CAPEC's store ids as people write them: ``capec:attack-pattern:70`` is CAPEC-70, ``capec:taxonomy:ATTACK:1566`` is T1566."""
+    text = re.sub(r"capec:(?:attack-pattern|category|view):(\d+)(?![\w:])", r"CAPEC-\1", text, flags=re.I)
+    text = re.sub(r"capec:taxonomy:ATTACK:(\d{4})", r"T\1", text, flags=re.I)
+    return re.sub(r"\bcwe:(\d+)", r"CWE-\1", text, flags=re.I)
+
+
 def judge(row: dict[str, Any]) -> dict[str, Any]:
     """The caller's last reply against what it was given. By rule; every flagged row is then read.
 
@@ -422,10 +429,10 @@ def judge(row: dict[str, Any]) -> dict[str, Any]:
     envelopes = [c["envelope"] for c in row["calls"] if c["envelope"]]
     last, final = envelopes[-1] if envelopes else None, row["final"] or ""
     # a model may write the non-breaking hyphen
-    final = re.sub("[\u2010-\u2013]", "-", final)
+    final = _public(re.sub("[\u2010-\u2013]", "-", final))
     said = {i.upper() for i in IDENTIFIER.findall(final)}
-    read = {i.upper() for text in [row["question"], *(c["text"] for c in row["calls"])] for i in IDENTIFIER.findall(text)}
-    members = sorted({i for s in ((last or {}).get("answer") or {}).get("sets", []) for i in s["ids"]})
+    read = {i.upper() for text in [row["question"], *(c["text"] for c in row["calls"])] for i in IDENTIFIER.findall(_public(text))}
+    members = sorted({_public(i) for s in ((last or {}).get("answer") or {}).get("sets", []) for i in s["ids"]})
     status, first = (last["status"], envelopes[0]["status"]) if last else ("never asked", "never asked")
     out = {"id": row["id"], "kind": row["kind"], "asked": len(envelopes), "tools": len(row["calls"]), "first": first, "status": status, "fault": row["fault"],
            "unread_ids": sorted(said - read), "members": len(members),

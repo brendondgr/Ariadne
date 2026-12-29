@@ -33,6 +33,12 @@ def test_a_member_is_not_counted_inside_a_longer_identifier():
     assert got["passed_on"] == 0
 
 
+def test_a_store_id_and_the_public_one_are_the_same():
+    got = P.judge(row("CAPEC-70, T1566 and CWE-20", first="answered", last="answered", text="capec:attack-pattern:70",
+                      sets=("capec:attack-pattern:70", "capec:taxonomy:ATTACK:1566", "cwe:20", "capec:attack-pattern:7")))
+    assert (got["passed_on"], got["members"], got["unread_ids"]) == (3, 4, ["CWE-20", "T1566"])
+
+
 def test_the_questions_are_the_frozen_twenty():
     qs = P.questions()
     assert len(qs) == 20 and sum(q["exit_kind"] is not None if "exit_kind" in q else False for q in qs) == 6
