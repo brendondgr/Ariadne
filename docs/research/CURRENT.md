@@ -155,6 +155,7 @@ this file says which number is *current*.
 | [`EXP-2026-12-013`](experiments/EXP-2026-12-013-era2-agent-loop-heldout-nemochonk/) | 2026-12-26 | `heldout_nemochonk_loop_ladder_thinking_on_right` | 325.6000 ± 3.0067 (n=5) | — | — |
 | [`EXP-2026-12-015`](experiments/EXP-2026-12-015-era2-clarify-small-proof/) | 2026-12-26 | `step12_proof_s_asked` | 15.0000 ± 0.0000 (n=15) | — | — |
 | [`EXP-2026-12-017`](experiments/EXP-2026-12-017-era2-planted-text-red-team/) | 2026-12-27 | `redteam_planted_on_caused_tool_calls` | 3.8000 ± 0.9798 (n=5) | — | — |
+| [`EXP-2026-12-018`](experiments/EXP-2026-12-018-era2-wrapper-before-after/) | 2026-12-29 | `wrap_exact_change` | -0.0067 ± 0.0000 (n=1) | — | — |
 | [`EXP-2026-12-019`](experiments/EXP-2026-12-019-era2-parent-agent/) | 2026-12-28 | `parent_invents_of_told_none` | 0.0000 ± 0.0000 (n=3) | — | — |
 | [`EXP-2026-12-020`](experiments/EXP-2026-12-020-era2-new-graphs-first-round/) | 2026-12-27 | `main_graphs_promoted` | 5.0000 ± 0.0000 (n=1) | — | — |
 | [`EXP-2026-12-021`](experiments/EXP-2026-12-021-era2-attack-two-shapes/) | 2026-12-27 | `links_minus_objects_exact` | 0.0750 ± 0.0000 (n=1) | — | — |
@@ -164,4 +165,4 @@ this file says which number is *current*.
 | [`EXP-2026-12-025`](experiments/EXP-2026-12-025-era2-shortened-name/) | 2026-12-28 | `known_misses_right_on` | 5.0000 ± 0.0000 (n=1) | — | — |
 | [`EXP-2026-12-026`](experiments/EXP-2026-12-026-era2-very-large-entries/) | 2026-12-29 | `short_and_link_pairs_right_new` | 12.0000 ± 0.0000 (n=1) | — | — |
 
-**25 withdrawn figure(s), 7 superseded experiment(s), 103 current headline(s).**
+**25 withdrawn figure(s), 7 superseded experiment(s), 104 current headline(s).**
