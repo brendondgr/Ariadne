@@ -17,6 +17,7 @@ from __future__ import annotations
 import argparse
 import collections
 import json
+import math
 import random
 import re
 import sys
@@ -282,6 +283,7 @@ def draw(x: Pair) -> list[dict]:
     band_count: collections.Counter = collections.Counter()
 
     by_slot: dict[str, list] = {}
+    guarded = False
 
     def tier(i: str) -> int:
         return 2 if i in banks else 1 if i in strict else 0
@@ -307,6 +309,8 @@ def draw(x: Pair) -> list[dict]:
                 for i, j in pairs:
                     params = [i] if j is None else [i, j]
                     answer, means = fn(x, *params)
+                    if guarded and (name_tells(x, params) or (name == "x_max_ap_groups" and sum(bool(walk(x.a, t, by_g)) for t in x.to_a.get(i, ())) < 2)):
+                        continue
                     if not lo <= size_of(answer) <= hi or not sound(x, more, name, params, answer):
                         continue
                     named = [p for p in params if p in x.a.nodes or p in x.c.nodes]
@@ -336,6 +340,18 @@ def draw(x: Pair) -> list[dict]:
         facts.append(new)
     rng = drawn_first
     facts.sort(key=lambda f: list(GROUPS).index(f["group"]))
+    # last, facts whose attack pattern has much the same name as its technique, so that ATT&CK alone would do
+    rng, guarded = random.Random(f"{SEED}-cross-names"), True
+    for n, f in enumerate(facts):
+        if name_tells(x, f["params"]):
+            band_count[f["band"]] -= 1
+            others = facts[:n] + facts[n + 1 :]
+            name = f["shape"]
+            low, high = next((lo, hi) for shape_name, _, lo, hi in [*PLAN, *REPLACED] if shape_name == name)
+            while twin(new := one(name, low, high), others):
+                band_count[new["band"]] -= 1
+            facts[n] = new
+    rng = drawn_first
     # attack patterns are named by name only: their public id would name the database
     free = [f for f in facts if all(x.graph(i) is x.a for i in f["named"])]
     by_id = {id(f) for f in facts if any(x.c.nodes.get(i, {}).get("label") == "Weakness" or x.graph(i).label(i) in base.ID_ONLY for i in f["named"])}
@@ -407,6 +423,45 @@ def one_source(x: Pair, only: str) -> Pair:
     return lone
 
 
+def words_of(name: str) -> set[str]:
+    """The words that carry a name, cut to their stems so that "Modification" meets "Modify"."""
+    small = {"a", "an", "and", "as", "by", "for", "from", "in", "into", "of", "on", "or", "over", "the", "to", "via", "with"}
+    return {w[:5] for w in re.findall(r"[a-z0-9]+", name.lower()) if w not in small}
+
+
+def alike(one: str, two: str) -> bool:
+    """Whether a reader would take one name for the other: one holds the other, or they share half their words."""
+    for part in {two, *re.split(r"\s*[/:]\s*", two)}:
+        a, b = words_of(one), words_of(part)
+        if a and b and (a <= b or b <= a or len(a & b) / len(a | b) >= 0.5):
+            return True
+    return False
+
+
+def nearest_names(x: Pair, name: str) -> set[str]:
+    """The techniques whose names share the most telling words with a name; rare words count for more."""
+    if not hasattr(x, "tech_words"):
+        x.tech_words = {t: words_of(x.a.name(t)) for t in x.a.by_label["Technique"] + x.a.by_label["SubTechnique"]}
+        x.word_use = collections.Counter(w for ws in x.tech_words.values() for w in ws)
+    mine = words_of(name)
+    near = lambda w: any(w == v or (min(len(w), len(v)) >= 4 and (w.startswith(v) or v.startswith(w))) for v in mine)  # noqa: E731
+    score = {t: sum(math.log(len(x.tech_words) / x.word_use[w]) for w in ws if near(w)) for t, ws in x.tech_words.items()}
+    best = max(score.values())
+    return {t for t, v in score.items() if v >= best - 1e-9} if best > 0 else set()
+
+
+def name_tells(x: Pair, params: list) -> bool:
+    """Whether the name of the attack pattern in the question leads to a matched technique without the join.
+
+    It does if the two names are alike, or if a matched technique is among the at most three nearest names.
+    """
+    p = params[0]
+    if x.graph(p) is not x.c or not x.to_a.get(p):
+        return False
+    near = nearest_names(x, x.c.name(p))
+    return any(alike(x.c.name(p), x.a.name(t)) for t in x.to_a[p]) or (len(near) <= 3 and bool(near & x.to_a[p]))
+
+
 def enough_alone(x: Pair, name: str, params: list) -> list[str]:
     """Which single sources give the known answer without the other."""
     fn, got = SHAPES[name][2], []
@@ -416,6 +471,8 @@ def enough_alone(x: Pair, name: str, params: list) -> list[str]:
                 got.append(only)
         except Missing:
             pass
+    if name_tells(x, params) and "attack" not in got:
+        got.append("attack")
     return got
 
 

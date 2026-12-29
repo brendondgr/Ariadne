@@ -28,9 +28,9 @@
    "capec": 33
   },
   "start_band": {
-   "medium": 22,
+   "medium": 23,
    "many": 14,
-   "few": 24
+   "few": 23
   },
   "bands": {
    "few": "1 to 10",
@@ -50,10 +50,14 @@
    "C0035",
    "C0045",
    "CAPEC-21",
-   "CAPEC-270",
+   "CAPEC-464",
+   "CAPEC-550",
    "CAPEC-580",
-   "CAPEC-600",
+   "CAPEC-639",
+   "CAPEC-647",
    "CAPEC-653",
+   "CAPEC-657",
+   "CAPEC-665",
    "CAPEC-671"
   ],
   "sources": {
@@ -270,7 +274,7 @@
    "id": "S15-X-003",
    "dataset": "attack+capec",
    "group": "attack_to_capec",
-   "question": "Translate what the group CopyKittens does into attack patterns: which of them match a technique or sub-technique recorded for it?",
+   "question": "Translate what the group CopyKittens does into attack patterns: which of them match a technique or sub-technique it uses?",
    "means": "All attack patterns matched to at least one technique or sub-technique that group \"CopyKittens\" (G0052) uses.",
    "named_entries": [
     {
@@ -1543,7 +1547,7 @@
    "id": "S15-X-017",
    "dataset": "attack+capec",
    "group": "capec_to_attack",
-   "question": "On which platforms does the adversary technique or sub-technique apply that corresponds to the attack pattern Malicious Hardware Component Replacement?",
+   "question": "Which platforms does the technique or sub-technique that corresponds to the attack pattern Malicious Hardware Component Replacement apply to?",
    "means": "The platform list of the one technique or sub-technique matched to attack pattern \"Malicious Hardware Component Replacement\" (CAPEC-522).",
    "named_entries": [
     {
@@ -1700,43 +1704,67 @@
    "id": "S15-X-021",
    "dataset": "attack+capec",
    "group": "capec_to_attack",
-   "question": "What tactic is behind the attack pattern File Discovery, judging by the technique or sub-technique that matches it?",
-   "means": "All tactics that contain at least one technique or sub-technique matched to attack pattern \"File Discovery\" (CAPEC-497).",
+   "question": "What tactics are behind the attack pattern Exploitation of Thunderbolt Protection Flaws, judging by the techniques and sub-techniques that match it?",
+   "means": "All tactics that contain at least one technique or sub-technique matched to attack pattern \"Exploitation of Thunderbolt Protection Flaws\" (CAPEC-665).",
    "named_entries": [
     {
-     "id": "CAPEC-497",
-     "graph_id": "capec:attack-pattern:497",
+     "id": "CAPEC-665",
+     "graph_id": "capec:attack-pattern:665",
      "dataset": "capec",
-     "name": "File Discovery",
+     "name": "Exploitation of Thunderbolt Protection Flaws",
      "label": "AttackPattern",
      "in_graph": true,
-     "links": 7
+     "links": 47
     }
    ],
    "named_by": "name",
-   "earlier_use": "none",
+   "earlier_use": "older sets only",
    "start": "capec",
-   "start_links": 7,
-   "start_band": "few",
+   "start_links": 47,
+   "start_band": "many",
    "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
-    "TA0007"
+    "TA0003",
+    "TA0005",
+    "TA0006",
+    "TA0112"
    ],
    "expected_exit": "answer",
    "answer_entries": [
     {
-     "id": "TA0007",
-     "graph_id": "x-mitre-tactic--c17c5845-175e-4421-9713-829d0573dbc9",
+     "id": "TA0003",
+     "graph_id": "x-mitre-tactic--5bc1d813-693e-4823-9961-abf9af4b0e92",
      "dataset": "attack",
      "label": "Tactic",
-     "name": "Discovery"
+     "name": "Persistence"
+    },
+    {
+     "id": "TA0005",
+     "graph_id": "x-mitre-tactic--78b23412-0651-46d7-a540-170a1ce8bd5a",
+     "dataset": "attack",
+     "label": "Tactic",
+     "name": "Stealth"
+    },
+    {
+     "id": "TA0006",
+     "graph_id": "x-mitre-tactic--2558fd61-8c75-4730-94c4-11926db2a263",
+     "dataset": "attack",
+     "label": "Tactic",
+     "name": "Credential Access"
+    },
+    {
+     "id": "TA0112",
+     "graph_id": "x-mitre-tactic--43c49635-f2fa-44f2-92b9-0ee980bbf4ef",
+     "dataset": "attack",
+     "label": "Tactic",
+     "name": "Defense Impairment"
     }
    ],
    "fact": {
     "shape": "x_ap_tac",
     "params": [
-     "capec:attack-pattern:497"
+     "capec:attack-pattern:665"
     ]
    }
   },
@@ -3232,97 +3260,43 @@
    "id": "S15-X-036",
    "dataset": "attack+capec",
    "group": "one_link_further",
-   "question": "Who practises Owner Footprinting? Name the threat groups listed for the technique or sub-technique this attack pattern corresponds to.",
-   "means": "All groups linked as users of at least one technique or sub-technique matched to attack pattern \"Owner Footprinting\" (CAPEC-577) (campaigns not counted).",
+   "question": "Take the technique or sub-technique that corresponds to the attack pattern Malicious Automated Software Update via Spoofing. Which threat groups are listed as its users?",
+   "means": "All groups linked as users of at least one technique or sub-technique matched to attack pattern \"Malicious Automated Software Update via Spoofing\" (CAPEC-657) (campaigns not counted).",
    "named_entries": [
     {
-     "id": "CAPEC-577",
-     "graph_id": "capec:attack-pattern:577",
+     "id": "CAPEC-657",
+     "graph_id": "capec:attack-pattern:657",
      "dataset": "capec",
-     "name": "Owner Footprinting",
+     "name": "Malicious Automated Software Update via Spoofing",
      "label": "AttackPattern",
      "in_graph": true,
-     "links": 8
+     "links": 6
     }
    ],
    "named_by": "name",
-   "earlier_use": "none",
+   "earlier_use": "older sets only",
    "start": "capec",
-   "start_links": 8,
+   "start_links": 6,
    "start_band": "few",
    "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
-    "G0004",
-    "G0022",
-    "G0027",
-    "G0032",
+    "G0028",
     "G0034",
-    "G0035",
-    "G0038",
-    "G0040",
-    "G0046",
-    "G0047",
-    "G0049",
     "G0050",
-    "G0051",
-    "G0059",
-    "G0061",
-    "G0067",
-    "G0069",
-    "G0073",
-    "G0081",
-    "G0082",
-    "G0087",
-    "G0093",
-    "G0094",
-    "G0096",
-    "G0102",
-    "G0112",
-    "G0114",
-    "G0121",
-    "G0125",
-    "G0128",
-    "G0143",
-    "G1001",
-    "G1006",
-    "G1014",
-    "G1017",
-    "G1035",
-    "G1036",
-    "G1046",
+    "G0091",
+    "G0129",
     "G1051",
-    "G1054"
+    "G1055"
    ],
    "expected_exit": "answer",
    "answer_entries": [
     {
-     "id": "G0004",
-     "graph_id": "intrusion-set--6713ab67-e25b-49cc-808d-2b36d4fbc35c",
+     "id": "G0028",
+     "graph_id": "intrusion-set--d519164e-f5fa-4b8c-a1fb-cf0172ad0983",
      "dataset": "attack",
      "label": "Group",
-     "name": "Ke3chang"
-    },
-    {
-     "id": "G0022",
-     "graph_id": "intrusion-set--0bbdf25b-30ff-4894-a1cd-49260d0dd2d9",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "APT3"
-    },
-    {
-     "id": "G0027",
-     "graph_id": "intrusion-set--fb366179-766c-4a4a-afa1-52bff1fd601c",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "Threat Group-3390"
-    },
-    {
-     "id": "G0032",
-     "graph_id": "intrusion-set--c93fccb1-e8e8-42cf-ae33-2ad1d183913a",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "Lazarus Group"
+     "name": "Threat Group-1314"
     },
     {
      "id": "G0034",
@@ -3332,48 +3306,6 @@
      "name": "Sandworm Team"
     },
     {
-     "id": "G0035",
-     "graph_id": "intrusion-set--1c63d4ec-0a75-4daa-b1df-0d11af3d3cc1",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "Dragonfly"
-    },
-    {
-     "id": "G0038",
-     "graph_id": "intrusion-set--894aab42-3371-47b1-8859-a4a074c804c8",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "Stealth Falcon"
-    },
-    {
-     "id": "G0040",
-     "graph_id": "intrusion-set--17862c7d-9e60-48a0-b48e-da4dc4c3f6b0",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "Patchwork"
-    },
-    {
-     "id": "G0046",
-     "graph_id": "intrusion-set--3753cc21-2dae-4dfb-8481-d004e74502cc",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "FIN7"
-    },
-    {
-     "id": "G0047",
-     "graph_id": "intrusion-set--2e290bfe-93b5-48ce-97d6-edcd6d32b7cf",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "Gamaredon Group"
-    },
-    {
-     "id": "G0049",
-     "graph_id": "intrusion-set--4ca1929c-7d64-4aab-b849-badbfc0c760d",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "OilRig"
-    },
-    {
      "id": "G0050",
      "graph_id": "intrusion-set--247cb30b-955f-42eb-97a5-a89fef69341e",
      "dataset": "attack",
@@ -3381,186 +3313,18 @@
      "name": "APT32"
     },
     {
-     "id": "G0051",
-     "graph_id": "intrusion-set--fbe9387f-34e6-4828-ac28-3080020c597b",
+     "id": "G0091",
+     "graph_id": "intrusion-set--d13c8a7f-740b-4efa-a232-de7d6bb05321",
      "dataset": "attack",
      "label": "Group",
-     "name": "FIN10"
+     "name": "Silence"
     },
     {
-     "id": "G0059",
-     "graph_id": "intrusion-set--f9d6633a-55e6-4adc-9263-6ae080421a13",
+     "id": "G0129",
+     "graph_id": "intrusion-set--420ac20b-f2b9-42b8-aa1a-6d4b72895ca4",
      "dataset": "attack",
      "label": "Group",
-     "name": "Magic Hound"
-    },
-    {
-     "id": "G0061",
-     "graph_id": "intrusion-set--fd19bd82-1b14-49a1-a176-6cdc46b8a826",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "FIN8"
-    },
-    {
-     "id": "G0067",
-     "graph_id": "intrusion-set--4a2ce82e-1a74-468a-a6fb-bbead541383c",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "APT37"
-    },
-    {
-     "id": "G0069",
-     "graph_id": "intrusion-set--269e8108-68c6-4f99-b911-14b2e765dec2",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "MuddyWater"
-    },
-    {
-     "id": "G0073",
-     "graph_id": "intrusion-set--fe8796a4-2a02-41a0-9d27-7aa1e995feb6",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "APT19"
-    },
-    {
-     "id": "G0081",
-     "graph_id": "intrusion-set--56319646-eb6e-41fc-ae53-aadfa7adb924",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "Tropic Trooper"
-    },
-    {
-     "id": "G0082",
-     "graph_id": "intrusion-set--00f67a77-86a4-4adf-be26-1a54fc713340",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "APT38"
-    },
-    {
-     "id": "G0087",
-     "graph_id": "intrusion-set--44e43fad-ffcb-4210-abcf-eaaed9735f80",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "APT39"
-    },
-    {
-     "id": "G0093",
-     "graph_id": "intrusion-set--06a11b7e-2a36-47fe-8d3e-82c265df3258",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "GALLIUM"
-    },
-    {
-     "id": "G0094",
-     "graph_id": "intrusion-set--0ec2f388-bf0f-4b5c-97b1-fc736d26c25f",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "Kimsuky"
-    },
-    {
-     "id": "G0096",
-     "graph_id": "intrusion-set--18854f55-ac7c-4634-bd9a-352dd07613b7",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "APT41"
-    },
-    {
-     "id": "G0102",
-     "graph_id": "intrusion-set--dd2d9ca6-505b-4860-a604-233685b802c7",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "Wizard Spider"
-    },
-    {
-     "id": "G0112",
-     "graph_id": "intrusion-set--afec6dc3-a18e-4b62-b1a4-5510e1a498d1",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "Windshift"
-    },
-    {
-     "id": "G0114",
-     "graph_id": "intrusion-set--8c1f0187-0826-4320-bddc-5f326cfcfe2c",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "Chimera"
-    },
-    {
-     "id": "G0121",
-     "graph_id": "intrusion-set--3fc023b2-c5cc-481d-9c3e-70141ae1a87e",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "Sidewinder"
-    },
-    {
-     "id": "G0125",
-     "graph_id": "intrusion-set--2688b13e-8e71-405a-9c40-0dee94bddf87",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "HAFNIUM"
-    },
-    {
-     "id": "G0128",
-     "graph_id": "intrusion-set--4283ae19-69c7-4347-a35e-b56f08eb660b",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "ZIRCONIUM"
-    },
-    {
-     "id": "G0143",
-     "graph_id": "intrusion-set--64b52e7d-b2c4-4a02-9372-08a463f5dc11",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "Aquatic Panda"
-    },
-    {
-     "id": "G1001",
-     "graph_id": "intrusion-set--f29b7c5e-2439-42ad-a86f-9f8984fafae3",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "HEXANE"
-    },
-    {
-     "id": "G1006",
-     "graph_id": "intrusion-set--cc613a49-9bfa-4e22-98d1-15ffbb03f034",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "Earth Lusca"
-    },
-    {
-     "id": "G1014",
-     "graph_id": "intrusion-set--b7f627e2-0817-4cd5-8d50-e75f8aa85cc6",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "LuminousMoth"
-    },
-    {
-     "id": "G1017",
-     "graph_id": "intrusion-set--174279b4-399f-4ddb-966e-5efedd1dd5f2",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "Volt Typhoon"
-    },
-    {
-     "id": "G1035",
-     "graph_id": "intrusion-set--75a07184-a7e5-4222-95a1-a04dbc96a29c",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "Winter Vivern"
-    },
-    {
-     "id": "G1036",
-     "graph_id": "intrusion-set--e6db1e55-b199-4b6b-8633-989345ee45e0",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "Moonstone Sleet"
-    },
-    {
-     "id": "G1046",
-     "graph_id": "intrusion-set--319fd652-edde-46b2-9987-3519493989f5",
-     "dataset": "attack",
-     "label": "Group",
-     "name": "Storm-1811"
+     "name": "Mustang Panda"
     },
     {
      "id": "G1051",
@@ -3570,17 +3334,17 @@
      "name": "Medusa Group"
     },
     {
-     "id": "G1054",
-     "graph_id": "intrusion-set--8cf6e33b-b6ef-4a1f-a77c-0ecdde93161f",
+     "id": "G1055",
+     "graph_id": "intrusion-set--ebd7ce77-c9ba-4fba-bb28-58296ac66559",
      "dataset": "attack",
      "label": "Group",
-     "name": "MirrorFace"
+     "name": "VOID MANTICORE"
     }
    ],
    "fact": {
     "shape": "x_ap_groups",
     "params": [
-     "capec:attack-pattern:577"
+     "capec:attack-pattern:657"
     ]
    }
   },
@@ -3804,21 +3568,21 @@
    "id": "S15-X-041",
    "dataset": "attack+capec",
    "group": "one_link_further",
-   "question": "To which tactics does the technique or sub-technique behind the attack pattern Replace Winlogon Helper DLL belong?",
-   "means": "All tactics that contain at least one technique or sub-technique matched to attack pattern \"Replace Winlogon Helper DLL\" (CAPEC-579).",
+   "question": "To which tactics does the technique or sub-technique that corresponds to the attack pattern Install New Service belong?",
+   "means": "All tactics that contain at least one technique or sub-technique matched to attack pattern \"Install New Service\" (CAPEC-550).",
    "named_entries": [
     {
-     "id": "CAPEC-579",
-     "graph_id": "capec:attack-pattern:579",
+     "id": "CAPEC-550",
+     "graph_id": "capec:attack-pattern:550",
      "dataset": "capec",
-     "name": "Replace Winlogon Helper DLL",
+     "name": "Install New Service",
      "label": "AttackPattern",
      "in_graph": true,
      "links": 4
     }
    ],
    "named_by": "name",
-   "earlier_use": "none",
+   "earlier_use": "older sets only",
    "start": "capec",
    "start_links": 4,
    "start_band": "few",
@@ -3848,7 +3612,7 @@
    "fact": {
     "shape": "x_ap_tactic",
     "params": [
-     "capec:attack-pattern:579"
+     "capec:attack-pattern:550"
     ]
    }
   },
@@ -3856,51 +3620,43 @@
    "id": "S15-X-042",
    "dataset": "attack+capec",
    "group": "one_link_further",
-   "question": "In which campaigns was the technique or sub-technique observed that corresponds to the attack pattern Peripheral Footprinting?",
-   "means": "All campaigns linked as using at least one technique or sub-technique matched to attack pattern \"Peripheral Footprinting\" (CAPEC-646).",
+   "question": "In which campaigns was the technique or sub-technique observed that corresponds to the attack pattern Evercookie?",
+   "means": "All campaigns linked as using at least one technique or sub-technique matched to attack pattern \"Evercookie\" (CAPEC-464).",
    "named_entries": [
     {
-     "id": "CAPEC-646",
-     "graph_id": "capec:attack-pattern:646",
+     "id": "CAPEC-464",
+     "graph_id": "capec:attack-pattern:464",
      "dataset": "capec",
-     "name": "Peripheral Footprinting",
+     "name": "Evercookie",
      "label": "AttackPattern",
      "in_graph": true,
      "links": 8
     }
    ],
    "named_by": "name",
-   "earlier_use": "none",
+   "earlier_use": "older sets only",
    "start": "capec",
    "start_links": 8,
    "start_band": "few",
    "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
-    "C0012",
-    "C0014"
+    "C0024"
    ],
    "expected_exit": "answer",
    "answer_entries": [
     {
-     "id": "C0012",
-     "graph_id": "campaign--93c23946-49af-41f4-ac03-40f9ffc7419b",
+     "id": "C0024",
+     "graph_id": "campaign--808d6b30-df4e-4341-8248-724da4bac650",
      "dataset": "attack",
      "label": "Campaign",
-     "name": "Operation CuckooBees"
-    },
-    {
-     "id": "C0014",
-     "graph_id": "campaign--b03d5112-e23a-4ac8-add0-be7502d24eff",
-     "dataset": "attack",
-     "label": "Campaign",
-     "name": "Operation Wocao"
+     "name": "SolarWinds Compromise"
     }
    ],
    "fact": {
     "shape": "x_ap_camp",
     "params": [
-     "capec:attack-pattern:646"
+     "capec:attack-pattern:464"
     ]
    }
   },
@@ -4132,43 +3888,307 @@
    "id": "S15-X-045",
    "dataset": "attack+capec",
    "group": "one_link_further",
-   "question": "Which malware or tools are known to use the technique or sub-technique that is the counterpart of the attack pattern Credential Stuffing?",
-   "means": "All software linked as using at least one technique or sub-technique matched to attack pattern \"Credential Stuffing\" (CAPEC-600).",
+   "question": "Which malware or tools use at least one of the techniques and sub-techniques that correspond to the attack pattern Probe System Files?",
+   "means": "All software linked as using at least one technique or sub-technique matched to attack pattern \"Probe System Files\" (CAPEC-639).",
    "named_entries": [
     {
-     "id": "CAPEC-600",
-     "graph_id": "capec:attack-pattern:600",
+     "id": "CAPEC-639",
+     "graph_id": "capec:attack-pattern:639",
      "dataset": "capec",
-     "name": "Credential Stuffing",
+     "name": "Probe System Files",
      "label": "AttackPattern",
      "in_graph": true,
-     "links": 53
+     "links": 12
     }
    ],
    "named_by": "name",
    "earlier_use": "older sets only",
    "start": "capec",
-   "start_links": 53,
-   "start_band": "many",
+   "start_links": 12,
+   "start_band": "medium",
    "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
-    "S0266"
+    "S0002",
+    "S0050",
+    "S0067",
+    "S0089",
+    "S0117",
+    "S0128",
+    "S0192",
+    "S0194",
+    "S0226",
+    "S0262",
+    "S0266",
+    "S0283",
+    "S0331",
+    "S0344",
+    "S0349",
+    "S0363",
+    "S0367",
+    "S0377",
+    "S0378",
+    "S0409",
+    "S0458",
+    "S0554",
+    "S0583",
+    "S0599",
+    "S0601",
+    "S0661",
+    "S0677",
+    "S0692",
+    "S1060",
+    "S1183",
+    "S1196",
+    "S9008",
+    "S9009",
+    "S9022"
    ],
    "expected_exit": "answer",
    "answer_entries": [
+    {
+     "id": "S0002",
+     "graph_id": "tool--afc079f3-c0ea-4096-b75d-3f05338b7f60",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "Mimikatz"
+    },
+    {
+     "id": "S0050",
+     "graph_id": "malware--2eb9b131-d333-4a48-9eb4-d8dec46c19ee",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "CosmicDuke"
+    },
+    {
+     "id": "S0067",
+     "graph_id": "malware--800bdfba-6d66-480f-9f45-15845c05cb5d",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "pngdowner"
+    },
+    {
+     "id": "S0089",
+     "graph_id": "malware--54cc1d4f-5c53-4f0e-9ef5-11b4998e82e4",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "BlackEnergy"
+    },
+    {
+     "id": "S0117",
+     "graph_id": "malware--7343e208-7cab-45f2-a47b-41ba5e2f0fab",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "XTunnel"
+    },
+    {
+     "id": "S0128",
+     "graph_id": "malware--e9595678-d269-469e-ae6b-75e49259de63",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "BADNEWS"
+    },
+    {
+     "id": "S0192",
+     "graph_id": "tool--cb69b20d-56d0-41ab-8440-4a4b251614d4",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "Pupy"
+    },
+    {
+     "id": "S0194",
+     "graph_id": "tool--13cd9151-83b7-410d-9f98-25d0f0d1d80d",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "PowerSploit"
+    },
+    {
+     "id": "S0226",
+     "graph_id": "malware--0c824410-58ff-49b2-9cf2-1c96b182bdf0",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "Smoke Loader"
+    },
+    {
+     "id": "S0262",
+     "graph_id": "tool--da04ac30-27da-4959-a67d-450ce47d9470",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "QuasarRAT"
+    },
     {
      "id": "S0266",
      "graph_id": "malware--00806466-754d-44ea-ad6f-0caf59cb8556",
      "dataset": "attack",
      "label": "Software",
      "name": "TrickBot"
+    },
+    {
+     "id": "S0283",
+     "graph_id": "malware--efece7e8-e40b-49c2-9f84-c55c5c93d05c",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "jRAT"
+    },
+    {
+     "id": "S0331",
+     "graph_id": "malware--e7a5229f-05eb-440e-b982-9a6d2b2b87c8",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "Agent Tesla"
+    },
+    {
+     "id": "S0344",
+     "graph_id": "malware--f9b05f33-d45d-4e4d-aafe-c208d38a0080",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "Azorult"
+    },
+    {
+     "id": "S0349",
+     "graph_id": "tool--b76b2d94-60e4-4107-a903-4a3a7622fb3b",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "LaZagne"
+    },
+    {
+     "id": "S0363",
+     "graph_id": "tool--3433a9e8-1c47-4320-b9bf-ed449061d1c3",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "Empire"
+    },
+    {
+     "id": "S0367",
+     "graph_id": "malware--32066e94-3112-48ca-b9eb-ba2b59d2f023",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "Emotet"
+    },
+    {
+     "id": "S0377",
+     "graph_id": "malware--d6b3fcd0-1c86-4350-96f0-965ed02fcc51",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "Ebury"
+    },
+    {
+     "id": "S0378",
+     "graph_id": "tool--4b57c098-f043-4da2-83ef-7588a6d426bc",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "PoshC2"
+    },
+    {
+     "id": "S0409",
+     "graph_id": "malware--35cd1d01-1ede-44d2-b073-a264d727bc04",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "Machete"
+    },
+    {
+     "id": "S0458",
+     "graph_id": "malware--ba09b86c-1c40-4ff1-bda0-0d8c4ca35997",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "Ramsay"
+    },
+    {
+     "id": "S0554",
+     "graph_id": "malware--cc4c1287-9c86-4447-810c-744f3880ec37",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "Egregor"
+    },
+    {
+     "id": "S0583",
+     "graph_id": "malware--a19c1197-9414-46e3-986f-0f609ff4a46b",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "Pysa"
+    },
+    {
+     "id": "S0599",
+     "graph_id": "malware--d6e55656-e43f-411f-a7af-45df650471c5",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "Kinsing"
+    },
+    {
+     "id": "S0601",
+     "graph_id": "malware--40a1b8ec-7295-416c-a6b1-68181d86f120",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "Hildegard"
+    },
+    {
+     "id": "S0661",
+     "graph_id": "malware--72911fe3-f085-40f7-b4f2-f25a4221fe44",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "FoggyWeb"
+    },
+    {
+     "id": "S0677",
+     "graph_id": "tool--2c5281dd-b5fd-4531-8aea-c1bf8a0f8756",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "AADInternals"
+    },
+    {
+     "id": "S0692",
+     "graph_id": "tool--1244e058-fa10-48cb-b484-0bcf671107ae",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "SILENTTRINITY"
+    },
+    {
+     "id": "S1060",
+     "graph_id": "malware--3be1fb7a-0f7e-415e-8e3a-74a80d596e68",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "Mafalda"
+    },
+    {
+     "id": "S1183",
+     "graph_id": "malware--951313b3-6064-4ce0-b4b6-a153c3973da7",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "StrelaStealer"
+    },
+    {
+     "id": "S1196",
+     "graph_id": "malware--d6748457-75c2-4989-a41f-2d017994057e",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "Troll Stealer"
+    },
+    {
+     "id": "S9008",
+     "graph_id": "malware--de376fb9-1093-4f59-8d13-aed61042701d",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "Shai-Hulud"
+    },
+    {
+     "id": "S9009",
+     "graph_id": "tool--76f8a686-3157-481f-9af6-e8558883a8d6",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "TruffleHog"
+    },
+    {
+     "id": "S9022",
+     "graph_id": "malware--2f851d4a-18cc-4d7f-9408-b10ef02ee936",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "MirrorStealer"
     }
    ],
    "fact": {
     "shape": "x_ap_sw",
     "params": [
-     "capec:attack-pattern:600"
+     "capec:attack-pattern:639"
     ]
    }
   },
@@ -4702,43 +4722,43 @@
    "id": "S15-X-054",
    "dataset": "attack+capec",
    "group": "both_sides",
-   "question": "The attack pattern Modification of Registry Run Keys corresponds to more than one technique or sub-technique. Which of them is used by the most threat groups?",
-   "means": "Of the techniques and sub-techniques (each counted only where it is matched itself) matched to attack pattern \"Modification of Registry Run Keys\" (CAPEC-270), the one used by the most groups.",
+   "question": "The attack pattern Collect Data from Registries corresponds to more than one technique or sub-technique. Which of them is used by the most threat groups?",
+   "means": "Of the techniques and sub-techniques (each counted only where it is matched itself) matched to attack pattern \"Collect Data from Registries\" (CAPEC-647), the one used by the most groups.",
    "named_entries": [
     {
-     "id": "CAPEC-270",
-     "graph_id": "capec:attack-pattern:270",
+     "id": "CAPEC-647",
+     "graph_id": "capec:attack-pattern:647",
      "dataset": "capec",
-     "name": "Modification of Registry Run Keys",
+     "name": "Collect Data from Registries",
      "label": "AttackPattern",
      "in_graph": true,
      "links": 16
     }
    ],
    "named_by": "name",
-   "earlier_use": "older sets only",
+   "earlier_use": "banks folder",
    "start": "capec",
    "start_links": 16,
    "start_band": "medium",
    "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
-    "T1547.001"
+    "T1005"
    ],
    "expected_exit": "answer",
    "answer_entries": [
     {
-     "id": "T1547.001",
-     "graph_id": "attack-pattern--9efb1ea7-c37b-4595-9640-b7680cd84279",
+     "id": "T1005",
+     "graph_id": "attack-pattern--3c4a2599-71ee-4405-ba1e-0e28414b4bc5",
      "dataset": "attack",
-     "label": "SubTechnique",
-     "name": "Registry Run Keys / Startup Folder"
+     "label": "Technique",
+     "name": "Data from Local System"
     }
    ],
    "fact": {
     "shape": "x_max_ap_groups",
     "params": [
-     "capec:attack-pattern:270"
+     "capec:attack-pattern:647"
     ]
    }
   },
@@ -4882,7 +4902,7 @@
    "id": "S15-X-059",
    "dataset": "attack+capec",
    "group": "empty",
-   "question": "Which malware or tools are recorded with the technique or sub-technique that corresponds to the attack pattern Requirements for ASIC Functionality Maliciously Altered?",
+   "question": "Which malware or tools use the technique or sub-technique that corresponds to the attack pattern Requirements for ASIC Functionality Maliciously Altered?",
    "means": "All software linked as using at least one technique or sub-technique matched to attack pattern \"Requirements for ASIC Functionality Maliciously Altered\" (CAPEC-671).",
    "named_entries": [
     {
