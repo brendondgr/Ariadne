@@ -133,6 +133,8 @@ def check_gremlin(script: str) -> None:
         if text in WRITES and (called or dotted):
             raise NotAllowed(f"{text} is not available: queries only read this graph")
         if called:
+            if text.endswith("_") and text[:-1] in STEPS:
+                raise NotAllowed(f"{text}() is the Python spelling; here it is __.{text[:-1]}()")
             if text not in STEPS:
                 raise NotAllowed(f"{text}() is not a step that can be used here")
             if dotted and i > 1 and toks[i - 2][1] == "g" and text not in ("V", "E", "inject", "union"):

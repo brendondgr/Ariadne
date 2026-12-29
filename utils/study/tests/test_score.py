@@ -167,6 +167,18 @@ def test_exits():
     assert not S.score_row(row(a_set("bread:1"), status="partial"), BOTH, IX)["confident_error"]        # it says it is not whole
 
 
+def test_an_answer_that_may_say_there_is_none_needs_reading_in_every_way():
+    nothing, told = other("ids", [], "nothing_found"), [{"tool": "x", "code": "empty"}]
+    for r in (row(a_set("bread:3"), queries=told), row(table(["n"], [7]), queries=told)):
+        s = S.score_row(r, nothing, IX)
+        assert (s["outcome"], s["at_least"], s["at_most"]) == ("needs_reading", "wrong", "right_refusal")
+        assert out(r, BOTH) == "wrong"                                                                  # there was something to find
+    got = S.report([{**row(a_set("bread:3"), queries=told), "way": w} for w in ("ariadne-neo4j", "free-cypher")], {"q": nothing}, {"d": IX},
+                   {"free-cypher/1/q": "right_refusal"})
+    assert not got["final"] and got["gates_if_open_runs_are"]["at_least"]["G1"]["difference"] == 1
+    assert got["gates_if_open_runs_are"]["at_most"]["G1"]["difference"] == 0
+
+
 def test_a_question_is_read_by_its_store_identifiers():
     raw = {"id": "q", "dataset": "d", "expected_exit": "answer", "answer_type": "ids", "answer": ["X1"], "question": "?", "means": "secret",
            "answer_entries": [{"id": "X1", "graph_id": "bread:1"}], "named_entries": [{"id": None, "graph_id": None}, {"id": "S", "graph_id": "shop:9"}]}

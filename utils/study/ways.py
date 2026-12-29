@@ -21,6 +21,7 @@ from __future__ import annotations
 import copy
 import dataclasses
 import json
+import re
 from collections.abc import Callable
 from typing import Any
 
@@ -91,8 +92,10 @@ def _say(text: str) -> str:
 class QueryTool:
     """Runs one read-only query, keeps its whole result under a handle, and shows a bounded view of it."""
 
-    def __init__(self, store: Any, backend: Any, handles: HandleStore, tables: TableStore, *, as_set: bool = False) -> None:
+    def __init__(self, store: Any, backend: Any, handles: HandleStore, tables: TableStore, *, as_set: bool = False,
+                 spelt: Callable[[str], list[str]] | None = None) -> None:
         self.store, self.backend, self.handles, self.tables, self.as_set = store, backend, handles, tables, as_set
+        self.spelt = spelt
         self.name = f"run_{store.language.lower()}"
 
     @property
@@ -120,15 +123,32 @@ class QueryTool:
                              "again", [E.problem("query", "")])
         if all(is_empty(x) for r in t.rows for x in r):
             said = "the query ran and returned no rows" if not t.rows else "the query ran and returned only empty values"
+            hints = t.hints + self._other_spellings(query)
             return E.refusal("empty", said, "check the direction of each link, the names, and the spelling of each value with "
                              "describe; if the query says what was asked, the graph holds nothing for it",
-                             [], reason="no_rows", **({"warnings": t.hints} if t.hints else {}))
+                             [], reason="no_rows", **({"warnings": hints} if hints else {}))
         find_entries(t, lambda ids: self.backend.describe_ids(ids, ("name",)))
         kinds = list(dict.fromkeys(t.kinds.get(i, "") for i in t.ids))
         rec = self.handles.put("|".join(k for k in kinds if k) or "result", t.ids, complete=not t.capped, query=query,
                                origin={"tool": QUERY_TOOL, "rows": len(t.rows)})
         self.tables.put(rec.handle, t)
         return {"ok": True, **view(rec.handle, t)}
+
+
+    def _other_spellings(self, query: str) -> list[str]:
+        """An identifier the query writes as people do and the graph stores otherwise. The typed tools translate it."""
+        out = []
+        for x in list(dict.fromkeys(re.findall(r"'([^'\n]{1,80})'|\"([^\"\n]{1,80})\"", query)))[:10] if self.spelt else []:
+            written = x[0] or x[1]
+            if any(c.isdigit() for c in written) and (own := self.spelt(written)) != [written]:  # type: ignore[misc]
+                out.append(f"the graph writes {written!r} as " + " or ".join(in_a_query(self.backend, own[:3]).values()))
+        return out
+
+
+def in_a_query(backend: Any, ids: list[str]) -> dict[str, str]:
+    """How a query finds each of these entries: the property that holds the identifier, and its stored value."""
+    held = backend.property_values(ids, tuple(backend.id_props)) if ids else {}
+    return {i: f"{next((p for p in backend.id_props if str((held.get(i) or {}).get(p)) == i), backend.id_props[-1])} = '{i}'" for i in ids}
 
 
 # --------------------------------------------------------------------------- #
@@ -142,7 +162,8 @@ FREE_HEAD = (
 )
 FREE_HOW = (
     "How to work\n"
-    "1. Find where the question starts. Use resolve_entity for a name or an identifier the question writes.\n"
+    "1. Find where the question starts. Use resolve_entity for a name or an identifier the question writes. It also ranks "
+    "entries by a description, so try it before you search the texts with queries.\n"
     "2. Find the link. Use find_schema with the question's own words, or describe a label, to see its "
     "relations, their directions, what each one reaches, and its properties.\n"
     "3. Query it. Use {tool}. Look at the view: do the kinds, the number of rows and the first rows fit the question? "
@@ -155,7 +176,8 @@ FREE_EXITS = {
     "finish": (
         "finish(answer, handles): the results you hold answer the question. Write one or two sentences, and cite "
         "the handle of each result that is the answer. Put any property value you state in `values`. If a tool "
-        "told you the result is empty and that is the honest answer, finish with no handles and say so."),
+        "told you the result is empty and that is the honest answer, finish with no handles and say so: a result you cite as "
+        "evidence, such as a count of 0 or what the entry is linked to instead, would be given to the caller as the answer."),
     "not_expressible": (
         "not_expressible(part, needs): the question asks for something this graph does not hold, or that no query on it "
         "can work out: a kind of thing, a link or a property that is not on the card. Say which part, and "
@@ -340,8 +362,11 @@ class TableValidator(Validator):
                 return None                                 # a number or a value: no kinds, no evidence
         v = super()._v5(request, args, records, facts)
         if v is not None and not v.ok and v.refusal and mine:
-            v.refusal["fix"] = v.refusal["fix"].replace("expand to that kind (to_label), then cite the set it returns",
-                                                        "return entries of that kind, then cite that result")
+            # Ariadne's V9 comes before V5, so that a finish which only reports an explained emptiness is not sent looking for a
+            # set of the asked kind. V9 needs the typed steps; here the refusal says what to do in that case.
+            v.refusal["fix"] = v.refusal["fix"].replace(
+                "expand to that kind (to_label), then cite the set it returns", "return entries of that kind, then cite that result"
+                + ("; or, if the graph holds none, finish with no handles and say so" if facts.empties else ""))
         return v
 
     # V10 reads the steps of expand; what a query followed is not known, as after a join of two graphs
@@ -430,7 +455,8 @@ def open_way(way: str, catalog: Catalog, backend: Any, handles: HandleStore, *, 
         if way != "ariadne-cypher":
             return session, None
         tables = TableStore(handles.path, handles.run_id)
-        tool = QueryTool(store or store_for(backend, as_stored(catalog)), backend, handles, tables, as_set=True)
+        tool = QueryTool(store or store_for(backend, as_stored(catalog)), backend, handles, tables, as_set=True,
+                         spelt=tools.store_ids_for)
         session.box.add(tool.spec, tool)
         check = TableValidator.for_tools(tools, stop_rule=session.stop_rule, judge=session.check._judge)  # type: ignore[attr-defined]
         check.tables = tables
@@ -444,11 +470,11 @@ def open_way(way: str, catalog: Catalog, backend: Any, handles: HandleStore, *, 
     cat = as_stored(catalog)
     tools = Tools(cat, backend, handles, name_dataset=name_dataset, for_loop=True, question=question)
     tables = TableStore(handles.path, handles.run_id)
-    tool = QueryTool(store or store_for(backend, cat), backend, handles, tables)
+    tool = QueryTool(store or store_for(backend, cat), backend, handles, tables, spelt=tools.store_ids_for)
     box = ToolBox()
     for name, t in tools.toolbox().tools.items():
         if name in LOOKUPS:
-            box.add(t.spec, _lookup(t.fn, tables))
+            box.add(t.spec, _lookup(t.fn, tables, tools))
     box.add(tool.spec, tool)
     box.add(FREE_NOT_EXPRESSIBLE, lambda **kw: {"ok": True})        # an exit: the loop handles it
     check = FreeValidator.for_tools(tools, judge=judge)
@@ -459,10 +485,23 @@ def open_way(way: str, catalog: Catalog, backend: Any, handles: HandleStore, *, 
                      offer_ask=False, wrap=False, extra={"result_form": "views"}), tables
 
 
-def _lookup(fn: Callable[..., dict[str, Any]], tables: TableStore) -> Callable[..., dict[str, Any]]:
+def _lookup(fn: Callable[..., dict[str, Any]], tables: TableStore, tools: Tools) -> Callable[..., dict[str, Any]]:
+    """A look-up as a free way sees it: a query's result is described by its own view, no typed tool is named, and
+    each entry comes with the words that find it in a query. The typed tools take any spelling of an identifier."""
     def call(**kw: Any) -> dict[str, Any]:
-        t = tables.get(kw["target"].strip()) if isinstance(kw.get("target"), str) else None
-        return {"ok": True, **view(kw["target"].strip(), t)} if t is not None else _reword(fn(**kw))
+        target = kw["target"].strip() if isinstance(kw.get("target"), str) else ""
+        t = tables.get(target)
+        if t is not None:
+            return {"ok": True, **view(target, t)}
+        out = _reword(fn(**kw))
+        if out.get("status") == "found" and len(out.get("ids") or []) <= 3:
+            out["in_a_query"] = list(in_a_query(tools.backend, out["ids"]).values())
+        elif out.get("candidates"):
+            for c in out["candidates"]:
+                c["in_a_query"] = " or ".join(in_a_query(tools.backend, tools.store_ids_for(str(c["id"]))[:3]).values())
+        elif out.get("kind") == "entity":
+            out["in_a_query"] = list(in_a_query(tools.backend, tools.store_ids_for(str(out["id"]))[:3]).values())
+        return out
 
     return call
 

@@ -168,7 +168,7 @@ def test_the_prompt_runs_parallel_to_ariadnes_and_names_no_typed_tool():
             check(x)                                                    # every example passes our own guard
     for text in (*W.FREE_EXITS.values(), W.FREE_HEAD, W.FREE_HOW, W.ANSWER_QUERY, W.CYPHER_NOTES, W.GREMLIN_NOTES):
         assert not any(w in text for w in ("expand", "set_op", "filter from"))
-    assert W.FREE_HOW.split("\n")[1] == P.HOW.split("\n")[1] and W.FREE_HOW.split("\n")[-1] == P.HOW.split("\n")[-1]
+    assert W.FREE_HOW.split("\n")[1].startswith(P.HOW.split("\n")[1]) and W.FREE_HOW.split("\n")[-1] == P.HOW.split("\n")[-1]
 
 
 def test_the_free_card_has_the_stored_names_and_the_same_words(tmp_path):
@@ -221,6 +221,25 @@ def test_without_a_query_way_five_is_checked_as_ariadne_is(run):
         got = [run(w, steps, question) for w in ("ariadne-neo4j", "ariadne-cypher")]
         assert [(c["ok"], c["rule"], c["detail"]) for c in got[0][2]] == [(c["ok"], c["rule"], c["detail"]) for c in got[1][2]]
         assert got[0][0].status == got[1][0].status
+
+
+def test_a_free_way_is_told_how_an_entry_is_found_in_a_query(monkeypatch):
+    """Ariadne's tools take any spelling of an identifier; someone who writes the query is told the stored one."""
+    class Stored(Backend):
+        id_props = ("code", "id")
+
+        def property_values(self, ids, props):
+            return {"p1": {"code": "7", "id": "p1"}, "7": {"code": "7"}}
+
+    assert W.in_a_query(Stored(), ["p1", "7"]) == {"p1": "id = 'p1'", "7": "code = '7'"}
+    tool = W.QueryTool(FakeStore({"MATCH (n {id: 'P-1'})": (["x"], [])}), Stored(), None, None, spelt=lambda x: ["p1"] if x == "P-1" else [x])
+    assert tool(query="MATCH (n {id: 'P-1'})")["warnings"] == ["the graph writes 'P-1' as id = 'p1'"]
+
+
+def test_a_finish_that_reports_nothing_is_not_sent_looking_for_the_asked_kind(run):
+    steps = [q("p4 knows"), q("who p1 knows"), finish("set:1"), finish(answer="None.")]
+    env, results, checks, *_ = run("free-cypher", steps, "Which city does p1 live in?")
+    assert checks[0]["rule"] == "V5" and "finish with no handles" in results[2]["fix"] and env.status == "insufficient"
 
 
 def test_a_way_without_the_question_is_refused(tmp_path):

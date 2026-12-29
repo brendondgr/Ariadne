@@ -56,6 +56,11 @@ def test_anything_else_in_gremlin_is_refused(script):
         check_gremlin(script)
 
 
+def test_the_python_spelling_is_named():
+    with pytest.raises(NotAllowed, match=r"__\.or\(\)"):
+        check_gremlin("g.V().or_(__.has('a'), __.has('b'))")
+
+
 @pytest.mark.parametrize("query", GOOD_CYPHER)
 def test_reading_cypher_is_let_through(query):
     check_cypher(query)

@@ -500,6 +500,8 @@ def cmd_score(a: argparse.Namespace) -> int:
     if not result["final"]:
         print(f"NOT FINAL: {len(result['needs_reading'])} runs need a person's reading (needs_reading in scores.json); "
               "they are in no share")
+        for k, v in result["gates_if_open_runs_are"].items():
+            print(f"  all {k}:", {g: x and x["passed"] for g, x in v.items()})
     for g, v in result["main"]["gates"].items():
         print(g, json.dumps(v))
     return 0
@@ -581,7 +583,7 @@ def main(argv: list[str] | None = None) -> int:
     r.add_argument("--again-lost", action="store_true", help="one more try of every run that lost a model call")
     r.set_defaults(fn=cmd_run)
     s = sub.add_parser("score")
-    s.add_argument("--read", help='what a person decided for runs that need reading: {"<way>/<repeat>/<id>": "exact|partly|wrong"}')
+    s.add_argument("--read", help='what a person decided for runs that need reading: {"<way>/<repeat>/<id>": "exact|partly|wrong|right_refusal"}')
     s.set_defaults(fn=cmd_score)
     for p in (r, s):
         p.add_argument("--questions", nargs="+", required=True)

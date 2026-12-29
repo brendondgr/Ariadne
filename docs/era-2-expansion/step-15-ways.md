@@ -28,8 +28,11 @@ Written 2026-12-29, before any question of the study was asked. The code is `uti
   unknown words itself.
 - **Names as stored.** Ariadne translates a card's link name to the stored one (`CanPrecede` is `CAN_PRECEDE` on Gremlin).
   A free way is shown the stored name everywhere.
+- **Identifiers.** Ariadne's tools take any spelling of an identifier (`CAPEC-208` is stored as `capec:attack-pattern:208`). A look-up of a free way
+  therefore also gives the words that find the entry in a query, and an empty result says when the query wrote another spelling.
 - **The prompt.** Ariadne's, part for part, with the tools changed. In addition: notes on the language for our server versions, four examples
-  on an invented bakery graph, and what the cited query should return. `run` writes every prompt and tool list to
+  on an invented bakery graph, what the cited query should return, that the look-up also ranks entries by a description, and that a result cited
+  as evidence for "there is none" would be given out as the answer. `run` writes every prompt and tool list to
   `<out>/prompts/`.
 - **An empty result** is an explained emptiness, as in Ariadne. The free ways get general advice; Ariadne's own message can also
   say which links the start has, because it knows the step that was asked.
@@ -46,7 +49,7 @@ Written 2026-12-29, before any question of the study was asked. The code is `uti
 | V2 | a cited handle exists | no | yes |
 | V3 | a cited set has members, or its emptiness was explained | no | yes; a result with rows is not empty, also when it is a number |
 | V4 | identifiers and values the answer states were read in this run | no | yes, read from the rows of results as well |
-| V5 | the kind asked for is a kind returned; the model is asked before a refusal | no, it needs the kinds of the entries | yes, over the entries of every column |
+| V5 | the kind asked for is a kind returned; the model is asked before a refusal | no, it needs the kinds of the entries | yes, over the entries of every column; after an empty result its refusal also says how to report that there is none, which V9 does for Ariadne |
 | V6 | every verdict is logged with its rule | no | yes |
 | V7 | a second, deciding model | no | no: off for all five ways |
 | V8 | the checks call no model, but for V5 and V11 | no | yes |
@@ -77,8 +80,10 @@ question itself names may be in or out.
 - **Entries:** exact when some of the lists together are exactly the known answer. `strict` is reported beside it: every cited result must then
   belong to the answer. An entry is recognised by any of its identifiers; else by its name; else by another text of its own; else by its
   labels taken together (impact and scope, say).
-- **When what was returned fits several entries,** the known one among them, the run is `needs_reading`. It is in no share, and the report says
-  "not final", until a person's reading is given with `score --read`.
+- **`needs_reading`,** in two cases, for every way alike. (a) What was returned fits several entries, the known one among them. (b) There was nothing to
+  find, a tool had said that something is empty, and the run still cites results: its sentence may say "there is none" and cite the rest as evidence. No rule reads
+  sentences, so a person does. Until a reading is given with `score --read`, such a run is in no share, the report says "not final", and it gives the gates
+  with all of these runs at their worst and at their best.
 - **Number:** a number in a one-row result, or among the stated values. Without one, how many different entries a cited result has.
 - **Value:** a column that holds exactly the known values, or a one-row result or stated values that hold them all. Failing that, the model's
   sentence, for one value or a few; these are counted apart (`exact_by_sentence`), and a list of entries is never read from the sentence.
@@ -92,6 +97,9 @@ question itself names may be in or out.
 - **"Only if all repeats agree":** the repeats agree when some list stands in all of them. The known answer is not looked at. When they agree and still score
   differently, the worst score counts.
 - **Intervals:** paired by question; each question's share over its repeats; 10,000 draws over questions; seed 20261229.
+
+Case (b) was added after the first try on 20 questions of an opened tuning bank: most "wrong" answers of the free ways there said correctly that there is
+none, and Ariadne has a rule (V9) that turns many such answers into "nothing found". Counting them as confident errors would have favoured Ariadne.
 
 ## 6. Running it
 

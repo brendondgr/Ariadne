@@ -159,7 +159,7 @@ class GremlinStore:
         for step, args in _NAMED.findall(script):
             names = re.findall(r"'([^']*)'", args)
             if step == "hasLabel":
-                out += [f"the graph has no label {n!r}" for n in names if n not in self.labels]
+                out += [f"the graph has no label {n!r}" for n in names if n not in self.labels | self.relations]
             elif step in ("out", "in", "both", "outE", "inE", "bothE"):
                 out += [f"the graph has no edge label {n!r}" for n in names if n not in self.relations]
             elif step == "has":

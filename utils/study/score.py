@@ -18,7 +18,9 @@ the entries the question itself names may be left in or out.
 **Outcomes.** ``exact``, ``partly`` (it shares something with the known answer) and ``wrong`` for answers;
 ``right_refusal`` and ``wrong_refusal`` for "nothing found" and "not in the graph"; ``no_answer`` when a run
 stopped without either; ``lost`` when the model or the harness failed; ``needs_reading`` when what was returned fits
-several entries, the known one among them: a person decides, and until then the run is in no share. *Confidently wrong* is an answer given as whole that is not
+several entries, the known one among them, or when a run was told that something is empty and still cites results where nothing was to
+be found, which may be evidence for "there is none": a person decides, and until then the run is in no share. The report also gives the
+gates with all such runs at their worst and at their best. *Confidently wrong* is an answer given as whole that is not
 exact, also when there was nothing to find.
 """
 
@@ -271,11 +273,11 @@ def _empty_answer(row: dict[str, Any], q: dict[str, Any], entries: Entries) -> b
 
 
 def score_ids(answer: dict[str, Any], gold: set[str], named: set[str], entries: Entries) -> dict[str, Any]:
-    """The score with every doubt held against the answer. ``doubt`` says that it would be another one if an entry that
-    shares its text with others were taken for the known one: a person has to read that run."""
+    """The score with every doubt held against the answer. ``doubt`` is the grade it would have if an entry that
+    shares its text with others were taken for the known one, where that is another grade: a person has to read that run."""
     results = entry_lists(answer, entries, frozenset(named))
     low, high = (_score_ids(results, gold, named, kind) for kind in (False, True))
-    return {**low, "doubt": _grade(low) != _grade(high)}
+    return {**low, "doubt": _grade(high) if _grade(low) != _grade(high) else ""}
 
 
 def _grade(s: dict[str, Any]) -> str:
@@ -342,6 +344,10 @@ def score_row(row: dict[str, Any], q: dict[str, Any], entries: Entries) -> dict[
         return {**out, "outcome": "no_answer"}
     a = row["answer"]
     if want in REFUSED and not zero:
+        # The run was told that something is empty, and answered with results. Its sentence may well say that there is nothing and
+        # cite the rest as evidence. No rule reads sentences: a person does, for every way alike.
+        if any(c.get("code") == "empty" for c in row.get("queries") or []):
+            return {**out, "outcome": "needs_reading", "at_least": "wrong", "at_most": "right_refusal"}
         out["outcome"] = "wrong"
     else:
         if q["answer_type"] == "ids":
@@ -359,8 +365,8 @@ def score_row(row: dict[str, Any], q: dict[str, Any], entries: Entries) -> dict[
         out |= s
         out["outcome"] = _grade(s)
         out.pop("exact")
-        if out.pop("doubt", False):
-            return {**out, "outcome": "needs_reading", "at_least": _grade(s), "strict": False}
+        if doubt := out.pop("doubt", ""):
+            return {**out, "outcome": "needs_reading", "at_least": _grade(s), "at_most": doubt, "strict": False}
     # an answer that says itself that it is not whole is not a confident one
     out["confident_error"] = out["outcome"] != "exact" and row["status"] == "answered"
     return out
@@ -512,6 +518,13 @@ def gates(scored: list[dict[str, Any]], *, three: tuple[str, str, str, str] = ("
     return out
 
 
+SETTLED = (*ANSWERED, "right_refusal")
+
+
+def _settled(s: dict[str, Any], outcome: str, status: str) -> dict[str, Any]:
+    return {"outcome": outcome, "confident_error": outcome in ("partly", "wrong") and status == "answered"}
+
+
 def report(rows: list[dict[str, Any]], questions: dict[str, dict[str, Any]], entries: dict[str, Entries],
            read: dict[str, str] | None = None) -> dict[str, Any]:
     """Everything the study reads from its runs. ``rows`` hold one try for each way, question and repeat. ``read`` gives what a
@@ -522,8 +535,8 @@ def report(rows: list[dict[str, Any]], questions: dict[str, dict[str, Any]], ent
             q = questions[r["id"]]
             s = score_row(pick(r), q, entries[q["dataset"]])
             said = (read or {}).get(f"{r['way']}/{r['repeat']}/{r['id']}")
-            if s["outcome"] == "needs_reading" and said in ANSWERED:
-                s |= {"outcome": said, "by_a_person": True, "confident_error": said != "exact" and pick(r)["status"] == "answered"}
+            if s["outcome"] == "needs_reading" and said in SETTLED:
+                s |= {"by_a_person": True, **_settled(s, said, pick(r)["status"])}
             out.append({"id": r["id"], "way": r["way"], "repeat": r["repeat"], "group": q["group"], "dataset": q["dataset"],
                         "expected_exit": q["expected_exit"], **{k: r.get(k) for k in ("steps", "tokens", "seconds",
                                                                                       "model_seconds", "lost_calls")}, **s})
@@ -547,6 +560,11 @@ def report(rows: list[dict[str, Any]], questions: dict[str, dict[str, Any]], ent
     out: dict[str, Any] = {"main": tables(main), "scored": main,
                            "needs_reading": [f"{s['way']}/{s['repeat']}/{s['id']}" for s in main if s["outcome"] == "needs_reading"]}
     out["final"] = not out["needs_reading"]
+    if not out["final"]:
+        # what the gates would say if every open run were settled at its worst, and at its best
+        status = {(r["way"], r["repeat"], r["id"]): without(r)["status"] for r in rows}
+        out["gates_if_open_runs_are"] = {k: gates([s | _settled(s, s[k], status[s["way"], s["repeat"], s["id"]])
+                                                   if s["outcome"] == "needs_reading" else s for s in main]) for k in ("at_least", "at_most")}
     if any(r.get("v11") for r in rows):
         on = scored_as(lambda r: r)
         out["with_v11"] = tables(on)
