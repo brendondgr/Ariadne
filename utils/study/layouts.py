@@ -31,7 +31,9 @@ LAYOUTS = {"two-engines": {"attack": "neo4j", "capec": "gremlin"}, "two-database
 SOURCES = ("attack", "capec")
 MERGED = "attack-capec"
 SAME = "SAME_AS"
-GLOSS = "The entry of ATT&CK that a CAPEC taxonomy entry stands for: the same technique, recorded in both catalogs."
+#: The second sentence says what the tool ``join`` says when it is given a set that carries no key.
+GLOSS = ("The entry of ATT&CK that a CAPEC taxonomy entry stands for: the same technique, recorded in both catalogs. "
+         "To go from an AttackPattern to ATT&CK, expand to TaxonomyEntry over MAPS_TO first, then over SAME_AS.")
 
 
 def pairs(nodes: dict[str, list[dict[str, Any]]]) -> list[tuple[str, str]]:
@@ -81,7 +83,7 @@ def merged_catalog(attack: Catalog, capec: Catalog) -> Catalog:
                                   [o for x in both for o in x.options])
     kinds = ("SubTechnique", "Technique")
     for k in kinds:
-        labels["TaxonomyEntry"].options.append(RelationOption("TaxonomyEntry", SAME, "out", k, f"the {k} of ATT&CK that this taxonomy entry stands for",
+        labels["TaxonomyEntry"].options.append(RelationOption("TaxonomyEntry", SAME, "out", k, f"the {k} of ATT&CK that this taxonomy entry stands for; an AttackPattern reaches the taxonomy entry over MAPS_TO",
                                                               "study", False))
         labels[k].options.append(RelationOption(k, SAME, "in", "TaxonomyEntry", f"the CAPEC taxonomy entry that stands for this {k}", "study", False))
     for x in labels.values():

@@ -126,6 +126,8 @@ Ariadne only, in three layouts (`utils/study/layouts.py`): ATT&CK on Neo4j with 
 
 - **The join.** Apart, the tool `join` carries a set over by the declared key: the number a CAPEC taxonomy entry holds is the technique's number. One database has no
   such tool, so the same 179 pairs are links there: `(TaxonomyEntry)-[:SAME_AS]->(Technique or SubTechnique)`. Going over is one call in every layout.
+  What `join` says when a set carries no key (expand to the taxonomy entry first) stands on the merged card as the reading of `SAME_AS`; without it, that layout's runs took
+  the graph to hold no techniques for an attack pattern.
 - **The same facts.** `era2_step15.py cross` writes the merged graph from the two canonical files, loads empty stores, compares every store with its files, compares the names
   that can be looked up, and carries every taxonomy entry and every technique over in all three layouts.
 - **The older merged database isn't used.** It lacks 1,605 entries and 1,610 links of today's CAPEC and holds most properties as one text. It also gives a taxonomy
