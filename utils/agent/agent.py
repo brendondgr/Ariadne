@@ -50,7 +50,8 @@ def open_session(catalog: Catalog, backend: Any, handles: HandleStore, *, intera
                  decide: Callable[..., bool | None] | None = None, name_dataset: str | None = None,
                  parallel: int = L.PARALLEL, judge: Judge | None = None,
                  clarify: bool | None = None, max_lists: int = MAX_LISTS,
-                 model_decides: bool = False, wrap: bool | None = None) -> tuple[L.Session, Tools]:
+                 model_decides: bool = False, question: str = "",
+                 wrap: bool | None = None) -> tuple[L.Session, Tools]:
     """The session for one run. Only the tools that run are offered: one that would only refuse
     teaches the model nothing, and a question that needs it should end ``not_expressible``.
 
@@ -64,7 +65,7 @@ def open_session(catalog: Catalog, backend: Any, handles: HandleStore, *, intera
     judge = _inert(judge, wrap)
     if result_form not in L.RESULT_FORMS:
         raise ValueError(f"result_form must be one of {L.RESULT_FORMS}")
-    tools = Tools(catalog, backend, handles, name_dataset=name_dataset, for_loop=True)
+    tools = Tools(catalog, backend, handles, name_dataset=name_dataset, for_loop=True, question=question)
     rows = result_form != "views"
     clarify = (clarify_on() if clarify is None else clarify) and not rows and backend is not None
     interactive = interactive and not clarify
@@ -108,7 +109,7 @@ def open_graphs_session(catalogs: dict[str, Catalog], backends: dict[str, Any], 
                         keys_between: Callable[[str, str], list[Any]] | None = None,
                         name_datasets: dict[str, str] | None = None,
                         parallel: int = L.PARALLEL,
-                        judge: Judge | None = None,
+                        judge: Judge | None = None, question: str = "",
                         wrap: bool | None = None) -> tuple[L.Session, Graphs, Callable[[], None]]:
     """The session for one run over several graphs (R6), and a function that closes its stores."""
     wrap = wrap_on() if wrap is None else wrap
@@ -117,7 +118,8 @@ def open_graphs_session(catalogs: dict[str, Catalog], backends: dict[str, Any], 
         from utils.planner.join_keys import value_keys_between as keys_between
     whole = HandleStore(log_path, run_id)
     stores = {g: HandleStore(log_path, run_id, graph=g) for g in catalogs}
-    tools = {g: Tools(catalogs[g], backends[g], stores[g], name_dataset=(name_datasets or {}).get(g), for_loop=True)
+    tools = {g: Tools(catalogs[g], backends[g], stores[g], name_dataset=(name_datasets or {}).get(g), for_loop=True,
+                      question=question)
              for g in catalogs}
     graphs = Graphs(tools, whole, keys_between)
     box = graphs.toolbox(IMPLEMENTED)
@@ -150,6 +152,7 @@ def ask(request: AgentRequest, model: Any, catalogs: dict[str, Catalog], clients
     ``catalogs`` and ``clients`` are keyed by graph. The run log and the run's sets live in ``log_path``.
     """
     names = request.graphs
+    session_kw.setdefault("question", request.question)
     with RunLog(log_path) as log:
         rid = run_id or L.start(log, request)
         if (was := L.wrapped(log.events(rid))) is not None:

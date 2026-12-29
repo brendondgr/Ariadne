@@ -1,0 +1,59 @@
+id: EXP-2026-12-022
+slug: era2-cypherbench-gremlin-copy
+title: "Era 2 Step 14: is the Gremlin copy of CypherBench the same graph?"
+status: complete
+date_started: 2026-12-27
+date_completed: 2026-12-27
+authors: ["brendondgr", "Claude Opus 5.6"]
+
+purpose: >
+  Checks that the script that rebuilds CypherBench graphs in Gremlin loses, adds and changes nothing.
+
+hypothesis: >
+  Zero differences on all five graphs whose files are on this machine.
+
+# --- Reproducibility block (all fields mandatory) ---
+code:
+  commit: 2f7f85f1531227cdd7db69dacd2ab02524c150ac
+  branch: claude/era2-step-14-new-graphs-ee6877
+  entrypoint: "data/run.sh FOLDER"
+  dirty: false
+config:
+  path: null
+  hash: null
+data:
+  name: "CypherBench graphs/simplekg: flight_accident, terrorist_attack, nba, fictional_character, company"
+  version: "Hugging Face files; their checksums are in data/metrics.json"
+  split: "all entities and relations; no questions"
+  n_examples: 5
+  dvc_path: null
+  hash: null
+seeds: []
+n_runs: 2
+environment:
+  python: "3.13"
+  lockfile: uv.lock
+  container: "tinkerpop/gremlin-server:3.8.0"
+compute:
+  hardware: "32-core x86_64 host, 121 GB RAM"
+  wall_clock_hours: 0.1
+  estimated_cost_usd: 0.0
+
+# --- Results block ---
+metrics:
+  primary: graphs_without_a_difference
+  values:
+    graphs_checked: {mean: 5, std: 0.0, n: 1}
+    graphs_without_a_difference: {mean: 5, std: 0.0, n: 1}
+    nodes: {mean: 617787, std: 0.0, n: 1}
+    links: {mean: 362857, std: 0.0, n: 1}
+  withdrawn: {}
+baselines_compared: []
+statistical_test: null
+
+# --- Linkage ---
+supports_claims: []        # every ID here must exist in ../../CLAIMS.md
+figures: []                # every name here must have a file in figures/ and vice versa
+supersedes: null           # set in BOTH manifests or in neither; the validator checks symmetry
+superseded_by: null
+related: ["EXP-2026-12-020"]

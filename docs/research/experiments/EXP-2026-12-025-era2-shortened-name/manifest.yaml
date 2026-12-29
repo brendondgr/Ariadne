@@ -1,0 +1,63 @@
+id: EXP-2026-12-025
+slug: era2-shortened-name
+title: "Era 2 Step 14: does reading the question again stop a shortened name from finding another entry?"
+status: complete
+date_started: 2026-12-28
+date_completed: 2026-12-28
+authors: ["brendondgr", "Claude Opus 5.6"]
+
+purpose: >
+  Tests rule L12 of the name look-up live, off and on, on questions of two graphs that have been seen.
+
+hypothesis: >
+  At least four of five known misses come out right with the rule, and no question that was right is lost.
+
+# --- Reproducibility block (all fields mandatory) ---
+code:
+  commit: 8504e9fc2f55f48e1e8d5be569c8d119258bb377
+  branch: claude/era2-step-14-new-graphs-ee6877
+  entrypoint: "data/live.py GRAPH OUT --rounds 3"
+  dirty: false
+config:
+  path: null
+  hash: null
+data:
+  name: "wwc and private-1, saved questions of EXP-2026-12-020"
+  version: "data-new-graphs/shortname/chosen.json"
+  split: "10 touched and 20 untouched questions, all seen before"
+  n_examples: 30
+  dvc_path: null
+  hash: "sha256:ab1863c09a808acef392e228c61d60bb8731ef900a9fc7990bb6cde2b61130ce"
+seeds: [20261228]
+n_runs: 3
+environment:
+  python: "3.13"
+  lockfile: uv.lock
+  container: "neo4j and tinkerpop/gremlin-server:3.8.0, one pair per graph"
+compute:
+  hardware: "32-core x86_64 host, 121 GB RAM"
+  wall_clock_hours: 0.13
+  estimated_cost_usd: 0.0
+
+# --- Results block ---
+metrics:
+  primary: known_misses_right_on
+  values:
+    known_misses_right_off: {mean: 0, std: 0.0, n: 1}
+    known_misses_right_on: {mean: 5, std: 0.0, n: 1}
+    touched_right_off: {mean: 11, std: 0.0, n: 1}
+    touched_right_on: {mean: 13, std: 0.0, n: 1}
+    touched_lost: {mean: 0, std: 0.0, n: 1}
+    untouched_right_off: {mean: 39, std: 0.0, n: 1}
+    untouched_right_on: {mean: 39, std: 0.0, n: 1}
+    runs: {mean: 360, std: 0.0, n: 1}
+  withdrawn: {}
+baselines_compared: []
+statistical_test: "two-sided sign test over the 40 untouched pairs: no pair differs, p = 1.0"
+
+# --- Linkage ---
+supports_claims: []        # every ID here must exist in ../../CLAIMS.md
+figures: []                # every name here must have a file in figures/ and vice versa
+supersedes: null           # set in BOTH manifests or in neither; the validator checks symmetry
+superseded_by: null
+related: ["EXP-2026-12-020"]

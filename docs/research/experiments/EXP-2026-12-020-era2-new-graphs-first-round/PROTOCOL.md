@@ -166,3 +166,5 @@ was asked and refused, the extra seconds with and without lost replies, and ques
   on `8ec0fc2c`, and all 120 harder questions asked of them are among these plans.
 - Settings are the round's: 32 slots, 24 questions at a time, V11 on. If either graph stops again, that is recorded and nothing is changed without the operator.
 - The eight public graphs' answers had been read when this was written. No answer check or rule was changed because of them.
+
+**Changed 2026-12-28:** the operator stopped the check of private-2's 20 answers after 5. The scores were opened after that, not before.

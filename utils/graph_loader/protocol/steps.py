@@ -557,7 +557,7 @@ class Run:
                                                 budget=Budget(steps=PROBE_STEPS, seconds=PROBE_SECONDS)))
                 handles = HandleStore(path, rid)
                 try:
-                    session, _ = open_session(catalog, exact, handles, judge=self.judge)
+                    session, _ = open_session(catalog, exact, handles, judge=self.judge, question=item["question"])
                     env = L.drive(log, rid, self.model, session)
                     touched = {i for h in handles.handles() for i in handles.get(h).ids}
                     row["path"] = env.path

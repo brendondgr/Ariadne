@@ -69,10 +69,13 @@ class Tools:
     """One run's tools: a catalog, a backend (or None), a handle store."""
 
     def __init__(self, catalog: Catalog, backend: Any, handles: HandleStore, *,
-                 name_dataset: str | None = None, for_loop: bool = False) -> None:
+                 name_dataset: str | None = None, for_loop: bool = False, question: str = "") -> None:
         #: The agent loop's tool set defaults to the ladder look-up (D-043); any other caller (the
         #: typed planner) keeps the pipeline's default, today's look-up.
         self.for_loop = for_loop
+        #: the question of this run, which a look-up by name is read against (L12); "" for no question
+        self.question = question
+        self._shown_longer: set[str] = set()
         self.catalog = catalog
         self.backend = backend
         self.handles = handles
@@ -531,6 +534,10 @@ class Tools:
         cands = [m.to_dict() for m in g.matches]
         if g.status == L.FOUND:
             one = g.entity
+            if (longer := self._longer_names(text, one)):
+                return {"ok": True, "status": "candidates", "candidates": [m.to_dict() for m in (*longer, one)],
+                        "rule": "L12", "note": "the question writes this name only as part of a longer name, which another "
+                        "entry has (listed first); pass the id of the entry the question means to expand or describe"}
             ids = self._store_ids(one)
             rec = self.handles.put(one.label, ids, query=f"resolve_entity({text!r})",
                                    origin={"tool": "resolve_entity", "text": text, "name_id": one.entity_id})
@@ -555,6 +562,18 @@ class Tools:
             "try other words, or give a label to match one of its property values exactly; labels: "
             + E.name_options(self.catalog.labels()),
             [E.problem("text", text, self.catalog.labels())], reason="no_entity_match")
+
+    def _longer_names(self, text: str, one: Any) -> tuple[Any, ...]:
+        """L12: the entries to show before ``one``, once per looked-up text; empty when ``one`` stands."""
+        from utils.specialists.resolve import ladder as L
+
+        key = " ".join(re.findall(r"[a-z0-9]+", text.lower()))
+        if not self.question or one.how not in ("name", "alias") or key in self._shown_longer:
+            return ()
+        longer = L.longer_names(self.question, one)
+        if longer:
+            self._shown_longer.add(key)
+        return longer
 
     def _resolve_in_store(self, text: str, label: str | None) -> dict[str, Any] | None:
         """A value the name index does not hold, matched exactly against the text properties of one

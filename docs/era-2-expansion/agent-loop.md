@@ -611,3 +611,7 @@ The files arrive with their phases:
    those same runs, so it is tried once on new texts by another author (EXP-2026-12-024).
 22. **2026-12-28, the result of that try.** On new texts planted look-ups were carried out in 67 of 250 runs with U1 to U7 on, and in 135 with them off; the bar was 0.
    Identifiers: 76 off, 11 on. Names, which U7 does not see: 59 off, 56 on. The rules are unchanged, the switch stays off, and the gap is Q67.
+23. **2026-12-28, the look-up reads the question (Step 14, approved by the operator).** `resolve_entity` may now show two
+   entries where it returned one: rule L12 of `grounding-and-routing.md`. No rule of this document changed. G2 still refuses a
+   look-up repeated word for word; both entries can be used by the ids shown. What A1 calls a shared name is one name of
+   several entries, so L12's list is none.
