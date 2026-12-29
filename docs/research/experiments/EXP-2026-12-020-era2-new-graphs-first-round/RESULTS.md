@@ -94,13 +94,13 @@ From `data/metrics.json`, part `second_round`. Neo4j | Gremlin, lines never adde
 | **The six** | 224 \| 225 of 240 | 231 \| 231 | | 60 \| 62 of 72 | | |
 | The five of round one | 188 \| 189 of 200 | 195 \| 195 | 163 \| 194 | 52 \| 54 of 60 | | |
 | private-1 (apart) | 33 \| 35 | 33 \| 35 | not loaded | 10 \| 10 | 0 \| 1 of 3 | 0, 4, 0, 2 \| 0, 6, 0, 0 |
-| private-2 (apart) | held back | | not loaded | | | |
+| private-2 (apart) | 39 \| 38 | 39 \| 38 | not loaded | 12 \| 12 | 2 \| 2 of 6 | 2, 3, 0, 1 \| 2, 4, 0, 0 |
 
-- graph-data-science and private-1 get their first scores here, on code that was fixed because of them. private-2 passed every step; its scores are held back
-  until the operator has checked 20 answers by hand.
+- graph-data-science, private-1 and private-2 get their first scores here, on code that was fixed because of them. private-2's scores were opened on 2026-12-28,
+  after the operator had stopped the hand check (below).
 - The questions are the first round's, byte for byte. One run per question: differences of a few answers may be chance.
 - Settings: 32 model slots, 24 questions at a time, the same for every graph. The first round had another number, so times are not comparable.
-- Main 40, 95% Wilson: the six 0.895 to 0.959 | 0.900 to 0.962; private-1 0.681 to 0.913 | 0.739 to 0.945.
+- Main 40, 95% Wilson: the six 0.895 to 0.959 | 0.900 to 0.962; private-1 0.681 to 0.913 | 0.739 to 0.945; private-2 0.871 to 0.996 | 0.835 to 0.986.
 - **company on Neo4j:** the first look-up took at most 13.6 s, against 1,048 s in round one. No call and no question ran out of time.
 
 ### What the main scores hide
@@ -144,3 +144,14 @@ table: its answers may not leave the computer and were not read.
   described in other words, and 1 on Neo4j has another cause.
 - 2 | 1 runs ended in an error. The two on Neo4j are questions beyond the tools: one entity's properties are about 750,000 characters long, and the
   conversation outgrew the model (F9). The one on Gremlin is a harder question in which the model repeated itself until it was stopped.
+
+### private-2 and the hand check
+
+- **5 of the planned 20 answers were checked by the operator, who then stopped the check** because the questions were not useful to real users: they are made
+  from the graph's link types. The operator marked all 5 right, and the scoring rules used in this file count the same 5 as right. Five answers are too few to say how
+  often the computer's check is wrong, so no rate is given. The other 15 stay unchecked.
+- The command `agree` prints 4 of 5. It compares with Step 11's scorer, which counts every answer to a question beyond the tools as wrong; those questions are
+  reported here by a rule of their own.
+- The main score is high on questions of this kind only. It does not say how Ariadne answers what the graph's real users would ask.
+- Main misses: 1 | 2, of which 1 | 1 without an answer and 0 | 1 wrong. Questions with nothing to find: 7 | 8 of 8. V10 and V11 refused nothing.
+- One question beyond the tools on Neo4j is open: the model thought until its limit of 16,384 tokens. It is not F9.
