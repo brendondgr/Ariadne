@@ -588,6 +588,94 @@ prop_shape("c_p_ref_author", "ExternalReference", "author", "The author or autho
 prop_shape("c_p_status", "AttackPattern", "Status", "The editorial status of {a}.")
 
 
+# --------------------------------------------------------------------------- what the texts say beyond the links
+PAGE_RE = re.compile(r"attack\.mitre\.org/(?:software|groups|campaigns|techniques|mitigations)/([A-Z]+\d{4}(?:/\d{3})?)")
+SHY = {"at", "net", "page", "reg", "route", "ping", "arp", "cmd", "ftp", "tor", "rdp", "nets", "play", "royal", "expand"}  # everyday words: matched only as code or with .exe
+
+
+def with_texts(g: Graph) -> tuple[Graph, dict]:
+    """A copy of the graph with a link added wherever a description names an entry that is not linked.
+
+    It is only used to find questions whose answer would change if a reader counted those mentions too;
+    no known answer is computed from it. Also returns the text behind each added link.
+    """
+    import copy
+
+    more = copy.copy(g)
+    more.out = collections.defaultdict(lambda: collections.defaultdict(set), {k: collections.defaultdict(set, {a: set(b) for a, b in v.items()}) for k, v in g.out.items()})
+    more.inn = collections.defaultdict(lambda: collections.defaultdict(set), {k: collections.defaultdict(set, {a: set(b) for a, b in v.items()}) for k, v in g.inn.items()})
+    why: dict[tuple, str] = {}
+
+    def add(s: str, kind: str, t: str, text: str, at: int) -> None:
+        if s != t and t not in g.out[kind].get(s, ()):
+            more.out[kind][s].add(t)
+            more.inn[kind][t].add(s)
+            why.setdefault((s, kind, t), re.sub(r"\s+", " ", text[max(0, at - 160) : at + 120]))
+
+    if g.dataset == "capec":
+        for i in g.by_label["AttackPattern"]:
+            own = [i, *(x for k in g.out if k.startswith(("HAS_", "REQUIRES_")) and k != "HAS_REFERENCE" for x in g.out[k].get(i, ()))]
+            text = " ".join(json.dumps(g.nodes[x]["properties"], ensure_ascii=False) for x in own)
+            for m in re.finditer(r"CWE[- ](\d+)", text):
+                if f"cwe:{m[1]}" in g.nodes:
+                    add(i, "EXPLOITS_WEAKNESS", f"cwe:{m[1]}", text, m.start())
+            for m in re.finditer(r"CAPEC[- ](\d+)", text):
+                if f"capec:attack-pattern:{m[1]}" in g.nodes:
+                    add(i, "ChildOf", f"capec:attack-pattern:{m[1]}", text, m.start())
+            for m in re.finditer(r"\bT(\d{4}(?:\.\d{3})?)\b", text):
+                if f"capec:taxonomy:ATTACK:{m[1]}" in g.nodes:
+                    add(i, "MAPS_TO", f"capec:taxonomy:ATTACK:{m[1]}", text, m.start())
+        return more, why
+
+    names: dict[str, set[str]] = collections.defaultdict(set)
+    for label, key in (("Software", "x_mitre_aliases"), ("Group", "aliases"), ("Campaign", "aliases")):
+        for i in g.by_label[label]:
+            for n in {g.name(i), *(g.prop(i, key) or [])}:
+                if len(n) > 2 or label == "Software":
+                    names[n.lower()].add(i)
+    pattern = re.compile(r"(?<![\w-])(" + "|".join(re.escape(n) for n in sorted(names, key=len, reverse=True)) + r")(?![\w-])", re.I)
+
+    def named(text: str):
+        for m in PAGE_RE.finditer(text):
+            if m[1].replace("/", ".") in g.by_pub:
+                yield g.by_pub[m[1].replace("/", ".")], m.start()
+        for m in pattern.finditer(re.sub(r"\(Citation:[^)]*\)|\(https?:[^)]*\)", lambda c: " " * len(c[0]), text)):
+            if m[1].lower() in SHY and not re.match(r"\.exe|</code>|`", text[m.end() :]):
+                continue
+            for i in names[m[1].lower()]:
+                yield i, m.start()
+
+    def note(s: str, text: str) -> None:
+        a = g.label(s)
+        for t, at in named(text or ""):
+            b = g.label(t)
+            if a in ("Group", "Campaign") and b in ("Software", *TECH):
+                add(s, "USES", t, text, at)
+            elif a == "Software" and b in TECH:
+                add(s, "USES", t, text, at)
+            elif a == "Software" and b in ("Group", "Campaign"):
+                add(t, "USES", s, text, at)
+            elif {a, b} == {"Campaign", "Group"}:
+                add(*((s, "ATTRIBUTED_TO", t) if a == "Campaign" else (t, "ATTRIBUTED_TO", s)), text, at)
+            elif a == "Mitigation" and b in TECH:
+                add(s, "MITIGATES", t, text, at)
+
+    for i in g.nodes:
+        if g.label(i) in ("Software", "Group", "Campaign", "Mitigation"):
+            note(i, g.prop(i, "description"))
+    for line in g.files[1].open():
+        rel = json.loads(line)
+        if rel["type"] in ("USES", "ATTRIBUTED_TO", "MITIGATES"):
+            note(rel["source_id"], rel["properties"].get("description"))
+    return more, why
+
+
+def text_changes(more: Graph, g: Graph, name: str, params: list) -> bool:
+    """Whether the answer would be another one if the mentions in the texts counted as links."""
+    fn = SHAPES[name][2]
+    return fn(g, *params)[0] != fn(more, *params)[0]
+
+
 # --------------------------------------------------------------------------- the seeded draw
 GROUPS = ["one_link", "chain", "property_link", "two_lists", "count", "property", "empty", "not_in_graph"]
 QUOTA = {
@@ -652,6 +740,8 @@ ABSENT = {
         ("CWE-1427", "", "a real weakness that no CAPEC 3.9 entry refers to", "the attack patterns linked to it"),
     ],
 }
+# question number -> how many further draws were passed over because their texts give an answer
+REDRAWN = {"attack": {131: 6}, "capec": {49: 0, 96: 1}}
 ID_ONLY = {"Analytic", "DetectionStrategy", "Weakness"}
 NAME_ONLY = {"ExternalReference", "AlternateTerm"}
 
@@ -750,6 +840,29 @@ def draw(g: Graph) -> list[dict]:
     for pub, name, why, topic in ABSENT[g.dataset]:
         facts.append({"group": "not_in_graph", "shape": "absent", "params": [pub, name, topic], "named": [], "means": f"{name or pub}{f' ({pub})' if name and pub else ''} is not in the graph ({why}), so {topic} cannot be given.", "size": 0})
     facts.sort(key=lambda f: GROUPS.index(f["group"]))
+    # facts replaced after the independent check: same shape, drawn again from a seed of their own
+    more = with_texts(g)[0]
+    first_rng = rng
+    sizes = {name: (lo, hi) for name, n, lo, hi in plan_of(g.dataset) if n}
+    for k, skip in REDRAWN[g.dataset].items():
+        rng, old = random.Random(f"{SEED}-{g.dataset}-{k}"), facts[k - 1]
+        kept = [f for f in facts if f["shape"] == old["shape"] and f is not old]
+        while True:
+            if old["shape"] == "outside":
+                i, topic = pick(g.label(old["params"][0]), 0), old["params"][1]
+                taken[i] += 1
+                new = {**old, "params": [i, topic], "named": [i], "means": f"The graph holds {d(g, i)}, but not {topic}."}
+            else:
+                new = one(old["shape"], *((0, 0) if old["group"] == "empty" else sizes[old["shape"]]), old["group"])
+                if text_changes(more, g, old["shape"], new["params"]):
+                    continue
+                if old["group"] != "empty" and any(SHAPES[f["shape"]][2](g, *f["params"])[0] & SHAPES[f["shape"]][2](g, *new["params"])[0] for f in kept):
+                    continue
+            if not skip:
+                break
+            skip -= 1
+        facts[k - 1] = new
+    rng = first_rng
     # about a third of the questions name their entries by public id
     with_name = [f for f in facts if f["named"]]
     forced = [f for f in with_name if any(g.label(i) in ID_ONLY for i in f["named"])]
@@ -955,6 +1068,11 @@ def check() -> int:
         report("known answers recompute", [q["id"] for q in qs if any(q.get(k) != v for k, v in again[q["id"]].items())])
         report("meanings recompute", [q["id"] for q in qs if q["fact"]["shape"] in SHAPES and SHAPES[q["fact"]["shape"]][2](g, *q["fact"]["params"])[1] != q["means"]])
         report("exit and answer agree", [q["id"] for q in qs if (q["expected_exit"] == "answer") != bool(q["answer"]) or (q["group"] == "empty") != (q["expected_exit"] == "nothing_found") or (q["group"] == "not_in_graph") != (q["expected_exit"] == "not_in_graph")])
+        if dataset == "attack":
+            more, _ = with_texts(g)
+            told = [q for q in qs if q["fact"]["shape"] in SHAPES and text_changes(more, g, q["fact"]["shape"], q["fact"]["params"])]
+            print(f"  questions whose answer would change if names in descriptions counted: {len(told)}")
+            report("those ask for what ATT&CK lists or attributes", [q["id"] for q in told if not re.search(r"\\blist|attribut", q["question"])])
         text = RAW[dataset].read_text()
         report("absent entries are absent", [q["id"] for q in qs if q["fact"]["shape"] == "absent" and (q["named_entries"][0]["id"] in g.by_pub or any(n and n.lower() == g.name(i).lower() for n in [q["fact"]["params"][1]] for i in g.nodes) or (not q["named_entries"][0]["id"] and q["named_entries"][0]["name"].lower() in text.lower()))])
         per = collections.Counter(n["id"] or n["name"] for q in qs for n in q["named_entries"])

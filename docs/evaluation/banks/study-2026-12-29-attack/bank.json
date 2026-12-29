@@ -28,9 +28,10 @@
    "id": 47,
    "no entry named": 4
   },
-  "questions_naming_an_entry_used_before": 3,
+  "questions_naming_an_entry_used_before": 4,
   "entries_used_before": [
    "C0049",
+   "G0063",
    "G1023",
    "M1026"
   ],
@@ -45,7 +46,7 @@
    "id": "S15-A-001",
    "dataset": "attack",
    "group": "one_link",
-   "question": "What malware or tools has APT17 been documented using?",
+   "question": "Which malware or tools does ATT&CK list as software of the group APT17?",
    "means": "All software that group \"APT17\" (G0025) is linked to as a user.",
    "named_entries": [
     {
@@ -82,7 +83,7 @@
    "id": "S15-A-002",
    "dataset": "attack",
    "group": "one_link",
-   "question": "I'm profiling BRONZE BUTLER. Which programs, malicious or legitimate, are known to be in its kit?",
+   "question": "I'm profiling BRONZE BUTLER. Which programs, malicious or legitimate, does ATT&CK list as the group's software?",
    "means": "All software that group \"BRONZE BUTLER\" (G0060) is linked to as a user.",
    "named_entries": [
     {
@@ -210,7 +211,7 @@
    "id": "S15-A-003",
    "dataset": "attack",
    "group": "one_link",
-   "question": "List everything G0069 is known to run, malware and ordinary tools alike.",
+   "question": "List everything on the software list of G0069 in ATT&CK, malware and ordinary tools alike.",
    "means": "All software that group \"MuddyWater\" (G0069) is linked to as a user.",
    "named_entries": [
     {
@@ -5803,7 +5804,7 @@
    "id": "S15-A-038",
    "dataset": "attack",
    "group": "chain",
-   "question": "Take the group held responsible for the APT28 Nearest Neighbor Campaign. Which malware and tools are recorded for that group itself, rather than just for its campaigns?",
+   "question": "Take the group held responsible for the APT28 Nearest Neighbor Campaign. Which malware and tools are on ATT&CK's software list for that group itself, rather than just for its campaigns?",
    "means": "All software linked directly to the group or groups that campaign \"APT28 Nearest Neighbor Campaign\" (C0051) is attributed to.",
    "named_entries": [
     {
@@ -6185,7 +6186,7 @@
    "id": "S15-A-040",
    "dataset": "attack",
    "group": "chain",
-   "question": "Impacket has surfaced in a number of campaigns. Which threat groups were those campaigns pinned on?",
+   "question": "ATT&CK lists Impacket as software used in a number of campaigns. To which threat groups are those campaigns attributed?",
    "means": "All groups to which at least one campaign using software \"Impacket\" (S0357) is attributed.",
    "named_entries": [
     {
@@ -8746,7 +8747,7 @@
    "id": "S15-A-057",
    "dataset": "attack",
    "group": "chain",
-   "question": "What are WIRTE's malware and tools capable of between them? I want the techniques and sub-techniques of the programs, not those recorded only for the group.",
+   "question": "Take the malware and tools on ATT&CK's software list for WIRTE. Which techniques and sub-techniques are listed for those programs? Don't add what is listed only for the group.",
    "means": "All techniques and sub-techniques (each counted only where it is linked itself) used by at least one software that group \"WIRTE\" (G0090) uses.",
    "named_entries": [
     {
@@ -9574,7 +9575,7 @@
    "id": "S15-A-058",
    "dataset": "attack",
    "group": "chain",
-   "question": "Which threat groups have at least one program in their arsenal that is known to use T1543.002?",
+   "question": "Which threat groups have at least one program on their ATT&CK software list that is itself listed as using T1543.002?",
    "means": "All groups that use at least one software linked as using sub-technique \"Systemd Service\" (T1543.002).",
    "named_entries": [
     {
@@ -10211,7 +10212,7 @@
    "id": "S15-A-065",
    "dataset": "attack",
    "group": "chain",
-   "question": "Look up who uses IPsec Helper and tell me which other programs, malware or tools, those same actors use.",
+   "question": "Look up which groups ATT&CK lists as users of IPsec Helper and tell me which other malware or tools are on the software lists of those groups.",
    "means": "All other software used by at least one group that uses software \"IPsec Helper\" (S1132) (software \"IPsec Helper\" (S1132) itself left out).",
    "named_entries": [
     {
@@ -10297,7 +10298,7 @@
    "id": "S15-A-066",
    "dataset": "attack",
    "group": "property_link",
-   "question": "Turla mixes its own malware with publicly available utilities. Which of the programs it uses does ATT&CK class as tools and not as malware?",
+   "question": "Turla mixes its own malware with publicly available utilities. Of the programs on ATT&CK's software list for the group, which are classed as tools and not as malware?",
    "means": "All software that group \"Turla\" (G0010) uses whose type is 'tool'.",
    "named_entries": [
     {
@@ -10419,7 +10420,7 @@
    "id": "S15-A-067",
    "dataset": "attack",
    "group": "property_link",
-   "question": "Leaving out anything ATT&CK classes as a mere tool, what malware does G1030 use?",
+   "question": "Of the programs on ATT&CK's software list for G1030, which are classed as malware and not as tools?",
    "means": "All software that group \"Agrius\" (G1030) uses whose type is 'malware'.",
    "named_entries": [
     {
@@ -10499,7 +10500,7 @@
    "id": "S15-A-068",
    "dataset": "attack",
    "group": "property_link",
-   "question": "Which of the programs FIN7 is known for count as malware in ATT&CK, not as tools?",
+   "question": "Which programs on ATT&CK's software list for FIN7 count as malware and not as tools?",
    "means": "All software that group \"FIN7\" (G0046) uses whose type is 'malware'.",
    "named_entries": [
     {
@@ -10635,7 +10636,7 @@
    "id": "S15-A-069",
    "dataset": "attack",
    "group": "property_link",
-   "question": "Which malware or tools used by G1021 can run on Linux?",
+   "question": "Which malware or tools on ATT&CK's software list for G1021 can run on Linux?",
    "means": "All software that group \"Cinnamon Tempest\" (G1021) uses whose platform list includes Linux.",
    "named_entries": [
     {
@@ -11779,7 +11780,7 @@
    "id": "S15-A-084",
    "dataset": "attack",
    "group": "property_link",
-   "question": "PsExec has been used in many campaigns. Which of those were last seen before the start of 2022?",
+   "question": "ATT&CK lists PsExec as software used in many campaigns. Which of those were last seen before the start of 2022?",
    "means": "All campaigns using software \"PsExec\" (S0029) whose last-seen date is before 1 January 2022.",
    "named_entries": [
     {
@@ -12614,7 +12615,7 @@
    "id": "S15-A-094",
    "dataset": "attack",
    "group": "two_lists",
-   "question": "Which threat groups use Rclone but have not been recorded with RemoteUtilities?",
+   "question": "Which threat groups does ATT&CK list among the users of the software Rclone but not among the users of RemoteUtilities?",
    "means": "All groups that use software \"Rclone\" (S1040) and do not use software \"RemoteUtilities\" (S0592).",
    "named_entries": [
     {
@@ -13137,7 +13138,7 @@
    "id": "S15-A-103",
    "dataset": "attack",
    "group": "count",
-   "question": "What is the number of threat groups that have been seen with S0057?",
+   "question": "How many threat groups does ATT&CK list as users of the software entry S0057?",
    "means": "The number of groups linked as users of software \"Tasklist\" (S0057) (campaigns not counted).",
    "named_entries": [
     {
@@ -13410,7 +13411,7 @@
    "id": "S15-A-112",
    "dataset": "attack",
    "group": "count",
-   "question": "Among the threat groups that use S0100, which has the most techniques and sub-techniques on record, counted together?",
+   "question": "Among the threat groups that ATT&CK lists as users of the software entry S0100, which has the most techniques and sub-techniques on record, counted together?",
    "means": "Of the groups that use software \"ipconfig\" (S0100), the one that uses the most techniques and sub-techniques (counted together).",
    "named_entries": [
     {
@@ -13491,7 +13492,7 @@
    "id": "S15-A-115",
    "dataset": "attack",
    "group": "count",
-   "question": "How many campaigns has ATT&CK not pinned on any threat group?",
+   "question": "For how many campaigns does ATT&CK give no formal attribution to a threat group, whatever their descriptions may suggest?",
    "means": "The number of campaigns that are not attributed to any group.",
    "named_entries": [],
    "named_by": null,
@@ -13794,7 +13795,7 @@
    "id": "S15-A-126",
    "dataset": "attack",
    "group": "empty",
-   "question": "Which threat groups have been recorded using S1041?",
+   "question": "Which of the threat groups tracked in ATT&CK are listed as users of S1041?",
    "means": "All groups linked as users of software \"Chinoxy\" (S1041) (campaigns not counted).",
    "named_entries": [
     {
@@ -13934,19 +13935,19 @@
    "id": "S15-A-131",
    "dataset": "attack",
    "group": "empty",
-   "question": "What malware or tools are recorded for Silent Librarian?",
-   "means": "All software that group \"Silent Librarian\" (G0122) is linked to as a user.",
+   "question": "Which malware or tools does ATT&CK list as software of the group BlackOasis?",
+   "means": "All software that group \"BlackOasis\" (G0063) is linked to as a user.",
    "named_entries": [
     {
-     "id": "G0122",
-     "graph_id": "intrusion-set--90784c1e-4aba-40eb-9adf-7556235e6384",
-     "name": "Silent Librarian",
+     "id": "G0063",
+     "graph_id": "intrusion-set--da49b9f1-ca99-443f-9728-0a074db66850",
+     "name": "BlackOasis",
      "label": "Group",
      "in_graph": true
     }
    ],
    "named_by": "name",
-   "earlier_use": "none",
+   "earlier_use": "older sets only",
    "answer_type": "ids",
    "answer": [],
    "expected_exit": "nothing_found",
@@ -13954,7 +13955,7 @@
    "fact": {
     "shape": "a_group_sw",
     "params": [
-     "intrusion-set--90784c1e-4aba-40eb-9adf-7556235e6384"
+     "intrusion-set--da49b9f1-ca99-443f-9728-0a074db66850"
     ]
    }
   },

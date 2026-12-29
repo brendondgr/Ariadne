@@ -9,6 +9,8 @@ run is the agent that checks the wordings. Report counts, never a question or an
 - The known answers were computed in plain Python from `data/graphs/capec/canonical/`, the files the graph is loaded from.
   No agent, query builder or database was used. The entries and links were also compared with the raw source.
 - `uv run python scripts/era2_step15_questions.py check` repeats every check and prints counts only.
+- The answers count recorded links only. Where a description names a further entry that isn't linked, the wording asks for
+  what is listed or attributed. An independent agent checked every wording; three questions were replaced and others reworded.
 
 Format of a question: `id`, `dataset`, `group`, `question`, `means` (what the answer set is, in one sentence),
 `named_entries`, `named_by` (id or name), `earlier_use` (whether an earlier set named one of the entries),
