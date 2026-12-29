@@ -20,7 +20,8 @@ the entries the question itself names may be left in or out.
 stopped without either; ``lost`` when the model or the harness failed; ``needs_reading`` when what was returned fits
 several entries, the known one among them, or when a run was told that something is empty and still cites results where nothing was to
 be found, which may be evidence for "there is none": a person decides, and until then the run is in no share. The report also gives the
-gates with all such runs at their worst and at their best. *Confidently wrong* is an answer given as whole that is not
+gates with all such runs at their worst and at their best, and every gate under both rules: ``main`` holds the lenient one, ``strict``
+the strict one, by which an answer that is exact only with the kindness counts as partly right. *Confidently wrong* is an answer given as whole that is not
 exact, also when there was nothing to find.
 """
 
@@ -542,18 +543,36 @@ def _settled(s: dict[str, Any], outcome: str, status: str) -> dict[str, Any]:
     return {"outcome": outcome, "confident_error": outcome in ("partly", "wrong") and status == "answered"}
 
 
+def strictly(s: dict[str, Any]) -> dict[str, Any]:
+    """The same run under the strict rule: an answer that is exact only by the lenient one is partly right. A person's verdict
+    and every other outcome are the same under both."""
+    if s["outcome"] != "exact" or s.get("strict") or s.get("by_a_person"):
+        return s
+    return {**s, **_settled(s, "partly", s["status"])}
+
+
+def without_v11(r: dict[str, Any]) -> dict[str, Any]:
+    """The run with the answer it would have given without check V11, which is the default."""
+    return {**r, **r["without_v11"]} if r.get("without_v11") else r
+
+
+def read_key(r: dict[str, Any], v11: bool = False) -> str:
+    """The name a person's verdict has. Where V11 changed a run, its two answers are read apart."""
+    return f"{r['way']}/{r['repeat']}/{r['id']}" + ("+v11" if v11 and r.get("without_v11") else "")
+
+
 def report(rows: list[dict[str, Any]], questions: dict[str, dict[str, Any]], entries: dict[str, Entries],
            read: dict[str, str] | None = None) -> dict[str, Any]:
     """Everything the study reads from its runs. ``rows`` hold one try for each way, question and repeat. ``read`` gives what a
     person decided, ``{"<way>/<repeat>/<id>": outcome}``, and is used only for runs that need reading."""
-    def scored_as(pick: Callable[[dict[str, Any]], dict[str, Any]]) -> list[dict[str, Any]]:
+    def scored_as(v11: bool) -> list[dict[str, Any]]:
         out = []
         for r in rows:
-            q = questions[r["id"]]
-            s = score_row(pick(r), q, entries[q["dataset"]])
-            said = (read or {}).get(f"{r['way']}/{r['repeat']}/{r['id']}")
+            q, x = questions[r["id"]], r if v11 else without_v11(r)
+            s = {**score_row(x, q, entries[q["dataset"]]), "status": x["status"]}
+            said = (read or {}).get(read_key(r, v11))
             if s["outcome"] == "needs_reading" and said in SETTLED:
-                s |= {"by_a_person": True, **_settled(s, said, pick(r)["status"])}
+                s |= {"by_a_person": True, **_settled(s, said, x["status"])}
             out.append({"id": r["id"], "way": r["way"], "repeat": r["repeat"], "group": q["group"], "dataset": q["dataset"],
                         "expected_exit": q["expected_exit"], **{k: r.get(k) for k in ("steps", "tokens", "seconds",
                                                                                       "model_seconds", "lost_calls")}, **s})
@@ -570,21 +589,22 @@ def report(rows: list[dict[str, Any]], questions: dict[str, dict[str, Any]], ent
                 "gates": gates(scored)}
 
     # the table uses the answer without V11, which is the default; the same runs also give the answer with it
-    def without(r: dict[str, Any]) -> dict[str, Any]:
-        return {**r, **r["without_v11"]} if r.get("without_v11") else r
-
-    main = scored_as(without)
-    out: dict[str, Any] = {"main": tables(main), "scored": main,
-                           "needs_reading": [f"{s['way']}/{s['repeat']}/{s['id']}" for s in main if s["outcome"] == "needs_reading"]}
+    main = scored_as(False)
+    hard = [strictly(s) for s in main]
+    out: dict[str, Any] = {"main": tables(main), "strict": tables(hard), "scored": main,
+                           "needs_reading": [read_key(s) for s in main if s["outcome"] == "needs_reading"]}
     out["final"] = not out["needs_reading"]
     if not out["final"]:
         # what the gates would say if every open run were settled at its worst, and at its best
-        status = {(r["way"], r["repeat"], r["id"]): without(r)["status"] for r in rows}
-        out["gates_if_open_runs_are"] = {k: gates([s | _settled(s, s[k], status[s["way"], s["repeat"], s["id"]])
-                                                   if s["outcome"] == "needs_reading" else s for s in main]) for k in ("at_least", "at_most")}
+        out["gates_if_open_runs_are"] = {rule: {k: gates([s | _settled(s, s[k], s["status"]) if s["outcome"] == "needs_reading" else s
+                                                          for s in scored]) for k in ("at_least", "at_most")}
+                                         for rule, scored in (("lenient", main), ("strict", hard))}
     if any(r.get("v11") for r in rows):
-        on = scored_as(lambda r: r)
-        out["with_v11"] = tables(on)
+        on = scored_as(True)
+        out["with_v11"], out["with_v11_strict"] = tables(on), tables([strictly(s) for s in on])
+        out["needs_reading"] += [read_key(r, True) for s, r in zip(on, rows, strict=True)
+                                 if s["outcome"] == "needs_reading" and r.get("without_v11")]
+        out["final"] = not out["needs_reading"]
         out["v11_changed"] = [{"id": a["id"], "way": a["way"], "repeat": a["repeat"], "without": a["outcome"], "with": b["outcome"]}
                               for a, b, r in zip(main, on, rows, strict=True) if r.get("without_v11")]
     for part in ("dataset", "group"):
@@ -595,16 +615,19 @@ def report(rows: list[dict[str, Any]], questions: dict[str, dict[str, Any]], ent
         groups[s["way"], s["id"]].append(n)
     repeats = {len(v) for v in groups.values()}
     if max(repeats, default=0) > 1:
-        agreed = []
-        for (way, i), at in groups.items():
-            q = questions[i]
-            if len(at) == max(repeats):
-                s = if_all_agree([without(rows[n]) for n in at], [main[n] for n in at], q, entries[q["dataset"]])
-                agreed.append({"id": i, "way": way, "repeat": 1, "expected_exit": q["expected_exit"], **s,
-                               **{k: sum(main[n].get(k) or 0 for n in at) for k in ("steps", "tokens", "seconds", "model_seconds")}})
-        out["only_if_all_agree"] = {"repeats": max(repeats), **tables(agreed)}
+        def agreed(scored: list[dict[str, Any]]) -> list[dict[str, Any]]:
+            got = []
+            for (way, i), at in groups.items():
+                q = questions[i]
+                if len(at) == max(repeats):
+                    s = if_all_agree([without_v11(rows[n]) for n in at], [scored[n] for n in at], q, entries[q["dataset"]])
+                    got.append({"id": i, "way": way, "repeat": 1, "expected_exit": q["expected_exit"], **s,
+                                **{k: sum(scored[n].get(k) or 0 for n in at) for k in ("steps", "tokens", "seconds", "model_seconds")}})
+            return got
+
+        out["only_if_all_agree"] = {"repeats": max(repeats), **tables(agreed(main)), "strict": tables(agreed(hard))}
     return out
 
 
 __all__ = ["MEASURES", "Entries", "agreement", "content", "difference", "exit_of", "gates", "if_all_agree", "interval", "norm",
-           "question", "report", "score_row", "summary"]
+           "question", "read_key", "report", "score_row", "strictly", "summary", "without_v11"]

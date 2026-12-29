@@ -38,7 +38,7 @@ from utils.agent.runner import ToolBox
 from utils.agent.tools import Tools
 from utils.agent.validator import _MISSING, Validator, _Facts, _key, _same
 from utils.study.guard import NotAllowed
-from utils.study.tables import CypherStore, GremlinStore, QueryFailed, Table, TableStore, find_entries, is_empty, leaves, view
+from utils.study.tables import CypherStore, GremlinStore, QueryFailed, Table, TableStore, bounded, find_entries, is_empty, leaves, view
 
 WAYS = {"free-cypher": "neo4j", "free-gremlin": "gremlin", "ariadne-neo4j": "neo4j", "ariadne-gremlin": "gremlin",
         "ariadne-cypher": "neo4j"}
@@ -119,7 +119,7 @@ class QueryTool:
             return E.refusal("invalid_request", f"the query was not run: {exc}", "write it another way and run it again",
                              [E.problem("query", "")])
         except QueryFailed as exc:
-            return E.refusal("invalid_request", str(exc), f"this is what the database said: correct the {lang} and run it "
+            return E.refusal("invalid_request", bounded(str(exc)), f"this is what the database said: correct the {lang} and run it "
                              "again", [E.problem("query", "")])
         if all(is_empty(x) for r in t.rows for x in r):
             said = "the query ran and returned no rows" if not t.rows else "the query ran and returned only empty values"
@@ -145,10 +145,16 @@ class QueryTool:
         return out
 
 
+def _held_as(backend: Any, ids: list[str]) -> dict[str, str]:
+    """Each identifier the store has as it is written, with the words that find it."""
+    held = backend.property_values(ids, tuple(backend.id_props)) if ids else {}
+    return {i: f"{p} = '{i}'" for i in ids if (p := next((p for p in backend.id_props if str((held.get(i) or {}).get(p)) == i), None))}
+
+
 def in_a_query(backend: Any, ids: list[str]) -> dict[str, str]:
     """How a query finds each of these entries: the property that holds the identifier, and its stored value."""
-    held = backend.property_values(ids, tuple(backend.id_props)) if ids else {}
-    return {i: f"{next((p for p in backend.id_props if str((held.get(i) or {}).get(p)) == i), backend.id_props[-1])} = '{i}'" for i in ids}
+    held = _held_as(backend, ids)
+    return {i: held.get(i) or f"{backend.id_props[-1]} = '{i}'" for i in ids}
 
 
 # --------------------------------------------------------------------------- #
@@ -497,8 +503,10 @@ def _lookup(fn: Callable[..., dict[str, Any]], tables: TableStore, tools: Tools)
         if out.get("status") == "found" and len(out.get("ids") or []) <= 3:
             out["in_a_query"] = list(in_a_query(tools.backend, out["ids"]).values())
         elif out.get("candidates"):
+            # one question to the store; only an identifier it writes otherwise is looked up (on a large graph that takes long)
+            held = _held_as(tools.backend, list(dict.fromkeys(str(c["id"]) for c in out["candidates"])))
             for c in out["candidates"]:
-                c["in_a_query"] = " or ".join(in_a_query(tools.backend, tools.store_ids_for(str(c["id"]))[:3]).values())
+                c["in_a_query"] = held.get(str(c["id"])) or " or ".join(in_a_query(tools.backend, tools.store_ids_for(str(c["id"]))[:3]).values())
         elif out.get("kind") == "entity":
             out["in_a_query"] = list(in_a_query(tools.backend, tools.store_ids_for(str(out["id"]))[:3]).values())
         return out

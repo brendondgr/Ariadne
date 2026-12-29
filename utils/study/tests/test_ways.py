@@ -288,3 +288,29 @@ def test_tables_survive_being_stored(tmp_path):
     t = T.Table(["a"], [[1], [None], [{E: "p1", "label": "Person", "name": "Ann", "props": {}}]], True, ["w"])
     s.put("set:1", t)
     assert json.dumps(s.get("set:1").as_dict()) == json.dumps(t.as_dict()) and s.get("set:2") is None and list(s.all()) == ["set:1"]
+
+
+@pytest.mark.parametrize("columns,rows", [
+    (["n"], [["x" * 900_000]]), ([f"c{i}" for i in range(400)], [["y" * 400] * 400] * 30), (["a" * 50_000], [[1]]),
+    (["deep"], [[[[["z" * 90] * 30] * 30] * 30]] * 12),
+    (["e"], [[{"~entry": "p1", "label": "Person", "name": "P", "props": {f"k{i}": "v" * 500 for i in range(800)}}]] * 12)])
+def test_a_view_is_bounded_and_says_so_and_the_result_stays_whole(columns, rows):
+    from utils.agent.tools import ENTITY_CHARS
+    from utils.study import tables as T
+
+    t = T.Table(columns, rows)
+    before = json.dumps(t.as_dict())
+    got = T.view("set:1", t)
+    assert len(json.dumps(got, ensure_ascii=False)) <= ENTITY_CHARS or columns == ["n"]
+    assert got["total"] == len(rows) and json.dumps(t.as_dict()) == before
+    assert columns == ["n"] or ("whole result" in got["shortened"] and "20,000" in got["shortened"])
+
+
+def test_a_small_view_and_a_short_error_are_not_touched():
+    from utils.study import tables as T
+
+    got = T.view("set:1", T.Table(["a"], [["x" * 400]] * 12))
+    assert "shortened" not in got and got["sample"][0]["a"].endswith("(+100 characters)") and len(got["sample"]) == 10
+    assert T.bounded("no such label") == "no such label"
+    long = T.bounded("e" * 90_000)
+    assert len(long) <= 20_000 and "of 90,000 characters" in long

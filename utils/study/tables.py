@@ -19,6 +19,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
+from utils.agent.tools import ENTITY_CHARS, _size, _start
 from utils.agent.view import FACET_TOP, SAMPLE, _top
 from utils.study.guard import READ_ONLY, NotAllowed, check_cypher, check_gremlin
 
@@ -27,6 +28,10 @@ ROW_CAP = 200_000
 #: Seconds one query may run: what Ariadne's own queries may (utils/agent/exact.py).
 TIMEOUT_S = 60.0
 CELL_CHARS, PROP_CHARS = 300, 100
+#: Characters a view may take, as JSON: what ``describe`` may show of one entity (agent-loop.md, T7).
+VIEW_CHARS = ENTITY_CHARS
+#: How a view that is larger is made smaller, step by step: characters of a text, of a property, and rows shown.
+_SMALLER = ((150, 50, SAMPLE), (80, 30, SAMPLE), (40, 15, SAMPLE), (40, 15, 3), (40, 15, 1), (40, 15, 0))
 ENTRY, LINK, MAP = "~entry", "~link", "~map"
 
 
@@ -318,24 +323,44 @@ def find_entries(t: Table, describe: Callable[[list[str]], list[dict[str, Any]]]
 # --------------------------------------------------------------------------- #
 
 
-def _short(v: Any, most: int) -> Any:
+def _short(v: Any, most: int, prop: int = PROP_CHARS) -> Any:
     if isinstance(v, str):
         return v if len(v) <= most else f"{v[:most]}... (+{len(v) - most} characters)"
     if isinstance(v, dict) and ENTRY in v:
-        return {"id": v[ENTRY], "label": v["label"], "properties": {k: _short(x, PROP_CHARS) for k, x in v["props"].items()}}
+        return {"id": v[ENTRY], "label": v["label"], "properties": {k: _short(x, prop, prop) for k, x in v["props"].items()}}
     if isinstance(v, dict) and LINK in v:
         return {"link": v[LINK]}
     if isinstance(v, dict) and MAP in v:
-        return {k if isinstance(k, str) else json.dumps(_short(k, PROP_CHARS), ensure_ascii=False, default=str): _short(x, most)
+        return {k if isinstance(k, str) else json.dumps(_short(k, prop, prop), ensure_ascii=False, default=str): _short(x, most, prop)
                 for k, x in v[MAP][:FACET_TOP]} | ({"(more)": len(v[MAP]) - FACET_TOP} if len(v[MAP]) > FACET_TOP else {})
     if isinstance(v, list):
-        return [_short(x, PROP_CHARS) for x in v[:FACET_TOP]] + ([f"(+{len(v) - FACET_TOP} more)"] if len(v) > FACET_TOP else [])
+        return [_short(x, prop, prop) for x in v[:FACET_TOP]] + ([f"(+{len(v) - FACET_TOP} more)"] if len(v) > FACET_TOP else [])
     return v
 
 
 def view(handle: str, t: Table) -> dict[str, Any]:
-    """The bounded view of a result: exact numbers, the kinds it holds, and its first rows."""
-    out: dict[str, Any] = {"handle": handle, "columns": t.columns, "total": len(t.rows), "complete": not t.capped}
+    """The bounded view of a result: exact numbers, the kinds it holds, and its first rows. A view above :data:`VIEW_CHARS`
+    shows less of each text, then fewer rows, then fewer columns, and says so. The result itself stays whole."""
+    out = _view(handle, t, CELL_CHARS, PROP_CHARS, SAMPLE, len(t.columns))
+    if _size(out) <= VIEW_CHARS:
+        return out
+    for columns in dict.fromkeys(min(n, len(t.columns)) for n in (len(t.columns), 50, 10)):
+        for cell, prop, rows in _SMALLER:
+            out = _view(handle, t, cell, prop, rows, columns)
+            said = [f"a text is cut after {cell} characters, a property after {prop}"] if rows else ["no row is shown, because one row is too large"]
+            said += [f"only the first {rows} rows are shown"] if 0 < rows < min(SAMPLE, len(t.rows)) else []
+            said += [f"only {columns} of {len(t.columns)} columns are shown"] if columns < len(t.columns) else []
+            out["shortened"] = (f"this view may take {VIEW_CHARS:,} characters, so " + "; ".join(said) + ". The handle holds the whole "
+                                "result. To read more of it, return fewer columns or describe one entry")
+            if _size(out) <= VIEW_CHARS:
+                return out
+    return {k: out[k] for k in ("handle", "total", "complete", "shortened")}
+
+
+def _view(handle: str, t: Table, cell: int, prop: int, rows: int, columns: int) -> dict[str, Any]:
+    less = (cell, rows, columns) != (CELL_CHARS, SAMPLE, len(t.columns))
+    cols = [_short(c, 100) if less else c for c in t.columns[:columns]]
+    out: dict[str, Any] = {"handle": handle, "columns": cols, "total": len(t.rows), "complete": not t.capped}
     if t.capped:
         out["note"] = f"only the first {ROW_CAP:,} rows are held; there are more"
     different = len({json.dumps(r, sort_keys=True, default=str) for r in t.rows})
@@ -344,12 +369,20 @@ def view(handle: str, t: Table) -> dict[str, Any]:
     ids = list(dict.fromkeys(i for v in t.entries.values() for i in v))
     if ids:
         out["facets"] = {"label": _top(dict(Counter(t.kinds.get(i, "") for i in ids)), FACET_TOP)}
-        out["entries"] = {c: len(v) for c, v in t.entries.items()}
-    out["sample"] = [{c: _short(v, CELL_CHARS) for c, v in zip(t.columns, r, strict=True)} for r in t.rows[:SAMPLE]]
+        out["entries"] = {_short(c, 100) if less else c: len(v) for c, v in list(t.entries.items())[:columns]}
+    out["sample"] = [{c: _short(v, cell, prop) for c, v in zip(cols, r[:columns], strict=True)} for r in t.rows[:rows]]
     out["sample_of"] = len(t.rows)
     if t.hints:
-        out["warnings"] = t.hints
+        out["warnings"] = [_short(h, 300) for h in t.hints[:FACET_TOP]] if less else t.hints
     return out
+
+
+def bounded(text: str) -> str:
+    """The words of a database, whole unless they are above :data:`VIEW_CHARS`, and then marked as cut."""
+    if _size(text) <= VIEW_CHARS:
+        return text
+    kept = _start(text, VIEW_CHARS - 60)
+    return f"{kept} [the first {len(kept):,} of {len(text):,} characters]"
 
 
 # --------------------------------------------------------------------------- #
@@ -385,4 +418,4 @@ class TableStore:
 
 
 __all__ = ["ENTRY", "LINK", "MAP", "ROW_CAP", "TIMEOUT_S", "CypherStore", "GremlinStore", "NotAllowed", "QueryFailed", "Table",
-           "TableStore", "find_entries", "is_empty", "leaves", "shape", "view"]
+           "TableStore", "bounded", "find_entries", "is_empty", "leaves", "shape", "view"]

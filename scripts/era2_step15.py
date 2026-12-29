@@ -7,7 +7,11 @@
     .venv/bin/python scripts/era2_step15.py run ... --again-lost    # one more try of the runs that lost the model
     .venv/bin/python scripts/era2_step15.py score --questions ... --graphs ... --out logs/step15/<name>
     .venv/bin/python scripts/era2_step15.py fill --graphs <graphs.yaml>     # load attack and capec into own, empty stores
-    .venv/bin/python scripts/era2_step15.py tryset --pick 0 --out <file>    # 20 questions of the opened tuning banks
+    .venv/bin/python scripts/era2_step15.py card --graphs <graphs.yaml>     # card and store check of registered graphs
+    .venv/bin/python scripts/era2_step15.py export ... --to <for the reader> --key <not for the reader>
+    .venv/bin/python scripts/era2_step15.py import --read-file <read> --key <key> --to <verdicts>    # then: score ... --read <verdicts>
+    .venv/bin/python scripts/era2_step15.py report ... --purpose proof|study
+    .venv/bin/python scripts/era2_step15.py tryset --without <used.json> --new <dataset> <folder> --out <file>
 
 ``graphs.yaml`` says for each ``dataset`` of the questions where its two stores are. A graph Ariadne ships with keeps its own card,
 look-up and identifiers:  ``capec: {neo4j: bolt://localhost:5572, gremlin: ws://localhost:6572/gremlin}``. The live stores hold one
@@ -305,7 +309,7 @@ def run_one(job: Job, graph: Any, model: Any, log_file: Path, *, steps: int, sec
                     "checks": [{k: v.get(k) for k in ("ok", "rule", "detail", "status")} for v in checks],
                     "errors": [e.payload.get("detail") for e in events if e.type == "error"],
                     "wrap_up": any(c.get("wrap_up") for c in calls), "served_model": env.trace.served_model or model.served_model,
-                    "prompt_sha256": session.prompt_hash}
+                    "prompt_sha256": session.prompt_hash, "question_sent": log.request(rid).question}
             finally:
                 handles.close()
     except Exception as exc:  # noqa: BLE001 - counted, not hidden
@@ -342,7 +346,7 @@ def in_force() -> dict[str, Any]:
 
 
 def prompts(graphs: dict[str, Any], ways: list[str], out: Path) -> dict[str, Any]:
-    """Every way's prompt and tool list on every graph, written out: they are part of the record."""
+    """Every way's prompt and tool list on every graph, written out: they are part of the record. It also opens every look-up once."""
     from utils.agent import loop as L
     from utils.agent.handles import HandleStore
     from utils.study.ways import WAYS, open_way
@@ -354,6 +358,7 @@ def prompts(graphs: dict[str, Any], ways: list[str], out: Path) -> dict[str, Any
             handles = HandleStore(out / ".none.sqlite", f"{name}-{w}")
             try:
                 s, _ = open_way(w, g.catalogs[WAYS[w]], g.backend(WAYS[w]), handles, judge=None, question="(none)")
+                s.box.tools["resolve_entity"].fn(text="warm up")            # builds the name index now, not in some way's first run
             finally:
                 handles.close()
             specs = L.specs_for(s.box, False, finish_spec=s.finish_spec)
@@ -401,7 +406,7 @@ def execute(jobs: list[Job], graphs: dict[str, Any], model: Any, out: Path, *, w
         name = re.sub(r"[^A-Za-z0-9]+", "_", j.id)
         row = run_one(j, graphs[j.dataset], model, out / "logs" / j.way / f"{name}.r{j.repeat}.t{n}.sqlite", steps=steps,
                       seconds=seconds, store=(stores or {}).get(j.way))
-        row |= {"try": n, "commit": commit, "at": round(time.time(), 1)}
+        row |= {"try": n, "commit": commit, "at": round(time.time(), 1), "settings": {**in_force(), "steps": steps, "seconds": seconds}}
         with lock, path.open("a", encoding="utf-8") as fh:
             fh.write(json.dumps(row, ensure_ascii=False, default=str) + "\n")
 
@@ -477,21 +482,25 @@ def cmd_run(a: argparse.Namespace) -> int:
     return 0 if len(done) == len(jobs) else 1
 
 
-def cmd_score(a: argparse.Namespace) -> int:
-    from utils.study.score import Entries, question, report
-
-    out = Path(a.out)
-    questions = {q["id"]: question(q) for q in read_questions(a.questions)}
+def _scored(a: argparse.Namespace) -> tuple[Path, dict[str, Any], dict[str, dict[str, Any]], list[dict[str, Any]], dict[str, Any]]:
+    """``(folder, meta, questions as in the files, last tries in order, graphs)`` of a run that is scored."""
+    out, asked = Path(a.out), {q["id"]: q for q in read_questions(a.questions)}
     meta = json.loads((out / "meta.json").read_text())
     if meta["questions"] != {p: hashlib.sha256(Path(p).read_bytes()).hexdigest() for p in a.questions}:
         raise SystemExit("these are not the questions that were asked")
-    graphs = read_graphs(a.graphs)
-    entries = {d: Entries.read(nodes_file(d, graphs[d])) for d in {q["dataset"] for q in questions.values()}}
-    rows = read_rows(out / "rows.jsonl")
     order = {w: n for n, w in enumerate(meta["ways"])}
-    result = report(sorted(last_tries(rows), key=lambda r: (r["repeat"], r["id"], order[r["way"]])), questions, entries,
-                    json.loads(Path(a.read).read_text()) if a.read else None)
-    result["runs"] = {"expected": len(questions) * len(meta["ways"]) * meta["repeats"], "made": len(last_tries(rows)),
+    rows = sorted(last_tries(read_rows(out / "rows.jsonl")), key=lambda r: (r["repeat"], r["id"], order[r["way"]]))
+    return out, meta, asked, rows, read_graphs(a.graphs)
+
+
+def cmd_score(a: argparse.Namespace) -> int:
+    from utils.study.score import Entries, question, report
+
+    out, meta, asked, rows, graphs = _scored(a)
+    questions = {i: question(q) for i, q in asked.items()}
+    entries = {d: Entries.read(nodes_file(d, graphs[d])) for d in {q["dataset"] for q in questions.values()}}
+    result = report(rows, questions, entries, json.loads(Path(a.read).read_text()) if a.read else None)
+    result["runs"] = {"expected": len(questions) * len(meta["ways"]) * meta["repeats"], "made": len(rows),
                       "tried_twice": sum(r["try"] > 1 for r in rows)}
     (out / "scores.json").write_text(json.dumps(result, indent=1, sort_keys=True, default=str) + "\n")
     print(json.dumps(result["runs"]))
@@ -500,11 +509,99 @@ def cmd_score(a: argparse.Namespace) -> int:
     if not result["final"]:
         print(f"NOT FINAL: {len(result['needs_reading'])} runs need a person's reading (needs_reading in scores.json); "
               "they are in no share")
-        for k, v in result["gates_if_open_runs_are"].items():
-            print(f"  all {k}:", {g: x and x["passed"] for g, x in v.items()})
-    for g, v in result["main"]["gates"].items():
-        print(g, json.dumps(v))
+        for rule, both in result.get("gates_if_open_runs_are", {}).items():
+            for k, v in both.items():
+                print(f"  {rule}, all {k}:", {g: x and x["passed"] for g, x in v.items()})
+    for rule, part in (("lenient", "main"), ("strict", "strict")):
+        for g, v in result[part]["gates"].items():
+            print(rule, g, json.dumps(v))
     return 0
+
+
+def cmd_export(a: argparse.Namespace) -> int:
+    """The runs that need reading, for a person who does not see what made them; the key goes into a second file."""
+    from utils.study.reading import Shown, for_a_reader
+    from utils.study.score import question, read_key, score_row, without_v11
+
+    out, _, asked, rows, graphs = _scored(a)
+    shown = {}
+    for d in {asked[r["id"]]["dataset"] for r in rows}:
+        with nodes_file(d, graphs[d]).with_name("relationships.jsonl").open(encoding="utf-8") as fh:
+            shown[d] = Shown.read(nodes_file(d, graphs[d]), {json.loads(x)["type"] for x in fh if x.strip()})
+    todo = []
+    for r in rows:
+        q = asked[r["id"]]
+        for v11, x in ((False, without_v11(r)), *(((True, r),) if r.get("without_v11") else ())):
+            if score_row(x, question(q), shown[q["dataset"]].entries)["outcome"] == "needs_reading":
+                todo.append((read_key(r, v11), x))
+    items, key = for_a_reader(todo, asked, shown)
+    a.to.write_text(json.dumps({"how": "Fill in `verdict` with one of the words in `choose`. right_refusal: the reply says that there is none.",
+                                "items": items}, indent=1, ensure_ascii=False) + "\n")
+    a.key.write_text(json.dumps(key, indent=1) + "\n")
+    print(f"{len(items)} items in {a.to}; the key, which the reader should not open, in {a.key}")
+    return 0
+
+
+def cmd_import(a: argparse.Namespace) -> int:
+    """The reader's verdicts, as ``score --read`` takes them."""
+    from utils.study.reading import verdicts
+
+    got = verdicts(json.loads(a.read_file.read_text())["items"], json.loads(a.key.read_text()))
+    a.to.write_text(json.dumps(got, indent=1) + "\n")
+    print(f"{len(got)} verdicts in {a.to}:", dict(Counter(got.values())))
+    return 0
+
+
+def cmd_report(a: argparse.Namespace) -> int:
+    """The analysis, written from ``scores.json`` and the rows: the same text for a proof and for the main run."""
+    from utils.study.analysis import audit, write
+
+    out, meta, asked, rows, _ = _scored(a)
+    scores = json.loads((out / "scores.json").read_text())
+    if scores["runs"]["made"] != len(rows):
+        raise SystemExit("score the run again: it has other rows now")
+    sittings = [json.loads(x) for x in (out / "sittings.jsonl").read_text().splitlines()]
+    text = write(meta, scores, rows, audit(meta, rows, asked, read_rows(out / "rows.jsonl")), sittings, purpose=a.purpose, asked=asked)
+    (out / "report.md").write_text(text)
+    print(text)
+    return 0
+
+
+def cmd_card(a: argparse.Namespace) -> int:
+    """Make the card of each registered graph that has none, check it, and compare both stores with the canonical files."""
+    from utils.config import load_env
+    from utils.graph_loader import compare as C
+    from utils.graph_loader.protocol.registration import load
+    from utils.graph_loader.protocol.steps import LiveStores, Run, build_card, write_json
+    from utils.graph_loader.stores.gremlin import gremlin_edge_label
+    from utils.specialists.schema.build import lint_card
+
+    load_env()
+    bad = 0
+    for d, entry in read_graphs(a.graphs).items():
+        if "registration" not in entry:
+            continue
+        reg, data = load(entry["registration"]), Path(entry["data"])
+        stores = LiveStores(reg, data)
+        run = Run(reg, data, stores)
+        nodes, links = run._records()
+        if not run.card_path.exists():
+            card = {**build_card(run.canonical), "endpoints": {"neo4j": reg.neo4j, "gremlin": reg.gremlin}}
+            run.card_path.parent.mkdir(parents=True, exist_ok=True)
+            write_json(run.card_path, card)
+        found = lint_card(json.loads(run.card_path.read_text()), nodes, links)
+        print(f"{d} card: {len(found['errors'])} errors")
+        bad += len(found["errors"])
+        for b in BACKENDS:
+            if a.load:
+                print(f"{d} {b}:", json.dumps(stores.load(b)))
+            want = C.canonical_snapshot(nodes, links) if b == "neo4j" else \
+                C.canonical_snapshot(nodes, links, link_name=gremlin_edge_label, one_label=True)
+            same = C.differences(want, stores.snapshot(b, C.list_properties(nodes)))["same"]
+            print(f"{d} {b}:", "the same as the canonical files" if same else "NOT the same as the canonical files")
+            bad += not same
+        stores.close()
+    return 1 if bad else 0
 
 
 def cmd_fill(a: argparse.Namespace) -> int:
@@ -548,25 +645,43 @@ def cmd_fill(a: argparse.Namespace) -> int:
 # --------------------------------------------------------------------------- #
 
 
+def _of_a_tuning_bank(ds: str, part: str, q: dict[str, Any]) -> dict[str, Any]:
+    g = q["card_gen"]
+    gold = q["ex_gold"]["expected"] if "ex_gold" in q else g["gold_ids"]
+    count = bool(g.get("count"))
+    return {"id": f"{ds}-{q['id']}", "dataset": ds, "group": part, "question": q["question"], "means": json.dumps(g.get("slot")),
+            "named_entries": [{"id": g.get("anchor"), "graph_id": g.get("anchor_storage") or g.get("anchor"), "name": None, "label": None}],
+            "expected_exit": "answer" if gold else "nothing_found", "answer_type": "number" if count else "ids",
+            "answer": len(gold) if count else gold}
+
+
 def cmd_tryset(a: argparse.Namespace) -> int:
-    """20 questions of the opened tuning banks, in the study's format. ``--pick`` n takes the n-th 20; no two overlap."""
+    """Questions of the opened tuning banks, and of a graph of Step 14 with ``--new``, in the study's format. None of a file of
+    ``--without`` is taken again."""
     banks = REPO / "docs" / "evaluation" / "banks"
+    used = {q["id"] for q in read_questions(a.without)} if a.without else set()
     out = []
+
+    def take(ds: str, part: str, qs: list[dict[str, Any]], many: int) -> None:
+        # "beyond the tools" there means beyond Ariadne's typed tools: a free query may well answer such a question
+        qs = [q for q in qs if q["card_gen"]["kind"] in ("answerable", "insufficient") and f"{ds}-{q['id']}" not in used]
+        random.Random(f"step15-try/{ds}/{part}").shuffle(qs)
+        if len(qs) < many:
+            raise SystemExit(f"{ds} {part}: only {len(qs)} questions are left")
+        out.extend(_of_a_tuning_bank(ds, part, q) for q in qs[:many])
+
     for ds in ("attack", "capec"):
         for part, many in (("grounding", 4), ("relation_choice", 3), ("exit", 3)):
-            qs = json.loads((banks / f"card-sonnet-2026-11-16-{ds}-{part}-tuning" / "bank.json").read_text())["questions"]
-            # "beyond the tools" there means beyond Ariadne's typed tools: a free query may well answer such a question
-            qs = [q for q in qs if q["card_gen"]["kind"] != "out_of_coverage"]
-            random.Random(f"step15-try/{ds}/{part}").shuffle(qs)
-            for q in qs[a.pick * many: (a.pick + 1) * many]:
-                g = q["card_gen"]
-                gold = q["ex_gold"]["expected"]
-                kind = "answer" if gold else "nothing_found"
-                out.append({"id": f"{ds}-{q['id']}", "dataset": ds, "group": part, "question": q["question"], "means": json.dumps(g.get("slot")),
-                            "named_entries": [{"id": g.get("anchor"), "graph_id": g.get("anchor_storage"), "name": None, "label": None}],
-                            "expected_exit": kind, "answer_type": "ids", "answer": gold})
+            take(ds, part, json.loads((banks / f"card-sonnet-2026-11-16-{ds}-{part}-tuning" / "bank.json").read_text())["questions"], many)
+    for ds, folder in a.new:
+        main_, hard = (json.loads((Path(folder) / f).read_text()) for f in ("probes.json", "probes.harder.json"))
+        for part, many in (("identifier", 1), ("name", 2), ("synonym_relation", 1), ("paraphrased_schema", 1)):
+            take(ds, part, [q for q in main_ if q["card_gen"]["kind"] == "answerable" and q["card_gen"]["tier"] == part], many)
+        take(ds, "nothing", [q for q in main_ if q["card_gen"]["kind"] == "insufficient"], 1)
+        for part, many in (("two_steps", 1), ("condition", 1), ("count_one_step", 1), ("count_two_steps", 1)):
+            take(ds, part, [q for q in hard if q["card_gen"]["tier"] == part], many)
     Path(a.out).write_text(json.dumps({"meta": {"purpose": "trying the runner out: no result"}, "questions": out}, indent=1) + "\n")
-    print(len(out), dict(Counter(q["expected_exit"] for q in out)))
+    print(len(out), dict(Counter(q["expected_exit"] for q in out)), dict(Counter(q["dataset"] for q in out)))
     return 0
 
 
@@ -587,15 +702,32 @@ def main(argv: list[str] | None = None) -> int:
     s = sub.add_parser("score")
     s.add_argument("--read", help='what a person decided for runs that need reading: {"<way>/<repeat>/<id>": "exact|partly|wrong|right_refusal"}')
     s.set_defaults(fn=cmd_score)
-    for p in (r, s):
+    x = sub.add_parser("export")
+    x.add_argument("--to", type=Path, required=True, help="the file for the reader")
+    x.add_argument("--key", type=Path, required=True, help="the file that says which run each item is")
+    x.set_defaults(fn=cmd_export)
+    m = sub.add_parser("import")
+    m.add_argument("--read-file", type=Path, required=True)
+    m.add_argument("--key", type=Path, required=True)
+    m.add_argument("--to", type=Path, required=True)
+    m.set_defaults(fn=cmd_import)
+    w = sub.add_parser("report")
+    w.add_argument("--purpose", choices=("proof", "study"), required=True)
+    w.set_defaults(fn=cmd_report)
+    for p in (r, s, x, w):
         p.add_argument("--questions", nargs="+", required=True)
         p.add_argument("--graphs", required=True)
         p.add_argument("--out", required=True)
     f = sub.add_parser("fill")
     f.add_argument("--graphs", required=True)
     f.set_defaults(fn=cmd_fill)
+    c = sub.add_parser("card")
+    c.add_argument("--graphs", required=True)
+    c.add_argument("--load", action="store_true", help="load a store of the graph that is empty")
+    c.set_defaults(fn=cmd_card)
     t = sub.add_parser("tryset")
-    t.add_argument("--pick", type=int, default=0)
+    t.add_argument("--without", nargs="*", default=[], help="question files whose questions are not taken again")
+    t.add_argument("--new", nargs=2, action="append", default=[], metavar=("DATASET", "FOLDER"), help="a graph of Step 14 and its reports folder")
     t.add_argument("--out", required=True)
     t.set_defaults(fn=cmd_tryset)
     a = ap.parse_args(argv)

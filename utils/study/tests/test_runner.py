@@ -170,9 +170,35 @@ def test_the_try_set_comes_from_the_opened_banks_only(tmp_path, capsys):
     import inspect
 
     assert "heldout" not in inspect.getsource(R) and "study-2026" not in inspect.getsource(R)
+    files: list[str] = []
     seen: set[str] = set()
     for n in (0, 1):
-        R.main(["tryset", "--pick", str(n), "--out", str(tmp_path / "s.json")])
-        got = {q["id"] for q in R.read_questions([str(tmp_path / "s.json")])}
+        to = str(tmp_path / f"s{n}.json")
+        R.main(["tryset", "--out", to, *(["--without", *files] if files else [])])
+        got = {q["id"] for q in R.read_questions([to])}
         assert len(got) == 20 and not got & seen
         seen |= got
+        files.append(to)
+
+
+def test_every_row_can_be_checked_against_the_run_and_the_report_is_written(tmp_path, monkeypatch):
+    from utils.study import analysis, score
+
+    monkeypatch.delenv(V11_SWITCH, raising=False)
+    rows = go(tmp_path, Model())
+    asked = {q["id"]: q for q in QS}
+    meta = {"commit": rows[0]["commit"], "seed": 7, "repeats": max(r["repeat"] for r in rows), "ways": list(WAYS), "in_force": R.in_force(),
+            "budget": {k: rows[0]["settings"][k] for k in ("steps", "seconds")},
+            "model": {"name": "scripted", "served": rows[0]["served_model"], "thinking": "none", "max_tokens": 10},
+            "prompts": {f"toy.{r['way']}": {"prompt_sha256": r["prompt_sha256"]} for r in rows}}
+    held = analysis.audit(meta, rows, asked, rows)
+    assert not any(held.values()), held
+    bad = [{**rows[0], "question_sent": "another", "commit": "x", "settings": {}}, *rows[1:]]
+    assert sum(map(bool, analysis.audit(meta, bad, asked, bad).values())) == 3
+    qs = {q["id"]: {"id": q["id"], "dataset": "toy", "group": "g", "expected_exit": "answer", "answer_type": "ids", "answer": ["p2"], "named": ["p1"]}
+          for q in QS}
+    got = score.report(rows, qs, {"toy": score.Entries([{"id": f"p{n}", "label": "Person", "name": f"N{n}"} for n in range(1, 5)])})
+    got["runs"] = {"made": len(rows)}
+    for purpose, said in (("proof", True), ("study", False)):
+        text = analysis.write(meta, got, rows, held, [{"seconds": 36, "workers": 4}], purpose=purpose, asked=asked)
+        assert ("This is no result" in text) is said and "| G5 |" in text and "lenient | strict" in text

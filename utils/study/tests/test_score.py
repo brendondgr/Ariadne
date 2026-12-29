@@ -184,8 +184,8 @@ def test_an_answer_that_may_say_there_is_none_needs_reading_in_every_way():
         assert out(r, BOTH) == "wrong"                                                                  # there was something to find
     got = S.report([{**row(a_set("bread:3"), queries=told), "way": w} for w in ("ariadne-neo4j", "free-cypher")], {"q": nothing}, {"d": IX},
                    {"free-cypher/1/q": "right_refusal"})
-    assert not got["final"] and got["gates_if_open_runs_are"]["at_least"]["G1"]["difference"] == 1
-    assert got["gates_if_open_runs_are"]["at_most"]["G1"]["difference"] == 0
+    assert not got["final"] and got["gates_if_open_runs_are"]["lenient"]["at_least"]["G1"]["difference"] == 1
+    assert got["gates_if_open_runs_are"]["strict"]["at_most"]["G1"]["difference"] == 0
 
 
 def test_a_question_is_read_by_its_store_identifiers():
@@ -266,3 +266,15 @@ def test_v11_gives_both_results_from_one_run():
     got = S.report([r], {"q": other("ids", [], "nothing_found")}, {"d": IX})
     assert got["scored"][0]["outcome"] == "wrong" and got["with_v11"]["ways"]["w"]["outcomes"] == {"right_refusal": 1}
     assert got["v11_changed"] == [{"id": "q", "way": "w", "repeat": 1, "without": "wrong", "with": "right_refusal"}]
+
+
+def test_every_gate_is_there_under_both_rules():
+    """An extra set cited beside the right one is forgiven by the lenient rule only."""
+    kind = row(a_set("bread:1", "bread:2"), a_set("bread:3"))
+    clean = row(a_set("bread:1", "bread:2"))
+    got = S.report([{**(kind if w.startswith("ariadne") else clean), "way": w}
+                    for w in ("free-cypher", "free-gremlin", "ariadne-neo4j", "ariadne-gremlin")], {"q": BOTH}, {"d": IX})
+    assert got["main"]["gates"]["G2"]["difference"] == 0 and got["strict"]["gates"]["G2"]["difference"] == -1
+    assert got["strict"]["gates"]["G1"]["difference"] == 1 and got["strict"]["ways"]["ariadne-neo4j"]["outcomes"] == {"partly": 1}
+    assert got["main"]["ways"]["free-cypher"] == got["strict"]["ways"]["free-cypher"] and got["strict"]["gates"]["G4"]["share"] == 1
+    assert S.strictly({"outcome": "exact", "strict": False, "by_a_person": True, "status": "answered"})["outcome"] == "exact"

@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Runs that a person has to read, shown without what made them (Era 2, Step 15).
+
+The reader gets the question, the known answer and the reply, in random order and under a number of its own. The way, the
+database and the repeat stand only in a second file, the key, which the reader does not need. So that the reply
+does not give the way away:
+
+* a set of Ariadne and the result of a query are printed in one form: one line for each entry, each once, sorted. A row that
+  says more than one entry's own texts is printed as it is, without the names of its columns. Such a row can
+  still hint that a query was written: that is the one trace that is left, because the reader has to see it;
+* a look-up cited beside another result is left out, as the scorer does;
+* names of tools, handles, databases, query languages and exits are taken out of the sentence, and a link is written in
+  one way, whatever the store calls it.
+"""
+
+from __future__ import annotations
+
+import json
+import random
+import re
+from collections.abc import Iterable
+from pathlib import Path
+from typing import Any
+
+from utils.study.score import SETTLED, Entries, _number, cited, norm, read_key
+from utils.study.tables import ENTRY, LINK, MAP
+
+SHOWN = 60
+MARK = "[…]"
+_TOOLS = ("find_schema", "resolve_entity", "describe", "expand", "filter", "set_op", "scan", "aggregate", "run_cypher", "run_gremlin", "run_query",
+          "finish", "not_expressible", "answer_type", "group_count", "sample_of", "relation_absent", "label_excludes_all",
+          "direction_reversed", "anchor_not_found", "no_match", "no_rows", "to_label")
+#: Tool names that are also plain words are taken out only where they are written as a call or as code.
+_PLAIN = {"describe", "expand", "filter", "scan", "aggregate", "finish"}
+_TELL = re.compile("|".join([
+    r"\b(?:the )?(?:handles?|sets?|results?) ?`?set:\d+`?", r"`?\bset:\d+\b`?",
+    *(rf"`?\b{t}\b`?(?:\([^)]*\))?" for t in _TOOLS if t not in _PLAIN),
+    *(rf"`{t}`|\b{t}\([^)]*\)" for t in sorted(_PLAIN)),
+    r"\b(?:Neo4j|Cypher|Gremlin|TinkerPop|TinkerGraph|Groovy)\b", r"\b(?:quer(?:y|ies|ied|ying)|travers(?:al|als|e|ed)|tools?|tool calls?)\b",
+    r"\bg\.[VE]\([^\n]*", r"\bMATCH \([^\n]*", r"\b(?:direction|dir) ?= ?`?(?:in|out|both)`?"]), re.I)
+
+
+def link_words(names: Iterable[str]) -> dict[str, str]:
+    """Every spelling of a link, and the one the reader sees: ``ChildOf`` and ``CHILD_OF`` are both "child of"."""
+    from utils.graph_loader.stores.gremlin import gremlin_edge_label
+
+    return {x: gremlin_edge_label(n).replace("_", " ").lower() for n in names for x in (n, gremlin_edge_label(n))}
+
+
+def plain(text: str, links: dict[str, str]) -> str:
+    """A sentence of a run without the words that tell which way wrote it."""
+    for name in sorted(links, key=len, reverse=True):
+        text = re.sub(rf"`?(?<![\w]){re.escape(name)}(?![\w])`?", links[name], text)
+    return re.sub(rf"(?:{re.escape(MARK)}[ ,]*(?:and )?)+{re.escape(MARK)}", MARK, _TELL.sub(MARK, text)).strip()
+
+
+class Shown:
+    """How the entries of one graph are printed for a reader."""
+
+    def __init__(self, nodes: Iterable[dict[str, Any]], links: Iterable[str]) -> None:
+        nodes = list(nodes)
+        self.entries, self.links = Entries(nodes), link_words(links)
+        self.node = {str(n["id"]): n for n in nodes}
+
+    @classmethod
+    def read(cls, nodes: Path, links: Iterable[str]) -> "Shown":
+        with nodes.open(encoding="utf-8") as fh:
+            return cls((json.loads(x) for x in fh if x.strip()), links)
+
+    def entry(self, i: str) -> str:
+        n = self.node.get(i)
+        if n is None:
+            return i
+        name = n.get("name") or next((v for v in (n.get("properties") or {}).values() if isinstance(v, str) and v != i and " " in v), "") \
+            or "; ".join(str(v) for v in (n.get("properties") or {}).values() if isinstance(v, list))
+        return f"{i}: {str(name)[:200]} ({n.get('label')})"
+
+    def _own(self, i: str) -> set[str]:
+        n = self.node[i]
+        out = {norm(i), norm(n.get("name") or ""), norm(n.get("label") or "")}
+        for v in (n.get("properties") or {}).values():
+            out |= {norm(x) for x in v} if isinstance(v, list) else {norm(v)}
+        return out
+
+    def _leaves(self, cell: Any) -> Iterable[Any]:
+        if isinstance(cell, list):
+            for x in cell:
+                yield from self._leaves(x)
+        elif isinstance(cell, dict) and MAP in cell:
+            for k, x in cell[MAP]:
+                yield from (() if isinstance(k, str) else self._leaves(k))
+                yield from self._leaves(x)
+        elif isinstance(cell, dict) and LINK in cell:
+            yield self.links.get(cell[LINK], cell[LINK])
+        elif cell is not None:
+            yield cell
+
+    def row(self, row: list[Any]) -> str:
+        """One entry when the row only says texts of that entry, else each thing it says."""
+        parts: list[tuple[str | None, str]] = []
+        for x in (y for c in row for y in self._leaves(c)):
+            m = self.entries.meant(x)
+            sure = next(iter(m)) if len(m) == 1 else None
+            known = sure if sure in self.node and _number(x) is None else None
+            text = str(x[ENTRY]) if isinstance(x, dict) else str(x)
+            parts.append((known, self.links.get(text, text)))
+        whole = [i for i, _ in parts if i]
+        if len(set(whole)) == 1 and all(i or norm(t) in self._own(whole[0]) for i, t in parts):
+            return self.entry(whole[0])
+        out: list[str] = []
+        for i, t in parts:
+            said = self.entry(i) if i else t[:300]
+            if said not in out and not (i is None and any(norm(t) in self._own(j) for j in whole)):
+                out.append(said)
+        return " | ".join(out)
+
+    def result(self, r: dict[str, Any]) -> dict[str, Any]:
+        t = r.get("table")
+        lines = [self.entry(str(i)) for i in r["ids"]] if t is None else [self.row(x) for x in t["rows"]]
+        lines = sorted({x for x in lines if x})
+        return {"lines": lines[:SHOWN], **({"and_more": len(lines) - SHOWN} if len(lines) > SHOWN else {})}
+
+
+def for_a_reader(rows: list[tuple[str, dict[str, Any]]], questions: dict[str, dict[str, Any]], shown: dict[str, Shown],
+                 shuffle: random.Random | None = None) -> tuple[list[dict[str, Any]], dict[str, str]]:
+    """``(items, key)``. ``rows``: the name of a verdict and the run. ``questions``: as in the question files."""
+    order = list(rows)
+    (shuffle or random.SystemRandom()).shuffle(order)
+    items, key = [], {}
+    for n, (name, r) in enumerate(order, 1):
+        q, a = questions[r["id"]], r["answer"]
+        s = shown[q["dataset"]]
+        gold = q.get("answer")
+        if q["expected_exit"] != "answer":
+            known: Any = "there is none in the graph"
+        elif q["answer_type"] == "ids":
+            ids = [e.get("graph_id") or e["id"] for e in q.get("answer_entries") or []] or gold
+            known = sorted(s.entry(next(iter(s.entries.meant(i)))) for i in ids)
+        else:
+            known = gold
+        results = sorted((s.result(x) for x in cited(a)), key=lambda x: json.dumps(x, ensure_ascii=False))
+        items.append({"item": n, "question": q["question"], "known_answer": known, "reply": plain(a["text"], s.links),
+                      "given_with_it": results,
+                      "stated": [f"{v['property']}: {v['value']}" for v in a.get("values") or []],
+                      "choose": ["right_refusal", "wrong"] if q["expected_exit"] != "answer" else ["exact", "partly", "wrong"], "verdict": None})
+        key[str(n)] = name
+    return items, key
+
+
+def verdicts(items: list[dict[str, Any]], key: dict[str, str]) -> dict[str, str]:
+    """What the reader decided, under the names the scorer uses. Every item has to be decided, with one of its choices."""
+    if {str(i["item"]) for i in items} != set(key):
+        raise SystemExit("the file that was read and the key do not belong together")
+    if bad := [i["item"] for i in items if i.get("verdict") not in i["choose"] or i["verdict"] not in SETTLED]:
+        raise SystemExit(f"these items have no verdict, or one that is not among their choices: {bad}")
+    return {key[str(i["item"])]: i["verdict"] for i in items}
+
+
+__all__ = ["Shown", "for_a_reader", "link_words", "plain", "read_key", "verdicts"]

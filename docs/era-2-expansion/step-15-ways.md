@@ -17,7 +17,8 @@ Written 2026-12-29, before any question of the study was asked. The code is `uti
 - The model, its thinking setting and its token limit.
 - The card's summary in the prompt, `find_schema`, `describe`, and the look-up of names and values, with the
   question passed on, so the rule for shortened names (L12) can speak.
-- What is shown of a result: its exact size, the kinds in it, the first ten members or rows. The whole result is kept
+- What is shown of a result: its exact size, the kinds in it, the first ten members or rows. A view of a query's result takes at most 20,000 characters, as one look
+  at an entity does (rule T7): above that it shows less of each text, then fewer rows, then fewer columns, and `shortened` says which. The whole result is kept
   under a handle, and the answer is the results the model cites.
 - 60 seconds for one query on Neo4j. On Gremlin the server's own limit (30 seconds in the stock image) comes first, for all ways.
 
@@ -80,12 +81,15 @@ question itself names may be in or out.
 - **Entries:** exact when some of the lists together are exactly the known answer. `strict` is reported beside it: every cited result must then
   belong to the answer. An entry is recognised by any of its identifiers; else by its name; else by another text of its own; else by its
   labels taken together (impact and scope, say).
+- **Two rules, side by side:** every table and every gate is reported under this rule (`lenient`) and under `strict`, by which an answer that is exact
+  only by the kindness between results counts as partly right. The kindness helps Ariadne more often, because its runs cite the sets on the way.
 - **A shared name:** Ariadne gives one set for each entry that carries the name. A table with a column that says which of these entries a row is
   about is read the same way, as one list for each. Only entries of the same name are split like this.
 - **`needs_reading`,** in two cases, for every way alike. (a) What was returned fits several entries, the known one among them. (b) There was nothing to
   find, a tool had said that something is empty, and the run still cites results: its sentence may say "there is none" and cite the rest as evidence. No rule reads
   sentences, so a person does. Until a reading is given with `score --read`, such a run is in no share, the report says "not final", and it gives the gates
-  with all of these runs at their worst and at their best.
+  with all of these runs at their worst and at their best. `export` writes them for the reader without way, database and repeat, in random order,
+  with sets and tables printed alike and tell-tale words taken out; the key goes into a second file, and `import` turns the verdicts back.
 - **Number:** a number in a one-row result, or among the stated values. Without one, how many different entries a cited result has.
 - **Value:** a column that holds exactly the known values, or a one-row result or stated values that hold them all. Failing that, the model's
   sentence, for one value or a few; these are counted apart (`exact_by_sentence`), and a list of entries is never read from the sentence.
@@ -108,5 +112,8 @@ none, and Ariadne has a rule (V9) that turns many such answers into "nothing fou
 ATT&CK is live on Neo4j only and CAPEC on Gremlin only. The ways need both on both, so `era2_step15.py fill` loads them into an own pair of empty
 stores and compares every item with the canonical files. The runner refuses a changed tree, a server that is not the registered model, and a run directory
 begun with other settings.
+A registered graph needs its registration file, the folder its canonical files and card are in, and `card`, which makes a missing card and compares both
+stores. All stores of one run take the same user and password; a store without a password takes any.
+`report` first checks every row (commit, model, settings, prompt, the question as sent, lost calls) and then prints every table under both rules.
 `--v11 on` switches V11 on for ways 3 to 5; each row then also holds the answer the run would have given without it, and the main
 table uses that one.
