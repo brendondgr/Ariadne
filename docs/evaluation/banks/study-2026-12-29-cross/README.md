@@ -7,8 +7,9 @@ that checks the wordings. Report counts, never a question or an answer.
 - **The join.** CAPEC records which ATT&CK techniques a pattern matches: 271 matches, of which 256 have both ends in the
   loaded graphs. The other 15 name techniques that ATT&CK has retired; no question passes through them. ATT&CK v19.0 names
   CAPEC ids only on 36 retired techniques, so it adds nothing.
-- **What needs both graphs.** Because CAPEC holds the join and the technique names, 22 questions can be answered in CAPEC
-  alone. They are marked `capec_alone_suffices`; report them apart.
+- **Every question needs both graphs.** CAPEC holds the join and the technique names, so no question stops at those: each also
+  needs something only ATT&CK holds. The script answers every question from either source alone and must fail; the result is in
+  `one_source_suffices` (empty for all 60).
 - **Links of the starting entry.** `start_links` counts all its links in its own graph; `start_band` is few (1-10), medium
   (11-40) or many (41 and more).
 - The answers count recorded links and matches only, with no roll-up from sub-technique to parent. They were computed in

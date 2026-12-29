@@ -25,7 +25,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import era2_step15_questions as base  # noqa: E402
 from era2_step15_questions import (  # noqa: E402
-    ATTR, BANKS, DOWN, IDS, MIT, MITBY, NUMBER, RAW, ROOT, SEED, SUBS, SW, TAC, TS, UP, WK, WKBY, Graph, by_c, by_g, by_s, d, sha, walk,
+    ATTR, BANKS, DOWN, IDS, MIT, MITBY, NUMBER, RAW, ROOT, SEED, SUBS, SW, TAC, TS, UP, VALUE, WK, WKBY, Graph, by_c, by_g, by_s, d, sha, walk,
 )  # fmt: skip
 
 FOLDER = BANKS / "study-2026-12-29-cross"
@@ -117,6 +117,27 @@ there("x_tech_kids", "one_link_further", "Leaf", "All attack patterns that are d
 there("x_sw_cwe", "one_link_further", "Software", f"All weaknesses linked to at least one attack pattern matched to a technique or sub-technique that {{a}} uses.", TS, "|", WK)
 there("x_mit_cwe", "one_link_further", "Mitigation", f"All weaknesses linked to at least one attack pattern matched to a technique or sub-technique that {{a}} mitigates.", MIT, "|", WK)
 there("x_group_up", "one_link_further", "PlainGroup", f"All attack patterns that are the direct parent of at least one attack pattern matched to a technique or sub-technique that {{a}} uses.", TS, "|", UP)
+there("x_ds_ap", "attack_to_capec", "DetectionStrategy", f"All {MATCH} the technique or sub-technique that {{a}} detects.", base.DETS, "|")
+there("x_an_ap", "attack_to_capec", "Analytic", f"All {MATCH} the technique or sub-technique detected by the detection strategy that {{a}} belongs to.", base.ANAOF, base.DETS, "|")
+there("x_camp_cwe", "one_link_further", "Campaign", "All weaknesses linked to at least one attack pattern matched to a technique or sub-technique used in {a}.", TS, "|", WK)
+there("x_sw_kids", "one_link_further", "Software", "All attack patterns that are direct children of at least one attack pattern matched to a technique or sub-technique that {a} uses.", TS, "|", DOWN)
+TACTICS = "All tactics that contain at least one technique or sub-technique matched to"
+back("x_ap_tac", "capec_to_attack", "AttackPattern", TACTICS + " {a}.", "|", TAC)
+back("x_cwe_tac", "capec_to_attack", "Weakness", TACTICS + " an attack pattern linked to {a}.", WKBY, "|", TAC)
+back("x_kids_tac", "capec_to_attack", "AttackPattern", TACTICS + " a direct child of {a}.", DOWN, "|", TAC)
+back("x_up_tac", "capec_to_attack", "AttackPattern", TACTICS + " a direct parent of {a}.", UP, "|", TAC)
+back("x_ap_an", "capec_to_attack", "AttackPattern", "All analytics of the detection strategies that detect a technique or sub-technique matched to {a}.", "|", base.DET, base.ANA)
+back("x_none_mit", "empty", "AttackPattern", "All ATT&CK mitigations linked to at least one technique or sub-technique matched to {a}.", "|", MITBY)
+back("x_none_by", "empty", "AttackPattern", "All software linked as using at least one technique or sub-technique matched to {a}.", "|", by_s)
+
+
+@shape("x_ap_os", "capec_to_attack", "AttackPattern", kind=VALUE)
+def _(x, p):
+    techs = x.attack({p})
+    platforms = x.a.prop(next(iter(techs)), "x_mitre_platforms") if len(techs) == 1 else None
+    return sorted(platforms or []), f"The platform list of the one technique or sub-technique matched to {d(x.c, p)}."
+
+
 back("x_ap_groups", "one_link_further", "AttackPattern", "All groups linked as users of at least one technique or sub-technique matched to {a} (campaigns not counted).", "|", by_g)
 back("x_ap_sw", "one_link_further", "AttackPattern", "All software linked as using at least one technique or sub-technique matched to {a}.", "|", by_s)
 back("x_ap_mit", "one_link_further", "AttackPattern", "All ATT&CK mitigations linked to at least one technique or sub-technique matched to {a}.", "|", MITBY)
@@ -191,6 +212,16 @@ PLAN = [
 ]  # fmt: skip
 
 
+#: Facts CAPEC alone would answer. They are taken out after the first draw and drawn again as REPLACED says.
+CAPEC_ALONE = {"x_tech_ap", "x_parent_ap", "x_ap_tech", "x_cwe_tech", "x_kids_tech", "x_up_tech", "x_tech_cwe", "x_tech_kids", "x_none_tech", "x_none_ap"}
+REPLACED = [
+    ("x_ds_ap", 2, 1, 30), ("x_an_ap", 1, 1, 30), ("x_mit_ap", 1, 1, 40),
+    ("x_ap_os", 4, 1, 12), ("x_ap_tac", 3, 1, 15), ("x_ap_an", 2, 1, 30), ("x_cwe_tac", 3, 1, 15), ("x_kids_tac", 2, 1, 15), ("x_up_tac", 1, 1, 15),
+    ("x_camp_cwe", 1, 1, 30), ("x_sw_kids", 1, 1, 30),
+    ("x_none_mit", 1, 0, 0), ("x_none_by", 1, 0, 0), ("x_none_camp", 1, 0, 0),
+]  # fmt: skip
+
+
 def size_of(answer) -> int:
     return answer if isinstance(answer, int) else len(answer)
 
@@ -208,7 +239,7 @@ def sound(x: Pair, more: Pair, name: str, params: list, answer) -> bool:
         techs = x.attack({params[0]})
         if any(not walk(x.a, t, by_c, ATTR) <= walk(x.a, t, by_g) for t in techs):
             return False
-    if name in ("x_ap_groups", "x_ap_sw", "x_ap_mit", "x_ap_camp", "x_none_camp", "x_max_ap_groups"):
+    if name in ("x_ap_groups", "x_ap_sw", "x_ap_mit", "x_ap_camp", "x_none_camp", "x_none_mit", "x_none_by", "x_ap_os", "x_ap_an", "x_max_ap_groups"):
         techs = x.attack({params[0]})
         if not techs or any(x.a.out["HAS_SUBTECHNIQUE"].get(t) for t in techs):
             return False
@@ -250,14 +281,19 @@ def draw(x: Pair) -> list[dict]:
     taken = study_entries()
     band_count: collections.Counter = collections.Counter()
 
+    by_slot: dict[str, list] = {}
+
     def tier(i: str) -> int:
         return 2 if i in banks else 1 if i in strict else 0
 
     def pool(slot) -> list:
         if isinstance(slot, list):
             return slot
+        if slot in by_slot:
+            return [i for i in by_slot[slot] if i not in taken]
         g = x.c if slot in ("AttackPattern", "Weakness") else x.a
-        return [i for i in base.slot_pool(g, slot) if i not in taken and i not in bad]
+        by_slot[slot] = [i for i in base.slot_pool(g, slot) if i not in bad]
+        return [i for i in by_slot[slot] if i not in taken]
 
     def one(name: str, lo: int, hi: int) -> dict:
         group, slots, fn, _ = SHAPES[name]
@@ -280,10 +316,29 @@ def draw(x: Pair) -> list[dict]:
         raise SystemExit(f"no fact for {name}")
 
     facts = [one(name, lo, hi) for name, n, lo, hi in PLAN for _ in range(n)]
+    drawn_first = rng
+
+    def twin(f: dict, others: list[dict]) -> bool:
+        """The same shape over the same matched techniques: two wordings of one question."""
+        same = lambda f: (f["shape"], frozenset(x.attack({f["params"][0]})))  # noqa: E731
+        return bool(same(f)[1]) and same(f) in map(same, others)
+
+    again = [f for n, f in enumerate(facts) if f["shape"] not in CAPEC_ALONE and twin(f, facts[:n])]
+    for f in [*again, *(f for f in facts if f["shape"] in CAPEC_ALONE)]:
+        facts.remove(f)
+        band_count[f["band"]] -= 1
+        taken.difference_update(f["named"])
+    rng = random.Random(f"{SEED}-cross-both")
+    span = {name: (lo, hi) for name, _, lo, hi in PLAN}
+    for name, lo, hi in [*((n, lo, hi) for n, k, lo, hi in REPLACED for _ in range(k)), *((f["shape"], *span[f["shape"]]) for f in again)]:
+        while twin(new := one(name, lo, hi), facts):
+            band_count[new["band"]] -= 1
+        facts.append(new)
+    rng = drawn_first
     facts.sort(key=lambda f: list(GROUPS).index(f["group"]))
     # attack patterns are named by name only: their public id would name the database
     free = [f for f in facts if all(x.graph(i) is x.a for i in f["named"])]
-    by_id = {id(f) for f in facts if any(x.c.nodes.get(i, {}).get("label") == "Weakness" for i in f["named"])}
+    by_id = {id(f) for f in facts if any(x.c.nodes.get(i, {}).get("label") == "Weakness" or x.graph(i).label(i) in base.ID_ONLY for i in f["named"])}
     by_id |= {id(f) for f in rng.sample(free, max(0, min(len(free), 20 - len(by_id))))}
     for n, f in enumerate(facts, 1):
         f["key"], f["by_id"] = f"S15-X-{n:03d}", id(f) in by_id
@@ -294,6 +349,8 @@ def solve(x: Pair, name: str, params: list) -> dict:
     answer = SHAPES[name][2](x, *params)[0]
     if isinstance(answer, int):
         return {"answer_type": NUMBER, "answer": answer, "expected_exit": "answer"}
+    if SHAPES[name][3] == VALUE:
+        return {"answer_type": VALUE, "answer": answer, "expected_exit": "answer"}
     pub = lambda i: x.graph(i).pub(i)  # noqa: E731
     order = sorted(answer, key=lambda i: (pub(i).split("-")[0], len(pub(i)), pub(i)))
     entries = [{"id": pub(i), "graph_id": i, "dataset": x.graph(i).dataset, "label": x.graph(i).label(i), "name": x.graph(i).name(i) or None} for i in order]
@@ -304,8 +361,62 @@ def band_of(links: int) -> str:
     return next(b for b, (lo, hi) in BANDS.items() if lo <= links <= hi)
 
 
-#: The join and the names of the techniques are recorded in CAPEC, so these can be answered there alone.
-CAPEC_ALONE = {"x_tech_ap", "x_ap_tech", "x_cwe_tech", "x_kids_tech", "x_up_tech", "x_tech_cwe", "x_tech_kids", "x_none_tech", "x_none_ap"}
+class Missing(Exception):
+    """Something was asked of the source that is not at hand."""
+
+
+class Closed(dict):
+    def __getitem__(self, key):
+        raise Missing(key)
+
+    def get(self, key, default=None):
+        raise Missing(key)
+
+
+def one_source(x: Pair, only: str) -> Pair:
+    """The pair as someone with one source sees it: whatever the other one records raises Missing.
+
+    CAPEC holds the matches, and with them the ids and names of the matched techniques. The id of a
+    sub-technique also gives away its parent, so those links stay readable without ATT&CK.
+    """
+    import copy
+
+    lone = copy.copy(x)
+    shut = copy.copy(x.a if only == "capec" else x.c)
+    shut.out, shut.inn = Closed(), Closed()
+
+    def prop(i, key):
+        raise Missing(key)
+
+    shut.prop = prop
+    if only == "capec":
+
+        class ByNumber(dict):
+            def __init__(self, table):
+                super().__init__(table)
+
+            def __getitem__(self, kind):
+                if kind != "HAS_SUBTECHNIQUE":
+                    raise Missing(kind)
+                return dict.__getitem__(self, kind)
+
+        shut.out, shut.inn = ByNumber(x.a.out), ByNumber(x.a.inn)
+        lone.a = shut
+    else:
+        lone.c, lone.to_a, lone.to_c = shut, Closed(), Closed()
+    return lone
+
+
+def enough_alone(x: Pair, name: str, params: list) -> list[str]:
+    """Which single sources give the known answer without the other."""
+    fn, got = SHAPES[name][2], []
+    for only in ("capec", "attack"):
+        try:
+            if fn(one_source(x, only), *params)[0] == fn(x, *params)[0]:
+                got.append(only)
+        except Missing:
+            pass
+    return got
 
 
 def build(wording: Path) -> None:
@@ -318,7 +429,7 @@ def build(wording: Path) -> None:
         questions.append({
             "id": f["key"], "dataset": "attack+capec", "group": f["group"], "question": words[f["key"][-3:]].strip(), "means": f["means"], "named_entries": named,
             "named_by": "id" if f["by_id"] else "name", "earlier_use": ["none", "older sets only", "banks folder"][f["tier"]],
-            "start": x.graph(start).dataset, "start_links": x.links(start), "start_band": band_of(x.links(start)), "capec_alone_suffices": f["shape"] in CAPEC_ALONE,
+            "start": x.graph(start).dataset, "start_links": x.links(start), "start_band": band_of(x.links(start)), "one_source_suffices": enough_alone(x, f["shape"], f["params"]),
             **solve(x, f["shape"], f["params"]), "fact": {"shape": f["shape"], "params": f["params"]},
         })  # fmt: skip
     live = sum(len(v) for v in x.to_a.values())
@@ -327,7 +438,7 @@ def build(wording: Path) -> None:
         "study": "Era 2 Step 15, Phase G", "dataset": "attack+capec", "created": "2026-12-29", "seed": SEED, "sealed": True, "n": len(questions),
         "writer": "claude-opus-5-6 (Claude Code subagent)", "generator": "scripts/era2_step15_cross_questions.py", "groups": count("group"), "exits": count("expected_exit"),
         "named_by": count("named_by"), "start": count("start"), "start_band": count("start_band"), "bands": {b: f"{lo} to {hi}" if hi < 10**6 else f"{lo} and more" for b, (lo, hi) in BANDS.items()},
-        "capec_alone_suffices": sum(q["capec_alone_suffices"] for q in questions),
+        "one_source_suffices": sum(bool(q["one_source_suffices"]) for q in questions),
         "join": {"recorded_in": "CAPEC taxonomy mappings to ATTACK", "recorded": x.recorded, "both_ends_loaded": live, "techniques_matched": len(x.to_c), "patterns_matched": len(x.to_a), "recorded_in_attack_on_loaded_techniques": 0},
         "entries_used_before": sorted({n["id"] for q in questions if q["earlier_use"] != "none" for n in q["named_entries"]}),
         "sources": {str(p.relative_to(ROOT)): sha(p) for p in [*x.a.files, *x.c.files, *RAW.values()]},
@@ -359,7 +470,7 @@ def check() -> int:
     more = with_text_links(x)
     bank = json.loads((FOLDER / "bank.json").read_text())
     meta, qs = bank["meta"], bank["questions"]
-    print(len(qs), {k: meta[k] for k in ("groups", "exits", "named_by", "start", "start_band", "capec_alone_suffices", "join")})
+    print(len(qs), {k: meta[k] for k in ("groups", "exits", "named_by", "start", "start_band", "one_source_suffices", "join")})
     match, in_attack, in_attack_live = raw_join()
     print(f"  raw ATT&CK names a CAPEC id {in_attack} times, {in_attack_live} of them on loaded techniques")
     report("join equals the raw source", match ^ {(p, x.a.pub(t)) for p, ts in x.to_a.items() for t in ts})
@@ -371,6 +482,9 @@ def check() -> int:
     report("meanings recompute", [q["id"] for q in qs if SHAPES[q["fact"]["shape"]][2](x, *q["fact"]["params"])[1] != q["means"]])
     report("exit and answer agree", [q["id"] for q in qs if (q["expected_exit"] == "answer") != bool(q["answer"]) or (q["group"] == "empty") != (q["expected_exit"] == "nothing_found")])
     report("one reading each", [q["id"] for q in qs if not sound(x, more, q["fact"]["shape"], q["fact"]["params"], SHAPES[q["fact"]["shape"]][2](x, *q["fact"]["params"])[0])])
+    alone = {q["id"]: enough_alone(x, q["fact"]["shape"], q["fact"]["params"]) for q in qs}
+    print(f"  answered by CAPEC alone: {sum('capec' in v for v in alone.values())}, by ATT&CK alone: {sum('attack' in v for v in alone.values())}")
+    report("every question needs both sources", [k for k, v in alone.items() if v])
     report("start links recount", [q["id"] for q in qs if q["start_links"] != x.links(q["fact"]["params"][0]) or q["start_band"] != band_of(q["start_links"])])
     per = collections.Counter(n["graph_id"] for q in qs for n in q["named_entries"])
     report("one question per named entry", [k for k, n in per.items() if n > 1])

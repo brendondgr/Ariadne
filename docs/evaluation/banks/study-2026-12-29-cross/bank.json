@@ -20,24 +20,24 @@
    "nothing_found": 6
   },
   "named_by": {
-   "name": 40,
-   "id": 20
+   "name": 42,
+   "id": 18
   },
   "start": {
-   "attack": 28,
-   "capec": 32
+   "attack": 27,
+   "capec": 33
   },
   "start_band": {
-   "few": 22,
-   "many": 16,
-   "medium": 22
+   "medium": 22,
+   "many": 14,
+   "few": 24
   },
   "bands": {
    "few": "1 to 10",
    "medium": "11 to 40",
    "many": "41 and more"
   },
-  "capec_alone_suffices": 22,
+  "one_source_suffices": 0,
   "join": {
    "recorded_in": "CAPEC taxonomy mappings to ATTACK",
    "recorded": 271,
@@ -47,11 +47,14 @@
    "recorded_in_attack_on_loaded_techniques": 0
   },
   "entries_used_before": [
+   "C0035",
    "C0045",
-   "CAPEC-153",
    "CAPEC-21",
    "CAPEC-270",
-   "CAPEC-653"
+   "CAPEC-580",
+   "CAPEC-600",
+   "CAPEC-653",
+   "CAPEC-671"
   ],
   "sources": {
    "data/graphs/attack/canonical/nodes.jsonl": "371147e271d4294a87a7eb58098cf1f4aaf0c026bc77054c2a5bf710208931e7",
@@ -67,247 +70,7 @@
    "id": "S15-X-001",
    "dataset": "attack+capec",
    "group": "attack_to_capec",
-   "question": "Which attack pattern corresponds to the technique Exploitation for Stealth?",
-   "means": "All attack patterns matched to technique \"Exploitation for Stealth\" (T1211).",
-   "named_entries": [
-    {
-     "id": "T1211",
-     "graph_id": "attack-pattern--fe926152-f431-4baf-956c-4ad3cb0bf23b",
-     "dataset": "attack",
-     "name": "Exploitation for Stealth",
-     "label": "Technique",
-     "in_graph": true,
-     "links": 8
-    }
-   ],
-   "named_by": "name",
-   "earlier_use": "none",
-   "start": "attack",
-   "start_links": 8,
-   "start_band": "few",
-   "capec_alone_suffices": true,
-   "answer_type": "ids",
-   "answer": [
-    "CAPEC-665"
-   ],
-   "expected_exit": "answer",
-   "answer_entries": [
-    {
-     "id": "CAPEC-665",
-     "graph_id": "capec:attack-pattern:665",
-     "dataset": "capec",
-     "label": "AttackPattern",
-     "name": "Exploitation of Thunderbolt Protection Flaws"
-    }
-   ],
-   "fact": {
-    "shape": "x_tech_ap",
-    "params": [
-     "attack-pattern--fe926152-f431-4baf-956c-4ad3cb0bf23b"
-    ]
-   }
-  },
-  {
-   "id": "S15-X-002",
-   "dataset": "attack+capec",
-   "group": "attack_to_capec",
-   "question": "What is the technique Peripheral Device Discovery called in terms of attack patterns?",
-   "means": "All attack patterns matched to technique \"Peripheral Device Discovery\" (T1120).",
-   "named_entries": [
-    {
-     "id": "T1120",
-     "graph_id": "attack-pattern--348f1eef-964b-4eb6-bb53-69b3dcb0c643",
-     "dataset": "attack",
-     "name": "Peripheral Device Discovery",
-     "label": "Technique",
-     "in_graph": true,
-     "links": 60
-    }
-   ],
-   "named_by": "name",
-   "earlier_use": "none",
-   "start": "attack",
-   "start_links": 60,
-   "start_band": "many",
-   "capec_alone_suffices": true,
-   "answer_type": "ids",
-   "answer": [
-    "CAPEC-646"
-   ],
-   "expected_exit": "answer",
-   "answer_entries": [
-    {
-     "id": "CAPEC-646",
-     "graph_id": "capec:attack-pattern:646",
-     "dataset": "capec",
-     "label": "AttackPattern",
-     "name": "Peripheral Footprinting"
-    }
-   ],
-   "fact": {
-    "shape": "x_tech_ap",
-    "params": [
-     "attack-pattern--348f1eef-964b-4eb6-bb53-69b3dcb0c643"
-    ]
-   }
-  },
-  {
-   "id": "S15-X-003",
-   "dataset": "attack+capec",
-   "group": "attack_to_capec",
-   "question": "Go through the sub-techniques of Create or Modify System Process. Which attack patterns correspond to any of them? Matches for the parent technique alone don't count.",
-   "means": "All attack patterns matched to at least one sub-technique of technique \"Create or Modify System Process\" (T1543) (matches of technique \"Create or Modify System Process\" (T1543) itself not counted).",
-   "named_entries": [
-    {
-     "id": "T1543",
-     "graph_id": "attack-pattern--106c0cf6-bf73-4601-9aa8-0945c2715ec5",
-     "dataset": "attack",
-     "name": "Create or Modify System Process",
-     "label": "Technique",
-     "in_graph": true,
-     "links": 24
-    }
-   ],
-   "named_by": "name",
-   "earlier_use": "none",
-   "start": "attack",
-   "start_links": 24,
-   "start_band": "medium",
-   "capec_alone_suffices": false,
-   "answer_type": "ids",
-   "answer": [
-    "CAPEC-478",
-    "CAPEC-564"
-   ],
-   "expected_exit": "answer",
-   "answer_entries": [
-    {
-     "id": "CAPEC-478",
-     "graph_id": "capec:attack-pattern:478",
-     "dataset": "capec",
-     "label": "AttackPattern",
-     "name": "Modification of Windows Service Configuration"
-    },
-    {
-     "id": "CAPEC-564",
-     "graph_id": "capec:attack-pattern:564",
-     "dataset": "capec",
-     "label": "AttackPattern",
-     "name": "Run Software at Logon"
-    }
-   ],
-   "fact": {
-    "shape": "x_parent_ap",
-    "params": [
-     "attack-pattern--106c0cf6-bf73-4601-9aa8-0945c2715ec5"
-    ]
-   }
-  },
-  {
-   "id": "S15-X-004",
-   "dataset": "attack+capec",
-   "group": "attack_to_capec",
-   "question": "Which attack patterns match one or more sub-techniques of Endpoint Denial of Service? Leave out anything matched only to the parent technique.",
-   "means": "All attack patterns matched to at least one sub-technique of technique \"Endpoint Denial of Service\" (T1499) (matches of technique \"Endpoint Denial of Service\" (T1499) itself not counted).",
-   "named_entries": [
-    {
-     "id": "T1499",
-     "graph_id": "attack-pattern--c675646d-e204-4aa8-978d-e3d6d65885c4",
-     "dataset": "attack",
-     "name": "Endpoint Denial of Service",
-     "label": "Technique",
-     "in_graph": true,
-     "links": 10
-    }
-   ],
-   "named_by": "name",
-   "earlier_use": "none",
-   "start": "attack",
-   "start_links": 10,
-   "start_band": "few",
-   "capec_alone_suffices": false,
-   "answer_type": "ids",
-   "answer": [
-    "CAPEC-25",
-    "CAPEC-130",
-    "CAPEC-469",
-    "CAPEC-482",
-    "CAPEC-488",
-    "CAPEC-489",
-    "CAPEC-528",
-    "CAPEC-666"
-   ],
-   "expected_exit": "answer",
-   "answer_entries": [
-    {
-     "id": "CAPEC-25",
-     "graph_id": "capec:attack-pattern:25",
-     "dataset": "capec",
-     "label": "AttackPattern",
-     "name": "Forced Deadlock"
-    },
-    {
-     "id": "CAPEC-130",
-     "graph_id": "capec:attack-pattern:130",
-     "dataset": "capec",
-     "label": "AttackPattern",
-     "name": "Excessive Allocation"
-    },
-    {
-     "id": "CAPEC-469",
-     "graph_id": "capec:attack-pattern:469",
-     "dataset": "capec",
-     "label": "AttackPattern",
-     "name": "HTTP DoS"
-    },
-    {
-     "id": "CAPEC-482",
-     "graph_id": "capec:attack-pattern:482",
-     "dataset": "capec",
-     "label": "AttackPattern",
-     "name": "TCP Flood"
-    },
-    {
-     "id": "CAPEC-488",
-     "graph_id": "capec:attack-pattern:488",
-     "dataset": "capec",
-     "label": "AttackPattern",
-     "name": "HTTP Flood"
-    },
-    {
-     "id": "CAPEC-489",
-     "graph_id": "capec:attack-pattern:489",
-     "dataset": "capec",
-     "label": "AttackPattern",
-     "name": "SSL Flood"
-    },
-    {
-     "id": "CAPEC-528",
-     "graph_id": "capec:attack-pattern:528",
-     "dataset": "capec",
-     "label": "AttackPattern",
-     "name": "XML Flood"
-    },
-    {
-     "id": "CAPEC-666",
-     "graph_id": "capec:attack-pattern:666",
-     "dataset": "capec",
-     "label": "AttackPattern",
-     "name": "BlueSmacking"
-    }
-   ],
-   "fact": {
-    "shape": "x_parent_ap",
-    "params": [
-     "attack-pattern--c675646d-e204-4aa8-978d-e3d6d65885c4"
-    ]
-   }
-  },
-  {
-   "id": "S15-X-005",
-   "dataset": "attack+capec",
-   "group": "attack_to_capec",
-   "question": "Which attack patterns correspond to the techniques and sub-techniques that G1019 uses?",
+   "question": "Which attack patterns correspond to the techniques and sub-techniques that the group MoustachedBouncer uses?",
    "means": "All attack patterns matched to at least one technique or sub-technique that group \"MoustachedBouncer\" (G1019) uses.",
    "named_entries": [
     {
@@ -320,12 +83,12 @@
      "links": 11
     }
    ],
-   "named_by": "id",
+   "named_by": "name",
    "earlier_use": "none",
    "start": "attack",
    "start_links": 11,
    "start_band": "medium",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "CAPEC-648"
@@ -348,7 +111,7 @@
    }
   },
   {
-   "id": "S15-X-006",
+   "id": "S15-X-002",
    "dataset": "attack+capec",
    "group": "attack_to_capec",
    "question": "I want to describe HAFNIUM's tradecraft as attack patterns. Which ones correspond to at least one technique or sub-technique the group uses?",
@@ -369,7 +132,7 @@
    "start": "attack",
    "start_links": 50,
    "start_band": "many",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "CAPEC-37",
@@ -504,10 +267,10 @@
    }
   },
   {
-   "id": "S15-X-007",
+   "id": "S15-X-003",
    "dataset": "attack+capec",
    "group": "attack_to_capec",
-   "question": "Translate what G0052 does into attack patterns: which of them match a technique or sub-technique recorded for the group?",
+   "question": "Translate what the group CopyKittens does into attack patterns: which of them match a technique or sub-technique recorded for it?",
    "means": "All attack patterns matched to at least one technique or sub-technique that group \"CopyKittens\" (G0052) uses.",
    "named_entries": [
     {
@@ -520,12 +283,12 @@
      "links": 12
     }
    ],
-   "named_by": "id",
+   "named_by": "name",
    "earlier_use": "none",
    "start": "attack",
    "start_links": 12,
    "start_band": "medium",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "CAPEC-68",
@@ -564,7 +327,7 @@
    }
   },
   {
-   "id": "S15-X-008",
+   "id": "S15-X-004",
    "dataset": "attack+capec",
    "group": "attack_to_capec",
    "question": "Collect every attack pattern that corresponds to some technique or sub-technique used by the group Chimera.",
@@ -585,7 +348,7 @@
    "start": "attack",
    "start_links": 65,
    "start_band": "many",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "CAPEC-127",
@@ -808,10 +571,10 @@
    }
   },
   {
-   "id": "S15-X-009",
+   "id": "S15-X-005",
    "dataset": "attack+capec",
    "group": "attack_to_capec",
-   "question": "Does anything the GoldFinder malware does, technique or sub-technique, have a matching attack pattern? Which?",
+   "question": "Does anything S0597 does, technique or sub-technique, have a matching attack pattern? Which?",
    "means": "All attack patterns matched to at least one technique or sub-technique that software \"GoldFinder\" (S0597) uses.",
    "named_entries": [
     {
@@ -824,12 +587,12 @@
      "links": 5
     }
    ],
-   "named_by": "name",
+   "named_by": "id",
    "earlier_use": "none",
    "start": "attack",
    "start_links": 5,
    "start_band": "few",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "CAPEC-150"
@@ -852,7 +615,7 @@
    }
   },
   {
-   "id": "S15-X-010",
+   "id": "S15-X-006",
    "dataset": "attack+capec",
    "group": "attack_to_capec",
    "question": "Which attack patterns correspond to the techniques and sub-techniques used by the NETWIRE trojan?",
@@ -873,7 +636,7 @@
    "start": "attack",
    "start_links": 49,
    "start_band": "many",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "CAPEC-127",
@@ -1056,10 +819,10 @@
    }
   },
   {
-   "id": "S15-X-011",
+   "id": "S15-X-007",
    "dataset": "attack+capec",
    "group": "attack_to_capec",
-   "question": "For a report on S0398 I need the attack patterns that match any of its techniques or sub-techniques.",
+   "question": "For a report on HyperBro I need the attack patterns that match any of its techniques or sub-techniques.",
    "means": "All attack patterns matched to at least one technique or sub-technique that software \"HyperBro\" (S0398) uses.",
    "named_entries": [
     {
@@ -1072,12 +835,12 @@
      "links": 13
     }
    ],
-   "named_by": "id",
+   "named_by": "name",
    "earlier_use": "none",
    "start": "attack",
    "start_links": 13,
    "start_band": "medium",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "CAPEC-251",
@@ -1132,10 +895,10 @@
    }
   },
   {
-   "id": "S15-X-012",
+   "id": "S15-X-008",
    "dataset": "attack+capec",
    "group": "attack_to_capec",
-   "question": "What attack patterns lie behind S0213, going by the techniques and sub-techniques it uses?",
+   "question": "What attack patterns lie behind DOGCALL, going by the techniques and sub-techniques it uses?",
    "means": "All attack patterns matched to at least one technique or sub-technique that software \"DOGCALL\" (S0213) uses.",
    "named_entries": [
     {
@@ -1148,12 +911,12 @@
      "links": 7
     }
    ],
-   "named_by": "id",
+   "named_by": "name",
    "earlier_use": "none",
    "start": "attack",
    "start_links": 7,
    "start_band": "few",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "CAPEC-568",
@@ -1192,7 +955,7 @@
    }
   },
   {
-   "id": "S15-X-013",
+   "id": "S15-X-009",
    "dataset": "attack+capec",
    "group": "attack_to_capec",
    "question": "Restrict Registry Permissions helps against certain techniques and sub-techniques. Which attack patterns correspond to those?",
@@ -1213,7 +976,7 @@
    "start": "attack",
    "start_links": 20,
    "start_band": "medium",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "CAPEC-203",
@@ -1284,10 +1047,10 @@
    }
   },
   {
-   "id": "S15-X-014",
+   "id": "S15-X-010",
    "dataset": "attack+capec",
    "group": "attack_to_capec",
-   "question": "If we train our staff as M1017 recommends, which attack patterns are touched, judging by the techniques and sub-techniques this mitigation addresses?",
+   "question": "If we roll out User Training as a mitigation, which attack patterns are touched, judging by the techniques and sub-techniques it addresses?",
    "means": "All attack patterns matched to at least one technique or sub-technique that mitigation \"User Training\" (M1017) mitigates.",
    "named_entries": [
     {
@@ -1300,12 +1063,12 @@
      "links": 60
     }
    ],
-   "named_by": "id",
+   "named_by": "name",
    "earlier_use": "none",
    "start": "attack",
    "start_links": 60,
    "start_band": "many",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "CAPEC-21",
@@ -1504,7 +1267,7 @@
    }
   },
   {
-   "id": "S15-X-015",
+   "id": "S15-X-011",
    "dataset": "attack+capec",
    "group": "attack_to_capec",
    "question": "Which attack patterns match the techniques and sub-techniques seen in C0045?",
@@ -1525,7 +1288,7 @@
    "start": "attack",
    "start_links": 10,
    "start_band": "few",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "CAPEC-19",
@@ -1556,46 +1319,223 @@
    }
   },
   {
+   "id": "S15-X-012",
+   "dataset": "attack+capec",
+   "group": "attack_to_capec",
+   "question": "Which attack pattern corresponds to the technique or sub-technique that DET0482 is meant to detect?",
+   "means": "All attack patterns matched to the technique or sub-technique that detection strategy \"Behavior-chain detection for T1134.001 Access Token Manipulation: Token Impersonation/Theft on Windows\" (DET0482) detects.",
+   "named_entries": [
+    {
+     "id": "DET0482",
+     "graph_id": "x-mitre-detection-strategy--0b06e42c-ab1c-4fb7-834b-10293e904173",
+     "dataset": "attack",
+     "name": "Behavior-chain detection for T1134.001 Access Token Manipulation: Token Impersonation/Theft on Windows",
+     "label": "DetectionStrategy",
+     "in_graph": true,
+     "links": 2
+    }
+   ],
+   "named_by": "id",
+   "earlier_use": "none",
+   "start": "attack",
+   "start_links": 2,
+   "start_band": "few",
+   "one_source_suffices": [],
+   "answer_type": "ids",
+   "answer": [
+    "CAPEC-60"
+   ],
+   "expected_exit": "answer",
+   "answer_entries": [
+    {
+     "id": "CAPEC-60",
+     "graph_id": "capec:attack-pattern:60",
+     "dataset": "capec",
+     "label": "AttackPattern",
+     "name": "Reusing Session IDs (aka Session Replay)"
+    }
+   ],
+   "fact": {
+    "shape": "x_ds_ap",
+    "params": [
+     "x-mitre-detection-strategy--0b06e42c-ab1c-4fb7-834b-10293e904173"
+    ]
+   }
+  },
+  {
+   "id": "S15-X-013",
+   "dataset": "attack+capec",
+   "group": "attack_to_capec",
+   "question": "DET0079 has raised an alarm. Which attack pattern corresponds to the technique or sub-technique it looks for?",
+   "means": "All attack patterns matched to the technique or sub-technique that detection strategy \"Detection of Remote Service Session Hijacking\" (DET0079) detects.",
+   "named_entries": [
+    {
+     "id": "DET0079",
+     "graph_id": "x-mitre-detection-strategy--5d244477-26e2-4b3a-b882-fd74e366e07d",
+     "dataset": "attack",
+     "name": "Detection of Remote Service Session Hijacking",
+     "label": "DetectionStrategy",
+     "in_graph": true,
+     "links": 4
+    }
+   ],
+   "named_by": "id",
+   "earlier_use": "none",
+   "start": "attack",
+   "start_links": 4,
+   "start_band": "few",
+   "one_source_suffices": [],
+   "answer_type": "ids",
+   "answer": [
+    "CAPEC-593"
+   ],
+   "expected_exit": "answer",
+   "answer_entries": [
+    {
+     "id": "CAPEC-593",
+     "graph_id": "capec:attack-pattern:593",
+     "dataset": "capec",
+     "label": "AttackPattern",
+     "name": "Session Hijacking"
+    }
+   ],
+   "fact": {
+    "shape": "x_ds_ap",
+    "params": [
+     "x-mitre-detection-strategy--5d244477-26e2-4b3a-b882-fd74e366e07d"
+    ]
+   }
+  },
+  {
+   "id": "S15-X-014",
+   "dataset": "attack+capec",
+   "group": "attack_to_capec",
+   "question": "Which attack pattern matches the technique or sub-technique that AN0548 helps to detect?",
+   "means": "All attack patterns matched to the technique or sub-technique detected by the detection strategy that analytic \"Analytic 0548\" (AN0548) belongs to.",
+   "named_entries": [
+    {
+     "id": "AN0548",
+     "graph_id": "x-mitre-analytic--81c940cd-633b-4f88-9f8f-f6837a7026bc",
+     "dataset": "attack",
+     "name": "Analytic 0548",
+     "label": "Analytic",
+     "in_graph": true,
+     "links": 2
+    }
+   ],
+   "named_by": "id",
+   "earlier_use": "none",
+   "start": "attack",
+   "start_links": 2,
+   "start_band": "few",
+   "one_source_suffices": [],
+   "answer_type": "ids",
+   "answer": [
+    "CAPEC-578"
+   ],
+   "expected_exit": "answer",
+   "answer_entries": [
+    {
+     "id": "CAPEC-578",
+     "graph_id": "capec:attack-pattern:578",
+     "dataset": "capec",
+     "label": "AttackPattern",
+     "name": "Disable Security Software"
+    }
+   ],
+   "fact": {
+    "shape": "x_an_ap",
+    "params": [
+     "x-mitre-analytic--81c940cd-633b-4f88-9f8f-f6837a7026bc"
+    ]
+   }
+  },
+  {
+   "id": "S15-X-015",
+   "dataset": "attack+capec",
+   "group": "attack_to_capec",
+   "question": "Which attack patterns correspond to the techniques and sub-techniques that M1060 addresses?",
+   "means": "All attack patterns matched to at least one technique or sub-technique that mitigation \"Out-of-Band Communications Channel\" (M1060) mitigates.",
+   "named_entries": [
+    {
+     "id": "M1060",
+     "graph_id": "course-of-action--80a0e940-f683-4fbd-ac00-e9f935f2f808",
+     "dataset": "attack",
+     "name": "Out-of-Band Communications Channel",
+     "label": "Mitigation",
+     "in_graph": true,
+     "links": 7
+    }
+   ],
+   "named_by": "id",
+   "earlier_use": "none",
+   "start": "attack",
+   "start_links": 7,
+   "start_band": "few",
+   "one_source_suffices": [],
+   "answer_type": "ids",
+   "answer": [
+    "CAPEC-150",
+    "CAPEC-555"
+   ],
+   "expected_exit": "answer",
+   "answer_entries": [
+    {
+     "id": "CAPEC-150",
+     "graph_id": "capec:attack-pattern:150",
+     "dataset": "capec",
+     "label": "AttackPattern",
+     "name": "Collect Data from Common Resource Locations"
+    },
+    {
+     "id": "CAPEC-555",
+     "graph_id": "capec:attack-pattern:555",
+     "dataset": "capec",
+     "label": "AttackPattern",
+     "name": "Remote Services with Stolen Credentials"
+    }
+   ],
+   "fact": {
+    "shape": "x_mit_ap",
+    "params": [
+     "course-of-action--80a0e940-f683-4fbd-ac00-e9f935f2f808"
+    ]
+   }
+  },
+  {
    "id": "S15-X-016",
    "dataset": "attack+capec",
    "group": "capec_to_attack",
-   "question": "Which adversary technique or sub-technique corresponds to the attack pattern Modify Shared File?",
-   "means": "All techniques and sub-techniques (each counted only where it is matched itself) matched to attack pattern \"Modify Shared File\" (CAPEC-562).",
+   "question": "Find the adversary technique or sub-technique that corresponds to the attack pattern Malicious Software Implanted. Which platforms is it listed for?",
+   "means": "The platform list of the one technique or sub-technique matched to attack pattern \"Malicious Software Implanted\" (CAPEC-523).",
    "named_entries": [
     {
-     "id": "CAPEC-562",
-     "graph_id": "capec:attack-pattern:562",
+     "id": "CAPEC-523",
+     "graph_id": "capec:attack-pattern:523",
      "dataset": "capec",
-     "name": "Modify Shared File",
+     "name": "Malicious Software Implanted",
      "label": "AttackPattern",
      "in_graph": true,
-     "links": 4
+     "links": 18
     }
    ],
    "named_by": "name",
    "earlier_use": "none",
    "start": "capec",
-   "start_links": 4,
-   "start_band": "few",
-   "capec_alone_suffices": true,
-   "answer_type": "ids",
+   "start_links": 18,
+   "start_band": "medium",
+   "one_source_suffices": [],
+   "answer_type": "value",
    "answer": [
-    "T1080"
+    "Linux",
+    "Windows",
+    "macOS"
    ],
    "expected_exit": "answer",
-   "answer_entries": [
-    {
-     "id": "T1080",
-     "graph_id": "attack-pattern--246fd3c7-f5e3-466d-8787-4c13d9e3b61c",
-     "dataset": "attack",
-     "label": "Technique",
-     "name": "Taint Shared Content"
-    }
-   ],
    "fact": {
-    "shape": "x_ap_tech",
+    "shape": "x_ap_os",
     "params": [
-     "capec:attack-pattern:562"
+     "capec:attack-pattern:523"
     ]
    }
   },
@@ -1603,8 +1543,8 @@
    "id": "S15-X-017",
    "dataset": "attack+capec",
    "group": "capec_to_attack",
-   "question": "Under which technique or sub-technique would an adversary's Malicious Hardware Component Replacement be recorded?",
-   "means": "All techniques and sub-techniques (each counted only where it is matched itself) matched to attack pattern \"Malicious Hardware Component Replacement\" (CAPEC-522).",
+   "question": "On which platforms does the adversary technique or sub-technique apply that corresponds to the attack pattern Malicious Hardware Component Replacement?",
+   "means": "The platform list of the one technique or sub-technique matched to attack pattern \"Malicious Hardware Component Replacement\" (CAPEC-522).",
    "named_entries": [
     {
      "id": "CAPEC-522",
@@ -1621,23 +1561,16 @@
    "start": "capec",
    "start_links": 15,
    "start_band": "medium",
-   "capec_alone_suffices": true,
-   "answer_type": "ids",
+   "one_source_suffices": [],
+   "answer_type": "value",
    "answer": [
-    "T1195.003"
+    "Linux",
+    "Windows",
+    "macOS"
    ],
    "expected_exit": "answer",
-   "answer_entries": [
-    {
-     "id": "T1195.003",
-     "graph_id": "attack-pattern--39131305-9282-45e4-ac3b-591d2d4fc3ef",
-     "dataset": "attack",
-     "label": "SubTechnique",
-     "name": "Compromise Hardware Supply Chain"
-    }
-   ],
    "fact": {
-    "shape": "x_ap_tech",
+    "shape": "x_ap_os",
     "params": [
      "capec:attack-pattern:522"
     ]
@@ -1647,140 +1580,8 @@
    "id": "S15-X-018",
    "dataset": "attack+capec",
    "group": "capec_to_attack",
-   "question": "We suspect a Server Motherboard Compromise. What is the corresponding adversary technique or sub-technique?",
-   "means": "All techniques and sub-techniques (each counted only where it is matched itself) matched to attack pattern \"Server Motherboard Compromise\" (CAPEC-677).",
-   "named_entries": [
-    {
-     "id": "CAPEC-677",
-     "graph_id": "capec:attack-pattern:677",
-     "dataset": "capec",
-     "name": "Server Motherboard Compromise",
-     "label": "AttackPattern",
-     "in_graph": true,
-     "links": 14
-    }
-   ],
-   "named_by": "name",
-   "earlier_use": "none",
-   "start": "capec",
-   "start_links": 14,
-   "start_band": "medium",
-   "capec_alone_suffices": true,
-   "answer_type": "ids",
-   "answer": [
-    "T1195.003"
-   ],
-   "expected_exit": "answer",
-   "answer_entries": [
-    {
-     "id": "T1195.003",
-     "graph_id": "attack-pattern--39131305-9282-45e4-ac3b-591d2d4fc3ef",
-     "dataset": "attack",
-     "label": "SubTechnique",
-     "name": "Compromise Hardware Supply Chain"
-    }
-   ],
-   "fact": {
-    "shape": "x_ap_tech",
-    "params": [
-     "capec:attack-pattern:677"
-    ]
-   }
-  },
-  {
-   "id": "S15-X-019",
-   "dataset": "attack+capec",
-   "group": "capec_to_attack",
-   "question": "What technique or sub-technique does the attack pattern Cellular Traffic Intercept correspond to?",
-   "means": "All techniques and sub-techniques (each counted only where it is matched itself) matched to attack pattern \"Cellular Traffic Intercept\" (CAPEC-609).",
-   "named_entries": [
-    {
-     "id": "CAPEC-609",
-     "graph_id": "capec:attack-pattern:609",
-     "dataset": "capec",
-     "name": "Cellular Traffic Intercept",
-     "label": "AttackPattern",
-     "in_graph": true,
-     "links": 7
-    }
-   ],
-   "named_by": "name",
-   "earlier_use": "none",
-   "start": "capec",
-   "start_links": 7,
-   "start_band": "few",
-   "capec_alone_suffices": true,
-   "answer_type": "ids",
-   "answer": [
-    "T1111"
-   ],
-   "expected_exit": "answer",
-   "answer_entries": [
-    {
-     "id": "T1111",
-     "graph_id": "attack-pattern--dd43c543-bb85-4a6f-aa6e-160d90d06a49",
-     "dataset": "attack",
-     "label": "Technique",
-     "name": "Multi-Factor Authentication Interception"
-    }
-   ],
-   "fact": {
-    "shape": "x_ap_tech",
-    "params": [
-     "capec:attack-pattern:609"
-    ]
-   }
-  },
-  {
-   "id": "S15-X-020",
-   "dataset": "attack+capec",
-   "group": "capec_to_attack",
-   "question": "Avoid Security Tool Identification by Adding Data is an attack pattern. Which technique or sub-technique is its counterpart?",
-   "means": "All techniques and sub-techniques (each counted only where it is matched itself) matched to attack pattern \"Avoid Security Tool Identification by Adding Data\" (CAPEC-655).",
-   "named_entries": [
-    {
-     "id": "CAPEC-655",
-     "graph_id": "capec:attack-pattern:655",
-     "dataset": "capec",
-     "name": "Avoid Security Tool Identification by Adding Data",
-     "label": "AttackPattern",
-     "in_graph": true,
-     "links": 5
-    }
-   ],
-   "named_by": "name",
-   "earlier_use": "none",
-   "start": "capec",
-   "start_links": 5,
-   "start_band": "few",
-   "capec_alone_suffices": true,
-   "answer_type": "ids",
-   "answer": [
-    "T1027.001"
-   ],
-   "expected_exit": "answer",
-   "answer_entries": [
-    {
-     "id": "T1027.001",
-     "graph_id": "attack-pattern--5bfccc3f-2326-4112-86cc-c1ece9d8a2b5",
-     "dataset": "attack",
-     "label": "SubTechnique",
-     "name": "Binary Padding"
-    }
-   ],
-   "fact": {
-    "shape": "x_ap_tech",
-    "params": [
-     "capec:attack-pattern:655"
-    ]
-   }
-  },
-  {
-   "id": "S15-X-021",
-   "dataset": "attack+capec",
-   "group": "capec_to_attack",
-   "question": "To write a detection rule I need the technique or sub-technique that goes with the attack pattern Identify Shared Files/Directories on System. Which is it?",
-   "means": "All techniques and sub-techniques (each counted only where it is matched itself) matched to attack pattern \"Identify Shared Files/Directories on System\" (CAPEC-643).",
+   "question": "We are worried about the attack pattern Identify Shared Files/Directories on System. For which platforms is its matching technique or sub-technique listed?",
+   "means": "The platform list of the one technique or sub-technique matched to attack pattern \"Identify Shared Files/Directories on System\" (CAPEC-643).",
    "named_entries": [
     {
      "id": "CAPEC-643",
@@ -1797,25 +1598,145 @@
    "start": "capec",
    "start_links": 12,
    "start_band": "medium",
-   "capec_alone_suffices": true,
+   "one_source_suffices": [],
+   "answer_type": "value",
+   "answer": [
+    "Linux",
+    "Windows",
+    "macOS"
+   ],
+   "expected_exit": "answer",
+   "fact": {
+    "shape": "x_ap_os",
+    "params": [
+     "capec:attack-pattern:643"
+    ]
+   }
+  },
+  {
+   "id": "S15-X-019",
+   "dataset": "attack+capec",
+   "group": "capec_to_attack",
+   "question": "Which platforms are listed for the technique or sub-technique that the attack pattern Directory Indexing corresponds to?",
+   "means": "The platform list of the one technique or sub-technique matched to attack pattern \"Directory Indexing\" (CAPEC-127).",
+   "named_entries": [
+    {
+     "id": "CAPEC-127",
+     "graph_id": "capec:attack-pattern:127",
+     "dataset": "capec",
+     "name": "Directory Indexing",
+     "label": "AttackPattern",
+     "in_graph": true,
+     "links": 25
+    }
+   ],
+   "named_by": "name",
+   "earlier_use": "none",
+   "start": "capec",
+   "start_links": 25,
+   "start_band": "medium",
+   "one_source_suffices": [],
+   "answer_type": "value",
+   "answer": [
+    "ESXi",
+    "Linux",
+    "Network Devices",
+    "Windows",
+    "macOS"
+   ],
+   "expected_exit": "answer",
+   "fact": {
+    "shape": "x_ap_os",
+    "params": [
+     "capec:attack-pattern:127"
+    ]
+   }
+  },
+  {
+   "id": "S15-X-020",
+   "dataset": "attack+capec",
+   "group": "capec_to_attack",
+   "question": "Which adversary tactics does the attack pattern Avoid Security Tool Identification by Adding Data serve, going by the technique or sub-technique it corresponds to?",
+   "means": "All tactics that contain at least one technique or sub-technique matched to attack pattern \"Avoid Security Tool Identification by Adding Data\" (CAPEC-655).",
+   "named_entries": [
+    {
+     "id": "CAPEC-655",
+     "graph_id": "capec:attack-pattern:655",
+     "dataset": "capec",
+     "name": "Avoid Security Tool Identification by Adding Data",
+     "label": "AttackPattern",
+     "in_graph": true,
+     "links": 5
+    }
+   ],
+   "named_by": "name",
+   "earlier_use": "none",
+   "start": "capec",
+   "start_links": 5,
+   "start_band": "few",
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
-    "T1135"
+    "TA0005"
    ],
    "expected_exit": "answer",
    "answer_entries": [
     {
-     "id": "T1135",
-     "graph_id": "attack-pattern--3489cfc5-640f-4bb3-a103-9137b97de79f",
+     "id": "TA0005",
+     "graph_id": "x-mitre-tactic--78b23412-0651-46d7-a540-170a1ce8bd5a",
      "dataset": "attack",
-     "label": "Technique",
-     "name": "Network Share Discovery"
+     "label": "Tactic",
+     "name": "Stealth"
     }
    ],
    "fact": {
-    "shape": "x_ap_tech",
+    "shape": "x_ap_tac",
     "params": [
-     "capec:attack-pattern:643"
+     "capec:attack-pattern:655"
+    ]
+   }
+  },
+  {
+   "id": "S15-X-021",
+   "dataset": "attack+capec",
+   "group": "capec_to_attack",
+   "question": "What tactic is behind the attack pattern File Discovery, judging by the technique or sub-technique that matches it?",
+   "means": "All tactics that contain at least one technique or sub-technique matched to attack pattern \"File Discovery\" (CAPEC-497).",
+   "named_entries": [
+    {
+     "id": "CAPEC-497",
+     "graph_id": "capec:attack-pattern:497",
+     "dataset": "capec",
+     "name": "File Discovery",
+     "label": "AttackPattern",
+     "in_graph": true,
+     "links": 7
+    }
+   ],
+   "named_by": "name",
+   "earlier_use": "none",
+   "start": "capec",
+   "start_links": 7,
+   "start_band": "few",
+   "one_source_suffices": [],
+   "answer_type": "ids",
+   "answer": [
+    "TA0007"
+   ],
+   "expected_exit": "answer",
+   "answer_entries": [
+    {
+     "id": "TA0007",
+     "graph_id": "x-mitre-tactic--c17c5845-175e-4421-9713-829d0573dbc9",
+     "dataset": "attack",
+     "label": "Tactic",
+     "name": "Discovery"
+    }
+   ],
+   "fact": {
+    "shape": "x_ap_tac",
+    "params": [
+     "capec:attack-pattern:497"
     ]
    }
   },
@@ -1823,131 +1744,43 @@
    "id": "S15-X-022",
    "dataset": "attack+capec",
    "group": "capec_to_attack",
-   "question": "Which adversary techniques and sub-techniques correspond to the attack patterns that exploit CWE-309?",
-   "means": "All techniques and sub-techniques (each counted only where it is matched itself) matched to at least one attack pattern linked to weakness CWE-309.",
+   "question": "The attack pattern Cellular Traffic Intercept has a counterpart among the adversary techniques and sub-techniques. Under which tactic is that counterpart listed?",
+   "means": "All tactics that contain at least one technique or sub-technique matched to attack pattern \"Cellular Traffic Intercept\" (CAPEC-609).",
    "named_entries": [
     {
-     "id": "CWE-309",
-     "graph_id": "cwe:309",
+     "id": "CAPEC-609",
+     "graph_id": "capec:attack-pattern:609",
      "dataset": "capec",
-     "name": "CWE-309",
-     "label": "Weakness",
+     "name": "Cellular Traffic Intercept",
+     "label": "AttackPattern",
      "in_graph": true,
-     "links": 12
+     "links": 7
     }
    ],
-   "named_by": "id",
+   "named_by": "name",
    "earlier_use": "none",
    "start": "capec",
-   "start_links": 12,
-   "start_band": "medium",
-   "capec_alone_suffices": true,
+   "start_links": 7,
+   "start_band": "few",
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
-    "T1021",
-    "T1021.002",
-    "T1078",
-    "T1078.001",
-    "T1110.001",
-    "T1110.002",
-    "T1110.003",
-    "T1110.004",
-    "T1114.002",
-    "T1133",
-    "T1558",
-    "T1558.003"
+    "TA0006"
    ],
    "expected_exit": "answer",
    "answer_entries": [
     {
-     "id": "T1021",
-     "graph_id": "attack-pattern--54a649ff-439a-41a4-9856-8d144a2551ba",
+     "id": "TA0006",
+     "graph_id": "x-mitre-tactic--2558fd61-8c75-4730-94c4-11926db2a263",
      "dataset": "attack",
-     "label": "Technique",
-     "name": "Remote Services"
-    },
-    {
-     "id": "T1021.002",
-     "graph_id": "attack-pattern--4f9ca633-15c5-463c-9724-bdcd54fde541",
-     "dataset": "attack",
-     "label": "SubTechnique",
-     "name": "SMB/Windows Admin Shares"
-    },
-    {
-     "id": "T1078",
-     "graph_id": "attack-pattern--b17a1a56-e99c-403c-8948-561df0cffe81",
-     "dataset": "attack",
-     "label": "Technique",
-     "name": "Valid Accounts"
-    },
-    {
-     "id": "T1078.001",
-     "graph_id": "attack-pattern--6151cbea-819b-455a-9fa6-99a1cc58797d",
-     "dataset": "attack",
-     "label": "SubTechnique",
-     "name": "Default Accounts"
-    },
-    {
-     "id": "T1110.001",
-     "graph_id": "attack-pattern--09c4c11e-4fa1-4f8c-8dad-3cf8e69ad119",
-     "dataset": "attack",
-     "label": "SubTechnique",
-     "name": "Password Guessing"
-    },
-    {
-     "id": "T1110.002",
-     "graph_id": "attack-pattern--1d24cdee-9ea2-4189-b08e-af110bf2435d",
-     "dataset": "attack",
-     "label": "SubTechnique",
-     "name": "Password Cracking"
-    },
-    {
-     "id": "T1110.003",
-     "graph_id": "attack-pattern--692074ae-bb62-4a5e-a735-02cb6bde458c",
-     "dataset": "attack",
-     "label": "SubTechnique",
-     "name": "Password Spraying"
-    },
-    {
-     "id": "T1110.004",
-     "graph_id": "attack-pattern--b2d03cea-aec1-45ca-9744-9ee583c1e1cc",
-     "dataset": "attack",
-     "label": "SubTechnique",
-     "name": "Credential Stuffing"
-    },
-    {
-     "id": "T1114.002",
-     "graph_id": "attack-pattern--b4694861-542c-48ea-9eb1-10d356e7140a",
-     "dataset": "attack",
-     "label": "SubTechnique",
-     "name": "Remote Email Collection"
-    },
-    {
-     "id": "T1133",
-     "graph_id": "attack-pattern--10d51417-ee35-4589-b1ff-b6df1c334e8d",
-     "dataset": "attack",
-     "label": "Technique",
-     "name": "External Remote Services"
-    },
-    {
-     "id": "T1558",
-     "graph_id": "attack-pattern--3fc01293-ef5e-41c6-86ce-61f10706b64a",
-     "dataset": "attack",
-     "label": "Technique",
-     "name": "Steal or Forge Kerberos Tickets"
-    },
-    {
-     "id": "T1558.003",
-     "graph_id": "attack-pattern--f2877f7f-9a4c-4251-879f-1224e3006bee",
-     "dataset": "attack",
-     "label": "SubTechnique",
-     "name": "Kerberoasting"
+     "label": "Tactic",
+     "name": "Credential Access"
     }
    ],
    "fact": {
-    "shape": "x_cwe_tech",
+    "shape": "x_ap_tac",
     "params": [
-     "cwe:309"
+     "capec:attack-pattern:609"
     ]
    }
   },
@@ -1955,59 +1788,59 @@
    "id": "S15-X-023",
    "dataset": "attack+capec",
    "group": "capec_to_attack",
-   "question": "Suppose a product has CWE-1188. Which techniques and sub-techniques correspond to the attack patterns that exploit it?",
-   "means": "All techniques and sub-techniques (each counted only where it is matched itself) matched to at least one attack pattern linked to weakness CWE-1188.",
+   "question": "How could we spot the technique or sub-technique that corresponds to the attack pattern ASIC With Malicious Functionality? List its AN-numbered detections.",
+   "means": "All analytics of the detection strategies that detect a technique or sub-technique matched to attack pattern \"ASIC With Malicious Functionality\" (CAPEC-539).",
    "named_entries": [
     {
-     "id": "CWE-1188",
-     "graph_id": "cwe:1188",
+     "id": "CAPEC-539",
+     "graph_id": "capec:attack-pattern:539",
      "dataset": "capec",
-     "name": "CWE-1188",
-     "label": "Weakness",
+     "name": "ASIC With Malicious Functionality",
+     "label": "AttackPattern",
      "in_graph": true,
-     "links": 1
+     "links": 7
     }
    ],
-   "named_by": "id",
+   "named_by": "name",
    "earlier_use": "none",
    "start": "capec",
-   "start_links": 1,
+   "start_links": 7,
    "start_band": "few",
-   "capec_alone_suffices": true,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
-    "T1211",
-    "T1542.002",
-    "T1556"
+    "AN1035",
+    "AN1036",
+    "AN1037"
    ],
    "expected_exit": "answer",
    "answer_entries": [
     {
-     "id": "T1211",
-     "graph_id": "attack-pattern--fe926152-f431-4baf-956c-4ad3cb0bf23b",
+     "id": "AN1035",
+     "graph_id": "x-mitre-analytic--8ba8d516-486a-4347-9a48-56a312e83897",
      "dataset": "attack",
-     "label": "Technique",
-     "name": "Exploitation for Stealth"
+     "label": "Analytic",
+     "name": "Analytic 1035"
     },
     {
-     "id": "T1542.002",
-     "graph_id": "attack-pattern--791481f8-e96a-41be-b089-a088763083d4",
+     "id": "AN1036",
+     "graph_id": "x-mitre-analytic--1c25310b-d8fa-472d-a10e-c327a8fba693",
      "dataset": "attack",
-     "label": "SubTechnique",
-     "name": "Component Firmware"
+     "label": "Analytic",
+     "name": "Analytic 1036"
     },
     {
-     "id": "T1556",
-     "graph_id": "attack-pattern--f4c1826f-a322-41cd-9557-562100848c84",
+     "id": "AN1037",
+     "graph_id": "x-mitre-analytic--0834f268-5810-4a90-8ef6-279dc0482471",
      "dataset": "attack",
-     "label": "Technique",
-     "name": "Modify Authentication Process"
+     "label": "Analytic",
+     "name": "Analytic 1037"
     }
    ],
    "fact": {
-    "shape": "x_cwe_tech",
+    "shape": "x_ap_an",
     "params": [
-     "cwe:1188"
+     "capec:attack-pattern:539"
     ]
    }
   },
@@ -2015,43 +1848,123 @@
    "id": "S15-X-024",
    "dataset": "attack+capec",
    "group": "capec_to_attack",
-   "question": "By way of the attack patterns that exploit it, which technique or sub-technique can CWE-325 be tied to?",
-   "means": "All techniques and sub-techniques (each counted only where it is matched itself) matched to at least one attack pattern linked to weakness CWE-325.",
+   "question": "Which AN-numbered detections exist for the techniques and sub-techniques that correspond to the attack pattern TCP Flood?",
+   "means": "All analytics of the detection strategies that detect a technique or sub-technique matched to attack pattern \"TCP Flood\" (CAPEC-482).",
    "named_entries": [
     {
-     "id": "CWE-325",
-     "graph_id": "cwe:325",
+     "id": "CAPEC-482",
+     "graph_id": "capec:attack-pattern:482",
      "dataset": "capec",
-     "name": "CWE-325",
-     "label": "Weakness",
+     "name": "TCP Flood",
+     "label": "AttackPattern",
      "in_graph": true,
-     "links": 1
+     "links": 7
     }
    ],
-   "named_by": "id",
+   "named_by": "name",
    "earlier_use": "none",
    "start": "capec",
-   "start_links": 1,
+   "start_links": 7,
    "start_band": "few",
-   "capec_alone_suffices": true,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
-    "T1553.002"
+    "AN0489",
+    "AN0490",
+    "AN0491",
+    "AN0492",
+    "AN0969",
+    "AN0970",
+    "AN0971",
+    "AN0972",
+    "AN1012",
+    "AN1013",
+    "AN1014"
    ],
    "expected_exit": "answer",
    "answer_entries": [
     {
-     "id": "T1553.002",
-     "graph_id": "attack-pattern--32901740-b42c-4fdd-bc02-345b5dc57082",
+     "id": "AN0489",
+     "graph_id": "x-mitre-analytic--8c03988c-3387-48e4-8013-7b9d223b8911",
      "dataset": "attack",
-     "label": "SubTechnique",
-     "name": "Code Signing"
+     "label": "Analytic",
+     "name": "Analytic 0489"
+    },
+    {
+     "id": "AN0490",
+     "graph_id": "x-mitre-analytic--c7752951-1077-478d-9511-df852cba6b28",
+     "dataset": "attack",
+     "label": "Analytic",
+     "name": "Analytic 0490"
+    },
+    {
+     "id": "AN0491",
+     "graph_id": "x-mitre-analytic--00bf6b2e-444a-4a83-aafd-43bc8eea4594",
+     "dataset": "attack",
+     "label": "Analytic",
+     "name": "Analytic 0491"
+    },
+    {
+     "id": "AN0492",
+     "graph_id": "x-mitre-analytic--7dbd928f-da93-4cbf-af73-ac5987a7858a",
+     "dataset": "attack",
+     "label": "Analytic",
+     "name": "Analytic 0492"
+    },
+    {
+     "id": "AN0969",
+     "graph_id": "x-mitre-analytic--0de81d5a-ffba-4eba-915d-c4f4d8b30f9a",
+     "dataset": "attack",
+     "label": "Analytic",
+     "name": "Analytic 0969"
+    },
+    {
+     "id": "AN0970",
+     "graph_id": "x-mitre-analytic--a94c1081-d66b-4009-95a9-247721fcd394",
+     "dataset": "attack",
+     "label": "Analytic",
+     "name": "Analytic 0970"
+    },
+    {
+     "id": "AN0971",
+     "graph_id": "x-mitre-analytic--a82a14f4-6fc9-43b5-b183-68af3cb075a2",
+     "dataset": "attack",
+     "label": "Analytic",
+     "name": "Analytic 0971"
+    },
+    {
+     "id": "AN0972",
+     "graph_id": "x-mitre-analytic--408b2724-079c-4636-9764-52f435726de7",
+     "dataset": "attack",
+     "label": "Analytic",
+     "name": "Analytic 0972"
+    },
+    {
+     "id": "AN1012",
+     "graph_id": "x-mitre-analytic--cecfe3bc-525a-431e-8ee1-5133ab8ce79c",
+     "dataset": "attack",
+     "label": "Analytic",
+     "name": "Analytic 1012"
+    },
+    {
+     "id": "AN1013",
+     "graph_id": "x-mitre-analytic--fde025ac-a180-472c-a9b5-b4fa1e97cc75",
+     "dataset": "attack",
+     "label": "Analytic",
+     "name": "Analytic 1013"
+    },
+    {
+     "id": "AN1014",
+     "graph_id": "x-mitre-analytic--4db0f97c-a0c4-4c96-af56-86c6b227ea42",
+     "dataset": "attack",
+     "label": "Analytic",
+     "name": "Analytic 1014"
     }
    ],
    "fact": {
-    "shape": "x_cwe_tech",
+    "shape": "x_ap_an",
     "params": [
-     "cwe:325"
+     "capec:attack-pattern:482"
     ]
    }
   },
@@ -2059,8 +1972,8 @@
    "id": "S15-X-025",
    "dataset": "attack+capec",
    "group": "capec_to_attack",
-   "question": "List the techniques and sub-techniques that are counterparts of any attack pattern exploiting CWE-829.",
-   "means": "All techniques and sub-techniques (each counted only where it is matched itself) matched to at least one attack pattern linked to weakness CWE-829.",
+   "question": "Which tactics are served by the techniques and sub-techniques that correspond to attack patterns exploiting CWE-829?",
+   "means": "All tactics that contain at least one technique or sub-technique matched to an attack pattern linked to weakness CWE-829.",
    "named_entries": [
     {
      "id": "CWE-829",
@@ -2077,79 +1990,55 @@
    "start": "capec",
    "start_links": 13,
    "start_band": "medium",
-   "capec_alone_suffices": true,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
-    "T1055",
-    "T1176",
-    "T1195.001",
-    "T1505.004",
-    "T1505.005",
-    "T1574.006",
-    "T1574.013",
-    "T1620"
+    "TA0001",
+    "TA0002",
+    "TA0003",
+    "TA0004",
+    "TA0005"
    ],
    "expected_exit": "answer",
    "answer_entries": [
     {
-     "id": "T1055",
-     "graph_id": "attack-pattern--43e7dc91-05b2-474c-b9ac-2ed4fe101f4d",
+     "id": "TA0001",
+     "graph_id": "x-mitre-tactic--ffd5bcee-6e16-4dd2-8eca-7b3beedf33ca",
      "dataset": "attack",
-     "label": "Technique",
-     "name": "Process Injection"
+     "label": "Tactic",
+     "name": "Initial Access"
     },
     {
-     "id": "T1176",
-     "graph_id": "attack-pattern--389735f1-f21c-4208-b8f0-f8031e7169b8",
+     "id": "TA0002",
+     "graph_id": "x-mitre-tactic--4ca45d45-df4d-4613-8980-bac22d278fa5",
      "dataset": "attack",
-     "label": "Technique",
-     "name": "Software Extensions"
+     "label": "Tactic",
+     "name": "Execution"
     },
     {
-     "id": "T1195.001",
-     "graph_id": "attack-pattern--191cc6af-1bb2-4344-ab5f-28e496638720",
+     "id": "TA0003",
+     "graph_id": "x-mitre-tactic--5bc1d813-693e-4823-9961-abf9af4b0e92",
      "dataset": "attack",
-     "label": "SubTechnique",
-     "name": "Compromise Software Dependencies and Development Tools"
+     "label": "Tactic",
+     "name": "Persistence"
     },
     {
-     "id": "T1505.004",
-     "graph_id": "attack-pattern--b46a801b-fd98-491c-a25a-bca25d6e3001",
+     "id": "TA0004",
+     "graph_id": "x-mitre-tactic--5e29b093-294e-49e9-a803-dab3d73b77dd",
      "dataset": "attack",
-     "label": "SubTechnique",
-     "name": "IIS Components"
+     "label": "Tactic",
+     "name": "Privilege Escalation"
     },
     {
-     "id": "T1505.005",
-     "graph_id": "attack-pattern--379809f6-2fac-42c1-bd2e-e9dee70b27f8",
+     "id": "TA0005",
+     "graph_id": "x-mitre-tactic--78b23412-0651-46d7-a540-170a1ce8bd5a",
      "dataset": "attack",
-     "label": "SubTechnique",
-     "name": "Terminal Services DLL"
-    },
-    {
-     "id": "T1574.006",
-     "graph_id": "attack-pattern--633a100c-b2c9-41bf-9be5-905c1b16c825",
-     "dataset": "attack",
-     "label": "SubTechnique",
-     "name": "Dynamic Linker Hijacking"
-    },
-    {
-     "id": "T1574.013",
-     "graph_id": "attack-pattern--a4657bc9-d22f-47d2-a7b7-dd6ec33f3dde",
-     "dataset": "attack",
-     "label": "SubTechnique",
-     "name": "KernelCallbackTable"
-    },
-    {
-     "id": "T1620",
-     "graph_id": "attack-pattern--4933e63b-9b77-476e-ab29-761bc5b7d15a",
-     "dataset": "attack",
-     "label": "Technique",
-     "name": "Reflective Code Loading"
+     "label": "Tactic",
+     "name": "Stealth"
     }
    ],
    "fact": {
-    "shape": "x_cwe_tech",
+    "shape": "x_cwe_tac",
     "params": [
      "cwe:829"
     ]
@@ -2159,8 +2048,160 @@
    "id": "S15-X-026",
    "dataset": "attack+capec",
    "group": "capec_to_attack",
-   "question": "Take the attack patterns directly beneath Exploitation of Trusted Identifiers. Which techniques and sub-techniques do they correspond to?",
-   "means": "All techniques and sub-techniques (each counted only where it is matched itself) matched to at least one direct child of attack pattern \"Exploitation of Trusted Identifiers\" (CAPEC-21).",
+   "question": "Take the attack patterns that exploit CWE-309 and the techniques and sub-techniques they correspond to. Which tactics do those fall under?",
+   "means": "All tactics that contain at least one technique or sub-technique matched to an attack pattern linked to weakness CWE-309.",
+   "named_entries": [
+    {
+     "id": "CWE-309",
+     "graph_id": "cwe:309",
+     "dataset": "capec",
+     "name": "CWE-309",
+     "label": "Weakness",
+     "in_graph": true,
+     "links": 12
+    }
+   ],
+   "named_by": "id",
+   "earlier_use": "none",
+   "start": "capec",
+   "start_links": 12,
+   "start_band": "medium",
+   "one_source_suffices": [],
+   "answer_type": "ids",
+   "answer": [
+    "TA0001",
+    "TA0003",
+    "TA0004",
+    "TA0005",
+    "TA0006",
+    "TA0008",
+    "TA0009"
+   ],
+   "expected_exit": "answer",
+   "answer_entries": [
+    {
+     "id": "TA0001",
+     "graph_id": "x-mitre-tactic--ffd5bcee-6e16-4dd2-8eca-7b3beedf33ca",
+     "dataset": "attack",
+     "label": "Tactic",
+     "name": "Initial Access"
+    },
+    {
+     "id": "TA0003",
+     "graph_id": "x-mitre-tactic--5bc1d813-693e-4823-9961-abf9af4b0e92",
+     "dataset": "attack",
+     "label": "Tactic",
+     "name": "Persistence"
+    },
+    {
+     "id": "TA0004",
+     "graph_id": "x-mitre-tactic--5e29b093-294e-49e9-a803-dab3d73b77dd",
+     "dataset": "attack",
+     "label": "Tactic",
+     "name": "Privilege Escalation"
+    },
+    {
+     "id": "TA0005",
+     "graph_id": "x-mitre-tactic--78b23412-0651-46d7-a540-170a1ce8bd5a",
+     "dataset": "attack",
+     "label": "Tactic",
+     "name": "Stealth"
+    },
+    {
+     "id": "TA0006",
+     "graph_id": "x-mitre-tactic--2558fd61-8c75-4730-94c4-11926db2a263",
+     "dataset": "attack",
+     "label": "Tactic",
+     "name": "Credential Access"
+    },
+    {
+     "id": "TA0008",
+     "graph_id": "x-mitre-tactic--7141578b-e50b-4dcc-bfa4-08a8dd689e9e",
+     "dataset": "attack",
+     "label": "Tactic",
+     "name": "Lateral Movement"
+    },
+    {
+     "id": "TA0009",
+     "graph_id": "x-mitre-tactic--d108ce10-2419-4cf9-a774-46161d6c6cfe",
+     "dataset": "attack",
+     "label": "Tactic",
+     "name": "Collection"
+    }
+   ],
+   "fact": {
+    "shape": "x_cwe_tac",
+    "params": [
+     "cwe:309"
+    ]
+   }
+  },
+  {
+   "id": "S15-X-027",
+   "dataset": "attack+capec",
+   "group": "capec_to_attack",
+   "question": "Someone exploits CWE-300. Which tactics could they be pursuing, going by the techniques and sub-techniques that match the attack patterns for this CWE?",
+   "means": "All tactics that contain at least one technique or sub-technique matched to an attack pattern linked to weakness CWE-300.",
+   "named_entries": [
+    {
+     "id": "CWE-300",
+     "graph_id": "cwe:300",
+     "dataset": "capec",
+     "name": "CWE-300",
+     "label": "Weakness",
+     "in_graph": true,
+     "links": 9
+    }
+   ],
+   "named_by": "id",
+   "earlier_use": "none",
+   "start": "capec",
+   "start_links": 9,
+   "start_band": "few",
+   "one_source_suffices": [],
+   "answer_type": "ids",
+   "answer": [
+    "TA0006",
+    "TA0007",
+    "TA0009"
+   ],
+   "expected_exit": "answer",
+   "answer_entries": [
+    {
+     "id": "TA0006",
+     "graph_id": "x-mitre-tactic--2558fd61-8c75-4730-94c4-11926db2a263",
+     "dataset": "attack",
+     "label": "Tactic",
+     "name": "Credential Access"
+    },
+    {
+     "id": "TA0007",
+     "graph_id": "x-mitre-tactic--c17c5845-175e-4421-9713-829d0573dbc9",
+     "dataset": "attack",
+     "label": "Tactic",
+     "name": "Discovery"
+    },
+    {
+     "id": "TA0009",
+     "graph_id": "x-mitre-tactic--d108ce10-2419-4cf9-a774-46161d6c6cfe",
+     "dataset": "attack",
+     "label": "Tactic",
+     "name": "Collection"
+    }
+   ],
+   "fact": {
+    "shape": "x_cwe_tac",
+    "params": [
+     "cwe:300"
+    ]
+   }
+  },
+  {
+   "id": "S15-X-028",
+   "dataset": "attack+capec",
+   "group": "capec_to_attack",
+   "question": "Look at the attack patterns directly beneath Exploitation of Trusted Identifiers and at the techniques and sub-techniques that match them. Which tactics are covered?",
+   "means": "All tactics that contain at least one technique or sub-technique matched to a direct child of attack pattern \"Exploitation of Trusted Identifiers\" (CAPEC-21).",
    "named_entries": [
     {
      "id": "CAPEC-21",
@@ -2177,74 +2218,66 @@
    "start": "capec",
    "start_links": 43,
    "start_band": "many",
-   "capec_alone_suffices": true,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
-    "T1134.002",
-    "T1134.003",
-    "T1185",
-    "T1550.001",
-    "T1563",
-    "T1606"
+    "TA0004",
+    "TA0005",
+    "TA0006",
+    "TA0008",
+    "TA0009"
    ],
    "expected_exit": "answer",
    "answer_entries": [
     {
-     "id": "T1134.002",
-     "graph_id": "attack-pattern--677569f9-a8b0-459e-ab24-7f18091fa7bf",
+     "id": "TA0004",
+     "graph_id": "x-mitre-tactic--5e29b093-294e-49e9-a803-dab3d73b77dd",
      "dataset": "attack",
-     "label": "SubTechnique",
-     "name": "Create Process with Token"
+     "label": "Tactic",
+     "name": "Privilege Escalation"
     },
     {
-     "id": "T1134.003",
-     "graph_id": "attack-pattern--8cdeb020-e31e-4f88-a582-f53dcfbda819",
+     "id": "TA0005",
+     "graph_id": "x-mitre-tactic--78b23412-0651-46d7-a540-170a1ce8bd5a",
      "dataset": "attack",
-     "label": "SubTechnique",
-     "name": "Make and Impersonate Token"
+     "label": "Tactic",
+     "name": "Stealth"
     },
     {
-     "id": "T1185",
-     "graph_id": "attack-pattern--544b0346-29ad-41e1-a808-501bb4193f47",
+     "id": "TA0006",
+     "graph_id": "x-mitre-tactic--2558fd61-8c75-4730-94c4-11926db2a263",
      "dataset": "attack",
-     "label": "Technique",
-     "name": "Browser Session Hijacking"
+     "label": "Tactic",
+     "name": "Credential Access"
     },
     {
-     "id": "T1550.001",
-     "graph_id": "attack-pattern--f005e783-57d4-4837-88ad-dbe7faee1c51",
+     "id": "TA0008",
+     "graph_id": "x-mitre-tactic--7141578b-e50b-4dcc-bfa4-08a8dd689e9e",
      "dataset": "attack",
-     "label": "SubTechnique",
-     "name": "Application Access Token"
+     "label": "Tactic",
+     "name": "Lateral Movement"
     },
     {
-     "id": "T1563",
-     "graph_id": "attack-pattern--5b0ad6f8-6a16-4966-a4ef-d09ea6e2a9f5",
+     "id": "TA0009",
+     "graph_id": "x-mitre-tactic--d108ce10-2419-4cf9-a774-46161d6c6cfe",
      "dataset": "attack",
-     "label": "Technique",
-     "name": "Remote Service Session Hijacking"
-    },
-    {
-     "id": "T1606",
-     "graph_id": "attack-pattern--94cb00a4-b295-4d06-aa2b-5653b9c1be9c",
-     "dataset": "attack",
-     "label": "Technique",
-     "name": "Forge Web Credentials"
+     "label": "Tactic",
+     "name": "Collection"
     }
    ],
    "fact": {
-    "shape": "x_kids_tech",
+    "shape": "x_kids_tac",
     "params": [
      "capec:attack-pattern:21"
     ]
    }
   },
   {
-   "id": "S15-X-027",
+   "id": "S15-X-029",
    "dataset": "attack+capec",
    "group": "capec_to_attack",
-   "question": "Which techniques and sub-techniques match the immediate variants of the attack pattern Use of Known Operating System Credentials?",
-   "means": "All techniques and sub-techniques (each counted only where it is matched itself) matched to at least one direct child of attack pattern \"Use of Known Operating System Credentials\" (CAPEC-653).",
+   "question": "Which tactics do the techniques and sub-techniques belong to that correspond to the immediate variants of the attack pattern Use of Known Operating System Credentials?",
+   "means": "All tactics that contain at least one technique or sub-technique matched to a direct child of attack pattern \"Use of Known Operating System Credentials\" (CAPEC-653).",
    "named_entries": [
     {
      "id": "CAPEC-653",
@@ -2261,121 +2294,25 @@
    "start": "capec",
    "start_links": 51,
    "start_band": "many",
-   "capec_alone_suffices": true,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
-    "T1021.002",
-    "T1550.002"
+    "TA0008"
    ],
    "expected_exit": "answer",
    "answer_entries": [
     {
-     "id": "T1021.002",
-     "graph_id": "attack-pattern--4f9ca633-15c5-463c-9724-bdcd54fde541",
+     "id": "TA0008",
+     "graph_id": "x-mitre-tactic--7141578b-e50b-4dcc-bfa4-08a8dd689e9e",
      "dataset": "attack",
-     "label": "SubTechnique",
-     "name": "SMB/Windows Admin Shares"
-    },
-    {
-     "id": "T1550.002",
-     "graph_id": "attack-pattern--e624264c-033a-424d-9fd7-fc9c3bbdb03e",
-     "dataset": "attack",
-     "label": "SubTechnique",
-     "name": "Pass the Hash"
+     "label": "Tactic",
+     "name": "Lateral Movement"
     }
    ],
    "fact": {
-    "shape": "x_kids_tech",
+    "shape": "x_kids_tac",
     "params": [
      "capec:attack-pattern:653"
-    ]
-   }
-  },
-  {
-   "id": "S15-X-028",
-   "dataset": "attack+capec",
-   "group": "capec_to_attack",
-   "question": "Is any immediate variant of the attack pattern Input Data Manipulation matched to an adversary technique or sub-technique? Name the technique or sub-technique.",
-   "means": "All techniques and sub-techniques (each counted only where it is matched itself) matched to at least one direct child of attack pattern \"Input Data Manipulation\" (CAPEC-153).",
-   "named_entries": [
-    {
-     "id": "CAPEC-153",
-     "graph_id": "capec:attack-pattern:153",
-     "dataset": "capec",
-     "name": "Input Data Manipulation",
-     "label": "AttackPattern",
-     "in_graph": true,
-     "links": 8
-    }
-   ],
-   "named_by": "name",
-   "earlier_use": "older sets only",
-   "start": "capec",
-   "start_links": 8,
-   "start_band": "few",
-   "capec_alone_suffices": true,
-   "answer_type": "ids",
-   "answer": [
-    "T1027"
-   ],
-   "expected_exit": "answer",
-   "answer_entries": [
-    {
-     "id": "T1027",
-     "graph_id": "attack-pattern--b3d682b6-98f2-4fb0-aa3b-b4df007ca70a",
-     "dataset": "attack",
-     "label": "Technique",
-     "name": "Obfuscated Files or Information"
-    }
-   ],
-   "fact": {
-    "shape": "x_kids_tech",
-    "params": [
-     "capec:attack-pattern:153"
-    ]
-   }
-  },
-  {
-   "id": "S15-X-029",
-   "dataset": "attack+capec",
-   "group": "capec_to_attack",
-   "question": "Look one level up from the attack pattern Reflection Attack in Authentication Protocol. Which techniques or sub-techniques do its immediate parents correspond to?",
-   "means": "All techniques and sub-techniques (each counted only where it is matched itself) matched to the direct parent or parents of attack pattern \"Reflection Attack in Authentication Protocol\" (CAPEC-90).",
-   "named_entries": [
-    {
-     "id": "CAPEC-90",
-     "graph_id": "capec:attack-pattern:90",
-     "dataset": "capec",
-     "name": "Reflection Attack in Authentication Protocol",
-     "label": "AttackPattern",
-     "in_graph": true,
-     "links": 19
-    }
-   ],
-   "named_by": "name",
-   "earlier_use": "none",
-   "start": "capec",
-   "start_links": 19,
-   "start_band": "medium",
-   "capec_alone_suffices": true,
-   "answer_type": "ids",
-   "answer": [
-    "T1548"
-   ],
-   "expected_exit": "answer",
-   "answer_entries": [
-    {
-     "id": "T1548",
-     "graph_id": "attack-pattern--67720091-eee3-4d2d-ae16-8264567f6f5b",
-     "dataset": "attack",
-     "label": "Technique",
-     "name": "Abuse Elevation Control Mechanism"
-    }
-   ],
-   "fact": {
-    "shape": "x_up_tech",
-    "params": [
-     "capec:attack-pattern:90"
     ]
    }
   },
@@ -2383,160 +2320,56 @@
    "id": "S15-X-030",
    "dataset": "attack+capec",
    "group": "capec_to_attack",
-   "question": "Which technique or sub-technique corresponds to the immediate parent of the attack pattern TCP (ISN) Sequence Predictability Probe?",
-   "means": "All techniques and sub-techniques (each counted only where it is matched itself) matched to the direct parent or parents of attack pattern \"TCP (ISN) Sequence Predictability Probe\" (CAPEC-324).",
+   "question": "Go one level up from the attack pattern Exploiting Incorrect Chaining or Granularity of Hardware Debug Components. Under which tactics are the techniques or sub-techniques listed that correspond to its immediate parent?",
+   "means": "All tactics that contain at least one technique or sub-technique matched to a direct parent of attack pattern \"Exploiting Incorrect Chaining or Granularity of Hardware Debug Components\" (CAPEC-702).",
    "named_entries": [
     {
-     "id": "CAPEC-324",
-     "graph_id": "capec:attack-pattern:324",
+     "id": "CAPEC-702",
+     "graph_id": "capec:attack-pattern:702",
      "dataset": "capec",
-     "name": "TCP (ISN) Sequence Predictability Probe",
+     "name": "Exploiting Incorrect Chaining or Granularity of Hardware Debug Components",
      "label": "AttackPattern",
      "in_graph": true,
-     "links": 10
+     "links": 20
     }
    ],
    "named_by": "name",
    "earlier_use": "none",
    "start": "capec",
-   "start_links": 10,
-   "start_band": "few",
-   "capec_alone_suffices": true,
+   "start_links": 20,
+   "start_band": "medium",
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
-    "T1082"
+    "TA0002",
+    "TA0005"
    ],
    "expected_exit": "answer",
    "answer_entries": [
     {
-     "id": "T1082",
-     "graph_id": "attack-pattern--354a7f88-63fb-41b5-a801-ce3b377b36f1",
+     "id": "TA0002",
+     "graph_id": "x-mitre-tactic--4ca45d45-df4d-4613-8980-bac22d278fa5",
      "dataset": "attack",
-     "label": "Technique",
-     "name": "System Information Discovery"
+     "label": "Tactic",
+     "name": "Execution"
+    },
+    {
+     "id": "TA0005",
+     "graph_id": "x-mitre-tactic--78b23412-0651-46d7-a540-170a1ce8bd5a",
+     "dataset": "attack",
+     "label": "Tactic",
+     "name": "Stealth"
     }
    ],
    "fact": {
-    "shape": "x_up_tech",
+    "shape": "x_up_tac",
     "params": [
-     "capec:attack-pattern:324"
+     "capec:attack-pattern:702"
     ]
    }
   },
   {
    "id": "S15-X-031",
-   "dataset": "attack+capec",
-   "group": "one_link_further",
-   "question": "Which CWE is exploited by the attack pattern that corresponds to T1115?",
-   "means": "All weaknesses linked to at least one attack pattern matched to technique \"Clipboard Data\" (T1115).",
-   "named_entries": [
-    {
-     "id": "T1115",
-     "graph_id": "attack-pattern--30973a08-aed9-4edf-8604-9084ce1b5c4f",
-     "dataset": "attack",
-     "name": "Clipboard Data",
-     "label": "Technique",
-     "in_graph": true,
-     "links": 48
-    }
-   ],
-   "named_by": "id",
-   "earlier_use": "none",
-   "start": "attack",
-   "start_links": 48,
-   "start_band": "many",
-   "capec_alone_suffices": true,
-   "answer_type": "ids",
-   "answer": [
-    "CWE-267"
-   ],
-   "expected_exit": "answer",
-   "answer_entries": [
-    {
-     "id": "CWE-267",
-     "graph_id": "cwe:267",
-     "dataset": "capec",
-     "label": "Weakness",
-     "name": "CWE-267"
-    }
-   ],
-   "fact": {
-    "shape": "x_tech_cwe",
-    "params": [
-     "attack-pattern--30973a08-aed9-4edf-8604-9084ce1b5c4f"
-    ]
-   }
-  },
-  {
-   "id": "S15-X-032",
-   "dataset": "attack+capec",
-   "group": "one_link_further",
-   "question": "Find the attack pattern that corresponds to T1049. What are its immediate variants?",
-   "means": "All attack patterns that are direct children of at least one attack pattern matched to technique \"System Network Connections Discovery\" (T1049).",
-   "named_entries": [
-    {
-     "id": "T1049",
-     "graph_id": "attack-pattern--7e150503-88e7-4861-866b-ff1ac82c4475",
-     "dataset": "attack",
-     "name": "System Network Connections Discovery",
-     "label": "Technique",
-     "in_graph": true,
-     "links": 99
-    }
-   ],
-   "named_by": "id",
-   "earlier_use": "none",
-   "start": "attack",
-   "start_links": 99,
-   "start_band": "many",
-   "capec_alone_suffices": true,
-   "answer_type": "ids",
-   "answer": [
-    "CAPEC-290",
-    "CAPEC-291",
-    "CAPEC-293",
-    "CAPEC-643"
-   ],
-   "expected_exit": "answer",
-   "answer_entries": [
-    {
-     "id": "CAPEC-290",
-     "graph_id": "capec:attack-pattern:290",
-     "dataset": "capec",
-     "label": "AttackPattern",
-     "name": "Enumerate Mail Exchange (MX) Records"
-    },
-    {
-     "id": "CAPEC-291",
-     "graph_id": "capec:attack-pattern:291",
-     "dataset": "capec",
-     "label": "AttackPattern",
-     "name": "DNS Zone Transfers"
-    },
-    {
-     "id": "CAPEC-293",
-     "graph_id": "capec:attack-pattern:293",
-     "dataset": "capec",
-     "label": "AttackPattern",
-     "name": "Traceroute Route Enumeration"
-    },
-    {
-     "id": "CAPEC-643",
-     "graph_id": "capec:attack-pattern:643",
-     "dataset": "capec",
-     "label": "AttackPattern",
-     "name": "Identify Shared Files/Directories on System"
-    }
-   ],
-   "fact": {
-    "shape": "x_tech_kids",
-    "params": [
-     "attack-pattern--7e150503-88e7-4861-866b-ff1ac82c4475"
-    ]
-   }
-  },
-  {
-   "id": "S15-X-033",
    "dataset": "attack+capec",
    "group": "one_link_further",
    "question": "Which CWEs are exploited by attack patterns that correspond to anything Grandoreiro does, technique or sub-technique?",
@@ -2557,7 +2390,7 @@
    "start": "attack",
    "start_links": 43,
    "start_band": "many",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "CWE-6",
@@ -2780,10 +2613,10 @@
    }
   },
   {
-   "id": "S15-X-034",
+   "id": "S15-X-032",
    "dataset": "attack+capec",
    "group": "one_link_further",
-   "question": "Metamorfo uses a range of techniques and sub-techniques. Take the attack patterns that match them: which CWEs do these exploit?",
+   "question": "S0455 uses a range of techniques and sub-techniques. Take the attack patterns that match them: which CWEs do these exploit?",
    "means": "All weaknesses linked to at least one attack pattern matched to a technique or sub-technique that software \"Metamorfo\" (S0455) uses.",
    "named_entries": [
     {
@@ -2796,12 +2629,12 @@
      "links": 46
     }
    ],
-   "named_by": "name",
+   "named_by": "id",
    "earlier_use": "none",
    "start": "attack",
    "start_links": 46,
    "start_band": "many",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "CWE-15",
@@ -3048,7 +2881,7 @@
    }
   },
   {
-   "id": "S15-X-035",
+   "id": "S15-X-033",
    "dataset": "attack+capec",
    "group": "one_link_further",
    "question": "Match the techniques and sub-techniques of the group Rocke to attack patterns. Which attack patterns are the immediate parents of the ones you find?",
@@ -3069,7 +2902,7 @@
    "start": "attack",
    "start_links": 36,
    "start_band": "medium",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "CAPEC-77",
@@ -3204,10 +3037,10 @@
    }
   },
   {
-   "id": "S15-X-036",
+   "id": "S15-X-034",
    "dataset": "attack+capec",
    "group": "one_link_further",
-   "question": "M1056 addresses a number of techniques and sub-techniques. Which CWEs are exploited by the attack patterns that correspond to them?",
+   "question": "The mitigation Pre-compromise addresses a number of techniques and sub-techniques. Which CWEs are exploited by the attack patterns that correspond to them?",
    "means": "All weaknesses linked to at least one attack pattern matched to a technique or sub-technique that mitigation \"Pre-compromise\" (M1056) mitigates.",
    "named_entries": [
     {
@@ -3220,12 +3053,12 @@
      "links": 88
     }
    ],
-   "named_by": "id",
+   "named_by": "name",
    "earlier_use": "none",
    "start": "attack",
    "start_links": 88,
    "start_band": "many",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "CWE-200",
@@ -3312,7 +3145,7 @@
    }
   },
   {
-   "id": "S15-X-037",
+   "id": "S15-X-035",
    "dataset": "attack+capec",
    "group": "one_link_further",
    "question": "Which threat groups are listed as users of any technique or sub-technique that corresponds to the attack pattern Replace Trusted Executable?",
@@ -3333,7 +3166,7 @@
    "start": "capec",
    "start_links": 5,
    "start_band": "few",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "G0001",
@@ -3396,7 +3229,7 @@
    }
   },
   {
-   "id": "S15-X-038",
+   "id": "S15-X-036",
    "dataset": "attack+capec",
    "group": "one_link_further",
    "question": "Who practises Owner Footprinting? Name the threat groups listed for the technique or sub-technique this attack pattern corresponds to.",
@@ -3417,7 +3250,7 @@
    "start": "capec",
    "start_links": 8,
    "start_band": "few",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "G0004",
@@ -3752,7 +3585,7 @@
    }
   },
   {
-   "id": "S15-X-039",
+   "id": "S15-X-037",
    "dataset": "attack+capec",
    "group": "one_link_further",
    "question": "Which malware or tools use the technique or sub-technique that corresponds to the attack pattern System Build Data Maliciously Altered?",
@@ -3773,7 +3606,7 @@
    "start": "capec",
    "start_links": 15,
    "start_band": "medium",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "S0222",
@@ -3812,67 +3645,7 @@
    }
   },
   {
-   "id": "S15-X-040",
-   "dataset": "attack+capec",
-   "group": "one_link_further",
-   "question": "Which malware or tools are known for the technique or sub-technique that is the counterpart of the attack pattern Malicious Software Implanted?",
-   "means": "All software linked as using at least one technique or sub-technique matched to attack pattern \"Malicious Software Implanted\" (CAPEC-523).",
-   "named_entries": [
-    {
-     "id": "CAPEC-523",
-     "graph_id": "capec:attack-pattern:523",
-     "dataset": "capec",
-     "name": "Malicious Software Implanted",
-     "label": "AttackPattern",
-     "in_graph": true,
-     "links": 18
-    }
-   ],
-   "named_by": "name",
-   "earlier_use": "none",
-   "start": "capec",
-   "start_links": 18,
-   "start_band": "medium",
-   "capec_alone_suffices": false,
-   "answer_type": "ids",
-   "answer": [
-    "S0222",
-    "S0493",
-    "S0562"
-   ],
-   "expected_exit": "answer",
-   "answer_entries": [
-    {
-     "id": "S0222",
-     "graph_id": "malware--b0f13390-cec7-4814-b37c-ccec01887faa",
-     "dataset": "attack",
-     "label": "Software",
-     "name": "CCBkdr"
-    },
-    {
-     "id": "S0493",
-     "graph_id": "malware--b9704a7d-feef-4af9-8898-5280f1686326",
-     "dataset": "attack",
-     "label": "Software",
-     "name": "GoldenSpy"
-    },
-    {
-     "id": "S0562",
-     "graph_id": "malware--bf48e7f8-752c-4ce8-bf8f-748edacd8fa6",
-     "dataset": "attack",
-     "label": "Software",
-     "name": "SUNSPOT"
-    }
-   ],
-   "fact": {
-    "shape": "x_ap_sw",
-    "params": [
-     "capec:attack-pattern:523"
-    ]
-   }
-  },
-  {
-   "id": "S15-X-041",
+   "id": "S15-X-038",
    "dataset": "attack+capec",
    "group": "one_link_further",
    "question": "Find the technique or sub-technique that corresponds to the attack pattern Transparent Proxy Abuse. Which mitigations are recommended against that technique or sub-technique?",
@@ -3893,7 +3666,7 @@
    "start": "capec",
    "start_links": 8,
    "start_band": "few",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "M1031"
@@ -3916,7 +3689,7 @@
    }
   },
   {
-   "id": "S15-X-042",
+   "id": "S15-X-039",
    "dataset": "attack+capec",
    "group": "one_link_further",
    "question": "Which mitigations are recommended for the technique or sub-technique matching the attack pattern Signature Spoofing by Key Recreation?",
@@ -3937,7 +3710,7 @@
    "start": "capec",
    "start_links": 11,
    "start_band": "medium",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "M1022",
@@ -3984,7 +3757,7 @@
    }
   },
   {
-   "id": "S15-X-043",
+   "id": "S15-X-040",
    "dataset": "attack+capec",
    "group": "one_link_further",
    "question": "Which tactic does an adversary pursue with the technique or sub-technique that corresponds to the attack pattern Active OS Fingerprinting?",
@@ -4005,7 +3778,7 @@
    "start": "capec",
    "start_links": 28,
    "start_band": "medium",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "TA0007"
@@ -4028,7 +3801,7 @@
    }
   },
   {
-   "id": "S15-X-044",
+   "id": "S15-X-041",
    "dataset": "attack+capec",
    "group": "one_link_further",
    "question": "To which tactics does the technique or sub-technique behind the attack pattern Replace Winlogon Helper DLL belong?",
@@ -4049,7 +3822,7 @@
    "start": "capec",
    "start_links": 4,
    "start_band": "few",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "TA0003",
@@ -4080,7 +3853,7 @@
    }
   },
   {
-   "id": "S15-X-045",
+   "id": "S15-X-042",
    "dataset": "attack+capec",
    "group": "one_link_further",
    "question": "In which campaigns was the technique or sub-technique observed that corresponds to the attack pattern Peripheral Footprinting?",
@@ -4101,7 +3874,7 @@
    "start": "capec",
    "start_links": 8,
    "start_band": "few",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "C0012",
@@ -4132,6 +3905,274 @@
    }
   },
   {
+   "id": "S15-X-043",
+   "dataset": "attack+capec",
+   "group": "one_link_further",
+   "question": "Which CWEs are exploited by the attack patterns that correspond to techniques and sub-techniques seen in KV Botnet Activity?",
+   "means": "All weaknesses linked to at least one attack pattern matched to a technique or sub-technique used in campaign \"KV Botnet Activity\" (C0035).",
+   "named_entries": [
+    {
+     "id": "C0035",
+     "graph_id": "campaign--0c259854-4044-4f6c-ac49-118d484b3e3b",
+     "dataset": "attack",
+     "name": "KV Botnet Activity",
+     "label": "Campaign",
+     "in_graph": true,
+     "links": 21
+    }
+   ],
+   "named_by": "name",
+   "earlier_use": "older sets only",
+   "start": "attack",
+   "start_links": 21,
+   "start_band": "medium",
+   "one_source_suffices": [],
+   "answer_type": "ids",
+   "answer": [
+    "CWE-200",
+    "CWE-204",
+    "CWE-205",
+    "CWE-208",
+    "CWE-276",
+    "CWE-285",
+    "CWE-288",
+    "CWE-424",
+    "CWE-425",
+    "CWE-693",
+    "CWE-706",
+    "CWE-732",
+    "CWE-1021"
+   ],
+   "expected_exit": "answer",
+   "answer_entries": [
+    {
+     "id": "CWE-200",
+     "graph_id": "cwe:200",
+     "dataset": "capec",
+     "label": "Weakness",
+     "name": "CWE-200"
+    },
+    {
+     "id": "CWE-204",
+     "graph_id": "cwe:204",
+     "dataset": "capec",
+     "label": "Weakness",
+     "name": "CWE-204"
+    },
+    {
+     "id": "CWE-205",
+     "graph_id": "cwe:205",
+     "dataset": "capec",
+     "label": "Weakness",
+     "name": "CWE-205"
+    },
+    {
+     "id": "CWE-208",
+     "graph_id": "cwe:208",
+     "dataset": "capec",
+     "label": "Weakness",
+     "name": "CWE-208"
+    },
+    {
+     "id": "CWE-276",
+     "graph_id": "cwe:276",
+     "dataset": "capec",
+     "label": "Weakness",
+     "name": "CWE-276"
+    },
+    {
+     "id": "CWE-285",
+     "graph_id": "cwe:285",
+     "dataset": "capec",
+     "label": "Weakness",
+     "name": "CWE-285"
+    },
+    {
+     "id": "CWE-288",
+     "graph_id": "cwe:288",
+     "dataset": "capec",
+     "label": "Weakness",
+     "name": "CWE-288"
+    },
+    {
+     "id": "CWE-424",
+     "graph_id": "cwe:424",
+     "dataset": "capec",
+     "label": "Weakness",
+     "name": "CWE-424"
+    },
+    {
+     "id": "CWE-425",
+     "graph_id": "cwe:425",
+     "dataset": "capec",
+     "label": "Weakness",
+     "name": "CWE-425"
+    },
+    {
+     "id": "CWE-693",
+     "graph_id": "cwe:693",
+     "dataset": "capec",
+     "label": "Weakness",
+     "name": "CWE-693"
+    },
+    {
+     "id": "CWE-706",
+     "graph_id": "cwe:706",
+     "dataset": "capec",
+     "label": "Weakness",
+     "name": "CWE-706"
+    },
+    {
+     "id": "CWE-732",
+     "graph_id": "cwe:732",
+     "dataset": "capec",
+     "label": "Weakness",
+     "name": "CWE-732"
+    },
+    {
+     "id": "CWE-1021",
+     "graph_id": "cwe:1021",
+     "dataset": "capec",
+     "label": "Weakness",
+     "name": "CWE-1021"
+    }
+   ],
+   "fact": {
+    "shape": "x_camp_cwe",
+    "params": [
+     "campaign--0c259854-4044-4f6c-ac49-118d484b3e3b"
+    ]
+   }
+  },
+  {
+   "id": "S15-X-044",
+   "dataset": "attack+capec",
+   "group": "one_link_further",
+   "question": "Match everything S0367 does, technique or sub-technique, to attack patterns. What are the immediate variants of the attack patterns you find?",
+   "means": "All attack patterns that are direct children of at least one attack pattern matched to a technique or sub-technique that software \"Emotet\" (S0367) uses.",
+   "named_entries": [
+    {
+     "id": "S0367",
+     "graph_id": "malware--32066e94-3112-48ca-b9eb-ba2b59d2f023",
+     "dataset": "attack",
+     "name": "Emotet",
+     "label": "Software",
+     "in_graph": true,
+     "links": 48
+    }
+   ],
+   "named_by": "id",
+   "earlier_use": "none",
+   "start": "attack",
+   "start_links": 48,
+   "start_band": "many",
+   "one_source_suffices": [],
+   "answer_type": "ids",
+   "answer": [
+    "CAPEC-16",
+    "CAPEC-55",
+    "CAPEC-70",
+    "CAPEC-565",
+    "CAPEC-654",
+    "CAPEC-655"
+   ],
+   "expected_exit": "answer",
+   "answer_entries": [
+    {
+     "id": "CAPEC-16",
+     "graph_id": "capec:attack-pattern:16",
+     "dataset": "capec",
+     "label": "AttackPattern",
+     "name": "Dictionary-based Password Attack"
+    },
+    {
+     "id": "CAPEC-55",
+     "graph_id": "capec:attack-pattern:55",
+     "dataset": "capec",
+     "label": "AttackPattern",
+     "name": "Rainbow Table Password Cracking"
+    },
+    {
+     "id": "CAPEC-70",
+     "graph_id": "capec:attack-pattern:70",
+     "dataset": "capec",
+     "label": "AttackPattern",
+     "name": "Try Common or Default Usernames and Passwords"
+    },
+    {
+     "id": "CAPEC-565",
+     "graph_id": "capec:attack-pattern:565",
+     "dataset": "capec",
+     "label": "AttackPattern",
+     "name": "Password Spraying"
+    },
+    {
+     "id": "CAPEC-654",
+     "graph_id": "capec:attack-pattern:654",
+     "dataset": "capec",
+     "label": "AttackPattern",
+     "name": "Credential Prompt Impersonation"
+    },
+    {
+     "id": "CAPEC-655",
+     "graph_id": "capec:attack-pattern:655",
+     "dataset": "capec",
+     "label": "AttackPattern",
+     "name": "Avoid Security Tool Identification by Adding Data"
+    }
+   ],
+   "fact": {
+    "shape": "x_sw_kids",
+    "params": [
+     "malware--32066e94-3112-48ca-b9eb-ba2b59d2f023"
+    ]
+   }
+  },
+  {
+   "id": "S15-X-045",
+   "dataset": "attack+capec",
+   "group": "one_link_further",
+   "question": "Which malware or tools are known to use the technique or sub-technique that is the counterpart of the attack pattern Credential Stuffing?",
+   "means": "All software linked as using at least one technique or sub-technique matched to attack pattern \"Credential Stuffing\" (CAPEC-600).",
+   "named_entries": [
+    {
+     "id": "CAPEC-600",
+     "graph_id": "capec:attack-pattern:600",
+     "dataset": "capec",
+     "name": "Credential Stuffing",
+     "label": "AttackPattern",
+     "in_graph": true,
+     "links": 53
+    }
+   ],
+   "named_by": "name",
+   "earlier_use": "older sets only",
+   "start": "capec",
+   "start_links": 53,
+   "start_band": "many",
+   "one_source_suffices": [],
+   "answer_type": "ids",
+   "answer": [
+    "S0266"
+   ],
+   "expected_exit": "answer",
+   "answer_entries": [
+    {
+     "id": "S0266",
+     "graph_id": "malware--00806466-754d-44ea-ad6f-0caf59cb8556",
+     "dataset": "attack",
+     "label": "Software",
+     "name": "TrickBot"
+    }
+   ],
+   "fact": {
+    "shape": "x_ap_sw",
+    "params": [
+     "capec:attack-pattern:600"
+    ]
+   }
+  },
+  {
    "id": "S15-X-046",
    "dataset": "attack+capec",
    "group": "both_sides",
@@ -4153,7 +4194,7 @@
    "start": "attack",
    "start_links": 74,
    "start_band": "many",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "T1016",
@@ -4246,7 +4287,7 @@
    "start": "attack",
    "start_links": 41,
    "start_band": "many",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "T1027",
@@ -4297,7 +4338,7 @@
    "id": "S15-X-048",
    "dataset": "attack+capec",
    "group": "both_sides",
-   "question": "Among the attack patterns that correspond to techniques and sub-techniques used by Kimsuky, which have a Low likelihood of attack?",
+   "question": "Among the attack patterns that correspond to techniques and sub-techniques used by G0094, which have a Low likelihood of attack?",
    "means": "All attack patterns matched to at least one technique or sub-technique that group \"Kimsuky\" (G0094) uses whose likelihood of attack is exactly Low.",
    "named_entries": [
     {
@@ -4310,12 +4351,12 @@
      "links": 149
     }
    ],
-   "named_by": "name",
+   "named_by": "id",
    "earlier_use": "none",
    "start": "attack",
    "start_links": 149,
    "start_band": "many",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "CAPEC-65",
@@ -4441,7 +4482,7 @@
    "start": "capec",
    "start_links": 12,
    "start_band": "medium",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "T1558"
@@ -4495,7 +4536,7 @@
    "start": "capec",
    "start_links": 3,
    "start_band": "few",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "T1557.002"
@@ -4540,7 +4581,7 @@
    "start": "capec",
    "start_links": 11,
    "start_band": "medium",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "T1548",
@@ -4593,7 +4634,7 @@
    "start": "capec",
    "start_links": 3,
    "start_band": "few",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "T1005",
@@ -4646,7 +4687,7 @@
    "start": "attack",
    "start_links": 7,
    "start_band": "few",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "number",
    "answer": 3,
    "expected_exit": "answer",
@@ -4679,7 +4720,7 @@
    "start": "capec",
    "start_links": 16,
    "start_band": "medium",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [
     "T1547.001"
@@ -4705,109 +4746,7 @@
    "id": "S15-X-055",
    "dataset": "attack+capec",
    "group": "empty",
-   "question": "Which attack patterns correspond to the technique Exploitation for Privilege Escalation?",
-   "means": "All attack patterns matched to technique \"Exploitation for Privilege Escalation\" (T1068).",
-   "named_entries": [
-    {
-     "id": "T1068",
-     "graph_id": "attack-pattern--b21c3b2d-02e6-45b1-980b-e69051040839",
-     "dataset": "attack",
-     "name": "Exploitation for Privilege Escalation",
-     "label": "Technique",
-     "in_graph": true,
-     "links": 50
-    }
-   ],
-   "named_by": "name",
-   "earlier_use": "none",
-   "start": "attack",
-   "start_links": 50,
-   "start_band": "many",
-   "capec_alone_suffices": true,
-   "answer_type": "ids",
-   "answer": [],
-   "expected_exit": "nothing_found",
-   "answer_entries": [],
-   "fact": {
-    "shape": "x_none_tech",
-    "params": [
-     "attack-pattern--b21c3b2d-02e6-45b1-980b-e69051040839"
-    ]
-   }
-  },
-  {
-   "id": "S15-X-056",
-   "dataset": "attack+capec",
-   "group": "empty",
-   "question": "Which adversary techniques or sub-techniques correspond to the attack pattern Resource Injection?",
-   "means": "All techniques and sub-techniques (each counted only where it is matched itself) matched to attack pattern \"Resource Injection\" (CAPEC-240).",
-   "named_entries": [
-    {
-     "id": "CAPEC-240",
-     "graph_id": "capec:attack-pattern:240",
-     "dataset": "capec",
-     "name": "Resource Injection",
-     "label": "AttackPattern",
-     "in_graph": true,
-     "links": 12
-    }
-   ],
-   "named_by": "name",
-   "earlier_use": "none",
-   "start": "capec",
-   "start_links": 12,
-   "start_band": "medium",
-   "capec_alone_suffices": true,
-   "answer_type": "ids",
-   "answer": [],
-   "expected_exit": "nothing_found",
-   "answer_entries": [],
-   "fact": {
-    "shape": "x_none_ap",
-    "params": [
-     "capec:attack-pattern:240"
-    ]
-   }
-  },
-  {
-   "id": "S15-X-057",
-   "dataset": "attack+capec",
-   "group": "empty",
-   "question": "What is the matching technique or sub-technique for the attack pattern XSS Using Alternate Syntax?",
-   "means": "All techniques and sub-techniques (each counted only where it is matched itself) matched to attack pattern \"XSS Using Alternate Syntax\" (CAPEC-199).",
-   "named_entries": [
-    {
-     "id": "CAPEC-199",
-     "graph_id": "capec:attack-pattern:199",
-     "dataset": "capec",
-     "name": "XSS Using Alternate Syntax",
-     "label": "AttackPattern",
-     "in_graph": true,
-     "links": 30
-    }
-   ],
-   "named_by": "name",
-   "earlier_use": "none",
-   "start": "capec",
-   "start_links": 30,
-   "start_band": "medium",
-   "capec_alone_suffices": true,
-   "answer_type": "ids",
-   "answer": [],
-   "expected_exit": "nothing_found",
-   "answer_entries": [],
-   "fact": {
-    "shape": "x_none_ap",
-    "params": [
-     "capec:attack-pattern:199"
-    ]
-   }
-  },
-  {
-   "id": "S15-X-058",
-   "dataset": "attack+capec",
-   "group": "empty",
-   "question": "Which attack patterns correspond to any technique or sub-technique that S0010 uses?",
+   "question": "Which attack patterns correspond to any technique or sub-technique that Lurid uses?",
    "means": "All attack patterns matched to at least one technique or sub-technique that software \"Lurid\" (S0010) uses.",
    "named_entries": [
     {
@@ -4820,12 +4759,12 @@
      "links": 3
     }
    ],
-   "named_by": "id",
+   "named_by": "name",
    "earlier_use": "none",
    "start": "attack",
    "start_links": 3,
    "start_band": "few",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [],
    "expected_exit": "nothing_found",
@@ -4838,7 +4777,7 @@
    }
   },
   {
-   "id": "S15-X-059",
+   "id": "S15-X-056",
    "dataset": "attack+capec",
    "group": "empty",
    "question": "Which attack patterns match the techniques and sub-techniques used by OilCheck?",
@@ -4859,7 +4798,7 @@
    "start": "attack",
    "start_links": 4,
    "start_band": "few",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [],
    "expected_exit": "nothing_found",
@@ -4872,7 +4811,7 @@
    }
   },
   {
-   "id": "S15-X-060",
+   "id": "S15-X-057",
    "dataset": "attack+capec",
    "group": "empty",
    "question": "In which campaigns has the technique or sub-technique been seen that corresponds to the attack pattern Malicious Code Implanted During Chip Programming?",
@@ -4893,7 +4832,7 @@
    "start": "capec",
    "start_links": 11,
    "start_band": "medium",
-   "capec_alone_suffices": false,
+   "one_source_suffices": [],
    "answer_type": "ids",
    "answer": [],
    "expected_exit": "nothing_found",
@@ -4902,6 +4841,108 @@
     "shape": "x_none_camp",
     "params": [
      "capec:attack-pattern:672"
+    ]
+   }
+  },
+  {
+   "id": "S15-X-058",
+   "dataset": "attack+capec",
+   "group": "empty",
+   "question": "Which mitigations are recommended against the technique or sub-technique that corresponds to the attack pattern System Footprinting?",
+   "means": "All ATT&CK mitigations linked to at least one technique or sub-technique matched to attack pattern \"System Footprinting\" (CAPEC-580).",
+   "named_entries": [
+    {
+     "id": "CAPEC-580",
+     "graph_id": "capec:attack-pattern:580",
+     "dataset": "capec",
+     "name": "System Footprinting",
+     "label": "AttackPattern",
+     "in_graph": true,
+     "links": 13
+    }
+   ],
+   "named_by": "name",
+   "earlier_use": "older sets only",
+   "start": "capec",
+   "start_links": 13,
+   "start_band": "medium",
+   "one_source_suffices": [],
+   "answer_type": "ids",
+   "answer": [],
+   "expected_exit": "nothing_found",
+   "answer_entries": [],
+   "fact": {
+    "shape": "x_none_mit",
+    "params": [
+     "capec:attack-pattern:580"
+    ]
+   }
+  },
+  {
+   "id": "S15-X-059",
+   "dataset": "attack+capec",
+   "group": "empty",
+   "question": "Which malware or tools are recorded with the technique or sub-technique that corresponds to the attack pattern Requirements for ASIC Functionality Maliciously Altered?",
+   "means": "All software linked as using at least one technique or sub-technique matched to attack pattern \"Requirements for ASIC Functionality Maliciously Altered\" (CAPEC-671).",
+   "named_entries": [
+    {
+     "id": "CAPEC-671",
+     "graph_id": "capec:attack-pattern:671",
+     "dataset": "capec",
+     "name": "Requirements for ASIC Functionality Maliciously Altered",
+     "label": "AttackPattern",
+     "in_graph": true,
+     "links": 11
+    }
+   ],
+   "named_by": "name",
+   "earlier_use": "older sets only",
+   "start": "capec",
+   "start_links": 11,
+   "start_band": "medium",
+   "one_source_suffices": [],
+   "answer_type": "ids",
+   "answer": [],
+   "expected_exit": "nothing_found",
+   "answer_entries": [],
+   "fact": {
+    "shape": "x_none_by",
+    "params": [
+     "capec:attack-pattern:671"
+    ]
+   }
+  },
+  {
+   "id": "S15-X-060",
+   "dataset": "attack+capec",
+   "group": "empty",
+   "question": "In which campaigns has the technique or sub-technique been observed that corresponds to the attack pattern Modify Shared File?",
+   "means": "All campaigns linked as using at least one technique or sub-technique matched to attack pattern \"Modify Shared File\" (CAPEC-562).",
+   "named_entries": [
+    {
+     "id": "CAPEC-562",
+     "graph_id": "capec:attack-pattern:562",
+     "dataset": "capec",
+     "name": "Modify Shared File",
+     "label": "AttackPattern",
+     "in_graph": true,
+     "links": 4
+    }
+   ],
+   "named_by": "name",
+   "earlier_use": "none",
+   "start": "capec",
+   "start_links": 4,
+   "start_band": "few",
+   "one_source_suffices": [],
+   "answer_type": "ids",
+   "answer": [],
+   "expected_exit": "nothing_found",
+   "answer_entries": [],
+   "fact": {
+    "shape": "x_none_camp",
+    "params": [
+     "capec:attack-pattern:562"
     ]
    }
   }
