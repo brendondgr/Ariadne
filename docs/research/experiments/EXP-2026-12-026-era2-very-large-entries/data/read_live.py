@@ -26,10 +26,8 @@ def c6(out: str) -> dict:
     g = kitchen.build()
     qs = {q["id"]: q for q in kitchen.questions(g)}
     src = {e["eid"]: e["properties"] for e in g["entities"]}
-    ids = {}
-    for line in open(DATA / "graphs/kitchen/canonical/nodes.jsonl"):
-        n = json.loads(line)
-        ids[n["properties"]["source_id"]] = n["id"]
+    named = {(n := json.loads(line))["name"]: n["id"] for line in open(DATA / "graphs/kitchen/canonical/nodes.jsonl")}
+    ids = {e["eid"]: named[e["name"]] for e in g["entities"]}
     R, m = defaultdict(list), {"arms": {}, "long_answers": []}
     for arm, n, d, f in rounds(out):
         for r in f["rows"]:

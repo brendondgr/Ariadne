@@ -17,9 +17,18 @@ stew = next(i for i, p in src.items() if p["name"] == "Harvest Stew")
 reg = load(registration_file("kitchen"))
 stores = LiveStores(reg, DATA)
 run = Run(reg, DATA, stores, provenance=provenance())
-ids = {json.loads(l)["properties"].get("source_id"): json.loads(l)["id"] for l in open(run.canonical / "nodes.jsonl")}
+named = {(n := json.loads(line))["name"]: n["id"] for line in open(run.canonical / "nodes.jsonl")}       # no two entries share a name
+ids = {i: named[p["name"]] for i, p in src.items()}
 OUT.mkdir(parents=True, exist_ok=True)
 (OUT / "c4.sqlite").unlink(missing_ok=True)
+
+
+def look(t, i):
+    """In a run the loop turns a store's error into a refusal (T6); here it is counted as a failed read."""
+    try:
+        return t.call("describe", {"target": i})
+    except Exception as exc:  # noqa: BLE001
+        return {"ok": False, "error": str(exc)[:60]}
 
 
 def same(got, want):
@@ -34,7 +43,8 @@ for arm in ("old", "new"):
             hs = HandleStore(OUT / "c4.sqlite", f"{arm}-{b}")
             t = T.Tools(run.catalog(b), stores.exact(b, run.catalog(b)), hs, name_dataset="", for_loop=True)
             wide = {i: p for i, p in src.items() if len(p) >= 300}
-            seen = [t.call("describe", {"target": ids[i]}) for i in wide]
+            seen = [look(t, ids[i]) for i in wide]
+            r["errors"] = sorted({x["error"] for x in seen if "error" in x})
             r["ovens read"] = sum(bool(x.get("ok")) for x in seen)
             r["ovens with every value equal to the source"] = sum(bool(x.get("ok")) and same(x["properties"], p) for x, p in zip(seen, wide.values()))
             r["values compared per oven"] = len(next(iter(wide.values())))
