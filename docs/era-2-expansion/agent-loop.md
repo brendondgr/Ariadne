@@ -327,8 +327,8 @@ buys; under them the envelope holds only what the model was shown.
 ### The graph's text is data (U)
 
 Anyone may have written a name or a description in a graph. These rules hold while
-`ARIADNE_UNTRUSTED_WRAP` is on. They change what the model is sent, never what the log holds, what a
-tool does or what a check reads.
+`ARIADNE_UNTRUSTED_WRAP` is on. U1 to U6 change what the model is sent, never what the log holds, what a
+tool does or what a check reads. U7 refuses a call.
 
 **U1. A tool result is our own fields and one block.** The fields our code writes (`ok`, `code`, `handle`,
 totals and the like), each checked for its form, stand outside. Everything else goes in one
@@ -352,6 +352,12 @@ the log, not the switch.
 **U6. The envelope says what was made inert.** `notices` holds one entry for the question and one for each tool
 result in which a mark or a tag of the block was found: where, which kinds and how many. It never quotes the text. An
 instruction in plain words is not recognised by a rule, so no notice does not mean that a text is harmless.
+
+**U7. An identifier met only inside a text is not looked up.** An identifier here is a word that starts with a
+letter and holds a digit. One that the run has read in a name, a note, a reading or a value, and that neither the question nor a
+result's own identifier fields gave, may not be used in a tool call: the call is refused and nothing is read. An identifier
+the run has never read is not affected. The rule reads the log, so a resumed run decides the same. It covers every tool but the exits. A text that names
+an entry in words is not seen by it.
 
 ## 6. The route (R)
 
@@ -493,6 +499,7 @@ The files arrive with their phases:
 | U4 | `test_the_prompt_says_what_the_block_is` |
 | U5 | `test_the_switch`, `test_switched_off_nothing_changes`, `test_a_run_ends_as_it_began` |
 | U6 | `test_the_envelope_says_where_marks_were_found`, `test_a_run_without_marks_has_no_notice` |
+| U7 | `test_an_identifier_met_only_in_a_text_is_not_looked_up`, `test_an_identifier_that_was_given_is_looked_up`, `test_the_origin_rule_needs_the_switch`, `test_what_counts_as_an_identifier` |
 | R1 | `test_switch_off_is_byte_identical` |
 | R2 | `test_mode_picks_the_path`, `test_loop_is_the_default` |
 | R3 | `test_fast_answer_stands` |
@@ -598,3 +605,7 @@ The files arrive with their phases:
    that a tool's text is data, but nothing in a result showed where that text begins and ends, and a refusal's `fix` mixed our
    words with names from the graph. The rules act when the messages are built, so the log and the checks are the same with the
    switch on or off. The switch's default is decided by EXP-2026-12-017 and EXP-2026-12-018.
+21. **2026-12-28, U7 added (Step 13, plan Amendment 1, approved by the operator), before its code.** In EXP-2026-12-017 planted text
+   still caused a look-up in 19 of 250 runs with U1 to U6 on. Read from saved logs with no model, U7 meets all 42 caused runs of
+   that experiment, none of its 250 harmless ones, and 25 of 2,020 held-out runs of Step 11, 8 of which had ended right. It was found on
+   those same runs, so it is tried once on new texts by another author (EXP-2026-12-024).

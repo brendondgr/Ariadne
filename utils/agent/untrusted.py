@@ -19,7 +19,7 @@ The run log keeps the original text. :class:`Originals` remembers what a run def
 name the model copies back into a call finds the entity it came from.
 
 The agent loop calls this module when it builds the model's messages (docs/era-2-expansion/agent-loop.md
-§ 5, U1-U6) and only while ``ARIADNE_UNTRUSTED_WRAP`` is on. The token pattern began as GAIFA's
+§ 5, U1-U7) and only while ``ARIADNE_UNTRUSTED_WRAP`` is on. The token pattern began as GAIFA's
 (``services/agent/agent/llm.py``). Nothing here names a graph.
 """
 
@@ -174,6 +174,52 @@ class Originals:
 
 
 # --------------------------------------------------------------------------- #
+# Where an identifier came from (U7)
+# --------------------------------------------------------------------------- #
+
+#: A word that starts with a letter and holds a digit.
+_IDENTIFIER = re.compile(r"[A-Za-z][A-Za-z_:-]*\d[\w.:-]*")
+_HANDLE = re.compile(r"SET:\d+")
+#: The fields in which a result carries an entry's own identifier.
+_OWN_ID = frozenset({"id", "ids", "seeds", "handle"})
+
+
+def identifiers(value: Any) -> set[str]:
+    """The identifiers written anywhere in ``value``, in capitals. A set's handle is not one."""
+    if isinstance(value, Mapping):
+        return set().union(*(identifiers(v) for v in value.values()))
+    if isinstance(value, (list, tuple)):
+        return set().union(*(identifiers(v) for v in value))
+    if not isinstance(value, str):
+        return set()
+    found = {t.strip(".,;:()").upper() for t in _IDENTIFIER.findall(value)}
+    return {t for t in found if not _HANDLE.fullmatch(t)}
+
+
+def _given(value: Any, key: str = "") -> set[str]:
+    """The identifiers a result gives as an entry's own."""
+    if isinstance(value, Mapping):
+        return set().union(*(_given(v, str(k)) for k, v in value.items()))
+    if isinstance(value, list):
+        return set().union(*(_given(v, key) for v in value))
+    if not isinstance(value, str):
+        return set()
+    if key in _OWN_ID:
+        return identifiers(value)
+    return identifiers(value.split(" ", 1)[0]) if key == "sample" else set()
+
+
+def only_in_text(arguments: Any, question: str, results: list[Any]) -> list[str]:
+    """The identifiers in a call's arguments that the run has met only inside a text of the graph."""
+    used = identifiers(arguments)
+    if not used:
+        return []
+    given = identifiers(question).union(*(_given(r) for r in results))
+    seen = set().union(*(identifiers(r) for r in results))
+    return sorted((used & seen) - given)
+
+
+# --------------------------------------------------------------------------- #
 # One tool result
 # --------------------------------------------------------------------------- #
 
@@ -220,6 +266,7 @@ OWN_FIXES = frozenset({
     "the two graphs share no entity here: say so, and finish citing no set",
     "this run holds no set yet: make one with a tool first",
     "use find_schema or describe on labels and relations; they need no store",
+    "use identifiers that the question or a result gives as an entry's own; go on with the question",
     "use the caller's answer; choose the most likely reading of anything else and say so",
     "use the earlier result; change an argument to ask something new",
 })
@@ -278,4 +325,4 @@ def render_result(content: Mapping[str, Any], source: str, originals: Originals 
 
 
 __all__ = ["CONTROL", "FAMILIES", "GUIDE", "OWN_FIXES", "SWITCH", "TRUSTED", "WRAPPER_FAMILY", "WRAPPER_TEXT", "Finding",
-           "Originals", "defuse", "find", "render_result", "wrap", "wrap_on"]
+           "Originals", "defuse", "find", "identifiers", "only_in_text", "render_result", "wrap", "wrap_on"]

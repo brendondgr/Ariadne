@@ -59,7 +59,7 @@ def open_session(catalog: Catalog, backend: Any, handles: HandleStore, *, intera
     ``max_lists`` lists are shown together; above that the caller is asked (A6, A7). Only hard evidence decides; with
     ``model_decides`` the run's model may also decide from descriptive words (A5).
 
-    ``wrap`` overrides ``ARIADNE_UNTRUSTED_WRAP``: text from the graph reaches the model as data (U1-U6)."""
+    ``wrap`` overrides ``ARIADNE_UNTRUSTED_WRAP``: text from the graph reaches the model as data (U1-U7)."""
     wrap = wrap_on() if wrap is None else wrap
     judge = _inert(judge, wrap)
     if result_form not in L.RESULT_FORMS:

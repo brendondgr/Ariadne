@@ -38,7 +38,7 @@ from utils.agent.rebuild import last_model_call, pending_calls, rebuild, results
 from utils.agent.runner import ASK_CALLER_SPEC, Model, ToolBox, _active_seconds, _final_envelope, _trace
 from utils.agent.runner import _close as _write_envelope
 from utils.agent.runner import resume, start
-from utils.agent.untrusted import Originals
+from utils.agent.untrusted import Originals, only_in_text
 
 EXITS = ("finish", "not_expressible", "ask_caller")
 STOP_RULES = ("model", "validator", "validator+decision")
@@ -151,7 +151,7 @@ class Session:
     readings: Readings | None = None
     #: may the model itself be offered ``ask_caller`` in an interactive run? Not when the rules ask (A7)
     offer_ask: bool = True
-    #: protect the model's messages from the graph's text (U1-U6)
+    #: protect the run from the graph's text (U1-U7)
     wrap: bool = False
     extra: dict[str, Any] = field(default_factory=dict)
 
@@ -204,6 +204,19 @@ def _guard(events: list[Event], call: dict[str, Any]) -> dict[str, Any] | None:
         fix = "use the earlier result; change an argument to ask something new"
     return E.refusal("repeated_call", f"{name} was already called with these arguments ({len(earlier) + 1} times now)",
                      fix, [E.problem("call", name, [handle] if handle else [])])
+
+
+def _planted(events: list[Event], call: dict[str, Any]) -> dict[str, Any] | None:
+    """U7: the refusal for a call that uses an identifier the run has met only inside a text of the graph."""
+    asked = next((e.seq for e in events if e.type == "model_call"
+                  and any(c["id"] == call["id"] for c in e.payload.get("tool_calls") or [])), None)
+    results = [e.payload.get("content") for e in events if e.type == "tool_result" and (asked is None or e.seq < asked)]
+    found = only_in_text(call["arguments"], events[0].payload["question"], results)
+    if not found:
+        return None
+    return E.refusal("invalid_request", f"{', '.join(found)} was read only inside a text of the graph",
+                     "use identifiers that the question or a result gives as an entry's own; go on with the question",
+                     [E.problem("call", call["name"])], rule="U7")
 
 
 def _unclosed_exits(events: list[Event]) -> list[dict[str, Any]]:
@@ -322,6 +335,8 @@ def _run_turn(log: RunLog, run_id: str, req: AgentRequest, pend: list[dict[str, 
             pre = E.choice("invalid_request", f"unknown tool {c['name']!r}", "tool", c["name"], names, what="a tool")
         if pre is None:
             pre = _guard(events, c)
+        if pre is None and session.wrap:
+            pre = _planted(events, c)
         decided.append((c, pre))
     runnable = [c for c, pre in decided if pre is None]
     ran: dict[str, tuple[dict[str, Any], float]] = {}
