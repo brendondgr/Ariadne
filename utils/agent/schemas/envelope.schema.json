@@ -429,6 +429,43 @@
       "title": "Notice",
       "type": "object"
     },
+    "PartRead": {
+      "additionalProperties": false,
+      "properties": {
+        "of": {
+          "description": "how long the value is",
+          "minimum": 1,
+          "title": "Of",
+          "type": "integer"
+        },
+        "property": {
+          "title": "Property",
+          "type": "string"
+        },
+        "shown": {
+          "description": "how much of the value the model read, from its start",
+          "minimum": 0,
+          "title": "Shown",
+          "type": "integer"
+        },
+        "unit": {
+          "enum": [
+            "characters",
+            "items"
+          ],
+          "title": "Unit",
+          "type": "string"
+        }
+      },
+      "required": [
+        "property",
+        "shown",
+        "of",
+        "unit"
+      ],
+      "title": "PartRead",
+      "type": "object"
+    },
     "ReadingRef": {
       "additionalProperties": false,
       "description": "One entity a shared name may mean.",
@@ -482,6 +519,57 @@
         "label"
       ],
       "title": "ReadingRef",
+      "type": "object"
+    },
+    "ShortenedNotice": {
+      "additionalProperties": false,
+      "description": "One look at an entity whose longest values the model read only the start of (T7).",
+      "properties": {
+        "call": {
+          "description": "that tool call's id in the run log",
+          "title": "Call",
+          "type": "string"
+        },
+        "code": {
+          "const": "shortened",
+          "description": "the entity's values were too long to be read whole",
+          "title": "Code",
+          "type": "string"
+        },
+        "entity": {
+          "description": "the entity's identifier",
+          "title": "Entity",
+          "type": "string"
+        },
+        "parts": {
+          "items": {
+            "$ref": "#/$defs/PartRead"
+          },
+          "minItems": 1,
+          "title": "Parts",
+          "type": "array"
+        },
+        "source": {
+          "description": "the tool whose result was shortened",
+          "title": "Source",
+          "type": "string"
+        },
+        "text": {
+          "description": "the same in one plain sentence",
+          "minLength": 1,
+          "title": "Text",
+          "type": "string"
+        }
+      },
+      "required": [
+        "code",
+        "source",
+        "call",
+        "entity",
+        "parts",
+        "text"
+      ],
+      "title": "ShortenedNotice",
       "type": "object"
     },
     "StatedValue": {
@@ -617,9 +705,16 @@
       "type": "array"
     },
     "notices": {
-      "description": "text the run made inert before the model read it; text from the graph is data, whether or not it is listed",
+      "description": "text the run made inert before the model read it (text from the graph is data, whether or not it is listed), and values the model read only the start of",
       "items": {
-        "$ref": "#/$defs/Notice"
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Notice"
+          },
+          {
+            "$ref": "#/$defs/ShortenedNotice"
+          }
+        ]
       },
       "title": "Notices",
       "type": "array"

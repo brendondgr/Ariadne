@@ -175,6 +175,19 @@ def test_stated_value_must_match_a_read(run):
     assert run(q, [resolve, read, tags])[0].status == "answered"
 
 
+def test_the_start_of_a_shortened_value_is_enough(run, monkeypatch):
+    """T7 showed only its start; P5 gives the whole. Without a way to read it whole it is left out, never given in part."""
+    code = "Stir slowly. " * 5_000
+    monkeypatch.setattr(TT, "PROPS", TT.PROPS | {"p1": {**TT.PROPS["p1"], "code": code}})
+    steps = [[("expand", {"from": ["c1"], "relation": "livesIn", "direction": "in"})], [("describe", {"target": "p1"})],
+             fin(["set:1"], "It begins so.", values=[{"id": "p1", "property": "code", "value": "Boil."}]),
+             fin(["set:1"], "It begins so.", values=[{"id": "p1", "property": "code", "value": "Stir slowly..."}])]
+    for whole, given in ((lambda written, prop: code, [code]), (None, [])):
+        env, verdicts, _ = run("What is the code of p1?", steps, check=Validator(catalog_for(TT.CARD), held_ids=_held, whole=whole))
+        assert [(v["ok"], v["rule"]) for v in verdicts] == [(False, "V4"), (True, "V5")]
+        assert [v.value for v in env.answer.values] == given
+
+
 def test_wrong_kind_refused(run):
     env, verdicts, results = run(CITY_Q, [TO_PEOPLE, fin(["set:1"]), TO_CITY, fin(["set:2"])])
     refusal = results[1]["content"]
