@@ -705,15 +705,8 @@ def test_v11s_sentence_names_up_to_five_and_gives_the_total(empty, start, member
 
 def test_a_finish_that_claims_no_answer_may_not_name_what_the_run_never_met():
     """X12: its identifiers are checked like any other finish's."""
-    from utils.agent.loop import UNFINISHED
-
     v = Validator.__new__(Validator)
     v.stop_rule, v._held, v._store = "validator", (lambda text: ()), (lambda written: (written,))
-    said = lambda text: v(AgentRequest(question="Which fairs?", graph="g"), {"answer": text, "handles": [], UNFINISHED: True}, [], _NoSets())  # noqa: E731
+    said = lambda text: v.unfinished(AgentRequest(question="Which fairs?", graph="g"), {"answer": text, "handles": []}, [], None)  # noqa: E731
     assert said("I found no answer.").status == "insufficient"
     assert (refused := said("I found no answer. See E77.")).rule == "V4" and not refused.ok
-
-
-class _NoSets:
-    def handles(self):
-        return []

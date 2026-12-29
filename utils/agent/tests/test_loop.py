@@ -406,6 +406,15 @@ def test_no_full_answer_is_not_lost_to_its_form(run):
     assert env.status == "insufficient" and env.reason.startswith(said)
 
 
+def test_the_last_calls_are_the_same_for_any_tools_and_any_checker(run):
+    """X11, X12 stand in the loop itself: a session with other tools and its own checker gets them unchanged."""
+    never = lambda req, args, events, handles: L.Verdict(False, "Z1", "cite a result", refusal=E.refusal("invalid_request", "cite a result", "cite one"))  # noqa: E731
+    env, _, _, _, model = run([*MAKES, [("finish", {"answer": "I found no answer. No date is given."})]], LONG, check=never)
+    assert env.status == "insufficient" and env.reason.startswith("I found no answer.") and model.seen[6][0][-1]["content"] == L.FINAL_NOTE
+    env, *_ = run([[("make", {"name": f"n{i}"})] for i in range(9)], LONG, path="b.sqlite", check=never)
+    assert env.reason == "I did not find a full answer. (step budget of 8 model calls spent without an accepted exit)"
+
+
 def test_the_words_of_no_full_answer_count_only_in_the_last_calls(run):
     said = [("finish", {"answer": "I did not find a full answer. Found: a.", "handles": ["set:1"]})]
     assert run([MAKE_A, said], LONG)[0].status == "answered"

@@ -75,3 +75,6 @@ Any mark missed. Then the cause is looked for, A to D may be run apart, and the 
 1. **After the first small proof and before the full test, X12 was corrected.** In 3 of the 8 runs that ended in the last two calls without an answer to give, a finish that said so was refused or not seen for
    its form: an entry's identifier in the place of a set's handle, a count in `values`, and the right text sent without a call. Handles that are no set and `values` are now left out, since neither reaches the caller,
    and the text counts without a call. What is said is checked as before. The small proof is then repeated. No mark and no question changed.
+2. **The full test was stopped in its first graphs and started again, before any of its results was read.** The study of Step 15 runs other tools through the same loop, so the message of the last two calls has to fit "results" as well
+   as "sets", and the rule may not depend on Ariadne's own checker. The message was reworded, the code of C stands in the loop alone, and the small proof was repeated. The stopped runs are kept apart and not counted. No mark and no question changed.
+

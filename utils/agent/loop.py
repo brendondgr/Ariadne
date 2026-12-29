@@ -58,11 +58,11 @@ FINAL_CALLS = 2
 NOT_FULL, NOTHING_FOUND = "I did not find a full answer.", "I found no answer."
 FINAL_NOTE = (
     "Your steps are almost used up: no more tools. End the run now.\n"
-    "- If the sets you hold answer the whole question, finish with them as usual.\n"
+    "- If what you found answers the whole question, finish as usual.\n"
     f"- If you found only a part of the answer, call finish and begin the answer with exactly \"{NOT_FULL}\" Then write "
     "\"Found:\" and what you read that is a part of the answer, with the entry it stands in, and \"Not found:\" and what is "
-    "missing. Cite the sets you name, or none.\n"
-    f"- If you found nothing that belongs to the answer, call finish with no handles and begin with exactly \"{NOTHING_FOUND}\" "
+    "missing. Cite the sets or results you name, or none.\n"
+    f"- If you found nothing that belongs to the answer, call finish, cite nothing and begin with exactly \"{NOTHING_FOUND}\" "
     "Then say what is missing.\n"
     "- If the question needs a kind, a link or a calculation that this graph or these tools do not have, call not_expressible.\n"
     "Do not offer something that is only near the question as its answer. Not having found something does not mean that the graph "
@@ -461,7 +461,8 @@ def _exit(log: RunLog, run_id: str, req: AgentRequest, call: dict[str, Any], ses
         begins = _unfinished(args, events)                                                          # X12
         if begins:
             args = _claims_nothing(args, session)
-        verdict = _verdict(log, run_id, req, {**call, "arguments": args}, session, events, already)
+        verdict = _verdict(log, run_id, req, {**call, "arguments": args}, session, events, already,
+                           _check_unfinished(session) if begins else session.check)
         if not verdict.ok:
             result(call, verdict.refusal or E.refusal("invalid_request", verdict.detail or "the answer was refused",
                                                       "cite the sets the answer rests on", rule=verdict.rule))
@@ -528,11 +529,11 @@ def _ask(log: RunLog, run_id: str, cid: str, clar: Clarification, more: dict[str
 
 
 def _verdict(log: RunLog, run_id: str, req: AgentRequest, call: dict[str, Any], session: Session,
-             events: list[Event], already: bool) -> Verdict:
+             events: list[Event], already: bool, check: Checker) -> Verdict:
     """The checker's verdict on a finish, logged once (V6)."""
     prior = next((e for e in events if e.type == "validator" and e.payload.get("call_id") == call["id"]), None)
     try:
-        verdict = session.check(req, call["arguments"], events, session.handles)
+        verdict = check(req, call["arguments"], events, session.handles)
     except Exception as exc:  # noqa: BLE001 - a checker that breaks refuses; it never accepts by accident
         detail = f"the check failed: {type(exc).__name__}: {exc}"[:400]
         verdict = Verdict(False, "V6", detail, refusal=E.refusal(
@@ -543,10 +544,6 @@ def _verdict(log: RunLog, run_id: str, req: AgentRequest, call: dict[str, Any], 
                                          "detail": verdict.detail, "status": verdict.status,
                                          "stop_rule": session.stop_rule})
     return verdict
-
-
-#: The key under which the checker is told that a finish says it is no full answer (X12). The log keeps the model's own call.
-UNFINISHED = "_unfinished"
 
 
 def _unfinished(args: dict[str, Any], events: list[Event]) -> str:
@@ -561,7 +558,13 @@ def _unfinished(args: dict[str, Any], events: list[Event]) -> str:
 def _claims_nothing(args: dict[str, Any], session: Session) -> dict[str, Any]:
     """X12: what is checked of such a finish. A handle that is no set is left out, and so are ``values``: neither is given to the caller."""
     held = set(session.handles.handles())
-    return {"answer": args.get("answer"), "handles": [h for h in cited(args) if h in held], UNFINISHED: True}
+    return {"answer": args.get("answer"), "handles": [h for h in cited(args) if h in held]}
+
+
+def _check_unfinished(session: Session) -> Checker:
+    """X12: the checker's own check of a finish that claims no answer. One that has none lets it pass: such a finish cites nothing it could refuse."""
+    return getattr(session.check, "unfinished", None) or (
+        lambda req, args, events, handles: Verdict(True, "X12", "it says that it is no full answer", status="insufficient"))
 
 
 def looked_at(events: list[Event]) -> str:
@@ -679,7 +682,7 @@ def _spent(events: list[Event], spent: str) -> str:
     refused = _last_refused_finish(events)
     seen = looked_at(events)
     why = f"{spent} spent without an accepted exit" + (f"; the last finish was refused ({refused})" if refused else "")
-    return f"{NOT_FULL} {seen} ({why})" if seen else why
+    return " ".join(x for x in (NOT_FULL, seen, f"({why})") if x)
 
 
 def _budget(req: AgentRequest, events: list[Event]) -> tuple[int, float]:
@@ -758,7 +761,7 @@ def drive(log: RunLog, run_id: str, model: Model, session: Session) -> AnswerEnv
             broken = reply.status != "ok"
             if not broken and _unfinished({"answer": reply.text}, log.events(run_id)):                # X12: said, but not as a call
                 args = _claims_nothing({"answer": reply.text}, session)
-                if session.check(req, args, log.events(run_id), session.handles).ok:
+                if _check_unfinished(session)(req, args, log.events(run_id), session.handles).ok:
                     return _without_answer(log, run_id, req, args, session)
             why = f"the model's reply was {reply.status}" if broken else "the model stopped without an exit"
             why += "" if broken else _untried(log, run_id, req, session)
@@ -769,5 +772,5 @@ def drive(log: RunLog, run_id: str, model: Model, session: Session) -> AnswerEnv
 
 
 __all__ = ["EXITS", "FINISH_SPEC", "NOT_EXPRESSIBLE_SPEC", "PARALLEL", "REPEATS_BEFORE_WRAP_UP", "RESULT_FORMS",
-           "STOP_RULES", "UNFINISHED", "FINAL_CALLS", "FINAL_NOTE", "WRAP_UP_NOTE", "Checker", "Session", "Verdict", "cited", "drive", "handles_exist",
+           "STOP_RULES", "FINAL_CALLS", "FINAL_NOTE", "WRAP_UP_NOTE", "Checker", "Session", "Verdict", "cited", "drive", "handles_exist",
            "identity", "notices", "repeat_refusals", "resume", "specs_for", "start", "wrapped"]

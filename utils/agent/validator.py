@@ -29,7 +29,7 @@ from utils.agent.catalog import Catalog, words
 from utils.agent.contracts import AgentRequest
 from utils.agent.handles import HandleStore, SetRecord
 from utils.agent.log import Event
-from utils.agent.loop import STOP_RULES, UNFINISHED, Verdict, cited, handles_exist
+from utils.agent.loop import STOP_RULES, Verdict, cited, handles_exist
 
 #: ``judge(messages, tools) -> reply``: the run's own model (V5).
 Judge = Callable[[list[dict[str, Any]], list[dict[str, Any]]], Any]
@@ -164,9 +164,6 @@ class Validator:
                           if e.type == "validator" and e.payload.get("rule") == "V10")
             return Verdict(True, "V10", detail, status="insufficient", reason=detail, said=_sentence(detail))
         facts = _Facts(events)
-        if args.get(UNFINISHED):                             # X12: it claims no answer; what it states must still be so
-            v = self._v4(request, args, records, facts)
-            return v if v is not None else Verdict(True, "X12", "it says that it is no full answer", status="insufficient")
         for step in (self._v3, self._v4):
             v = step(request, args, records, facts)
             if v is not None and (not v.ok or v.status == "insufficient"):
@@ -198,6 +195,11 @@ class Validator:
             if v is not None:
                 return v
         return Verdict(True, "V5", "; ".join(x for x in (facts.judged, asked) if x), values=values)
+
+    def unfinished(self, request: AgentRequest, args: dict[str, Any], events: list[Event], handles: HandleStore) -> Verdict:
+        """X12: a finish that says it is no full answer. It claims none, but the identifiers it writes are checked (V4)."""
+        v = self._v4(request, args, [handles.get(h) for h in cited(args)], _Facts(events)) if self.stop_rule != "model" else None
+        return v if v is not None else Verdict(True, "X12", "it says that it is no full answer", status="insufficient")
 
     # -- V3 ------------------------------------------------------------- #
 

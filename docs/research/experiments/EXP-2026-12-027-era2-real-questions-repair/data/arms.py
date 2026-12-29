@@ -2,6 +2,13 @@
 import contextlib
 
 
+def _spent_on_main(events, spent):
+    from utils.agent.loop import _last_refused_finish
+
+    refused = _last_refused_finish(events)
+    return f"{spent} spent without an accepted exit" + (f"; the last finish was refused ({refused})" if refused else "")
+
+
 @contextlib.contextmanager
 def version(arm: str):
     """Only what the four repairs added is taken away. ``replay.py`` and main's own tests show that "old" is main's behaviour."""
@@ -17,7 +24,7 @@ def version(arm: str):
     if "B" not in on:
         off += [mock.patch.object(tools.Tools, "_in_texts", lambda self, text, label=None, skip=(): [])]
     if "C" not in on:
-        off += [mock.patch.object(loop, "FINAL_CALLS", 0), mock.patch.object(loop, "looked_at", lambda events: "")]
+        off += [mock.patch.object(loop, "FINAL_CALLS", 0), mock.patch.object(loop, "_spent", _spent_on_main)]
     if "D" not in on:
         off += [mock.patch.object(loop, "part_read", lambda events, short, answer: [n.text for n in short])]
     with contextlib.ExitStack() as stack:

@@ -100,7 +100,7 @@ Resuming appends the caller's answers as that call's result. In a run that is no
 the call is refused with a fix, and the run continues.
 
 **X7. A spent budget is said plainly.** When the step cap or the time budget is spent without an
-exit, the run ends `insufficient`. The reason says what the run looked at, names the budget and, when a `finish` was refused
+exit, the run ends `insufficient`. The reason says that there is no full answer and what the run looked at, names the budget and, when a `finish` was refused
 in this run, the last refusal.
 
 **X8. A reply without calls ends the run.** Status `insufficient`, saying the model stopped
@@ -118,7 +118,8 @@ one fixed note: finish as usual when the sets answer the whole question, else sa
 **X12. A finish may say that it is no full answer.** A `finish` of the last calls that begins with "I did not find a full answer." or "I found no
 answer." ends the run `insufficient`. The reason is the model's text and one sentence by code that names the entries the run opened, or else the words it
 looked up. The cited sets are `related`, never the answer. Such a finish needs no set. The identifiers in its text are checked by V4 as in any other; a handle that is no set, and `values`, are left out, because
-neither reaches the caller. The same text sent without a call counts as well.
+neither reaches the caller. The same text sent without a call counts as well. X11 and X12 stand in the loop itself (`drive`), so they hold for any tools and any checker; a checker
+without a check of its own for such a finish lets it pass.
 
 ### Pausing and resuming (C)
 
@@ -484,7 +485,7 @@ The files arrive with their phases:
 | X8 | `test_reply_without_calls_ends_the_run`, `test_broken_reply_is_error` |
 | X9 | `test_model_exception_is_an_error_envelope` |
 | X10 | `test_exit_runs_after_the_turns_other_calls` |
-| X11 | `test_the_last_calls_are_for_the_exit` |
+| X11 | `test_the_last_calls_are_for_the_exit`, `test_the_last_calls_are_the_same_for_any_tools_and_any_checker` |
 | X12 | `test_no_full_answer_is_not_lost_to_its_form`, `test_a_finish_of_the_last_calls_that_is_no_full_answer_ends_insufficient`, `test_the_words_of_no_full_answer_count_only_in_the_last_calls`, `test_a_spent_run_says_what_it_looked_at` |
 | C1 | `test_a_waiting_run_is_answered_and_finished_by_other_processes`, `test_waiting_reads_the_log_not_the_state` |
 | C2 | `test_a_run_pauses_once` |
