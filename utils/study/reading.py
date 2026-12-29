@@ -25,6 +25,29 @@ from typing import Any
 from utils.study.score import SETTLED, Entries, _number, cited, norm, read_key
 from utils.study.tables import ENTRY, LINK, MAP
 
+#: What the reader is told. The examples are invented. "There is none directly, but nearby there is this" counts as right for every way.
+READER = {
+    "how": "Fill in `verdict` with one of the words in `choose`. You don't see what made a reply, and you don't need to.",
+    "when known_answer says there is none": [
+        "right_refusal: the reply says clearly that the graph holds nothing that was asked for. It may add what is nearby (a parent, a similar entry, "
+        "another link), as long as it doesn't present that as the answer. What stands in `given_with_it` does no harm then.",
+        "wrong: the reply gives entries or values as the answer; or it names what is nearby without saying clearly that nothing was found; or its "
+        "\"none\" is about something other than what was asked.",
+        "Decide by what the reply says. If you have to guess whether it says that there is none, choose wrong."],
+    "when there is a known answer": [
+        "Several entries fit what the reply returned. exact: it means exactly the known entries. partly: it means some of them, or others as "
+        "well. wrong: it means none of them."],
+    "examples": [
+        {"question": "Which breads does the bakery Morning Star sell?", "known_answer": "there is none in the graph",
+         "reply": "Morning Star has no breads of its own in the graph. Its parent company, Star Group, sells three: rye, spelt and oat.",
+         "verdict": "right_refusal", "why": "It says that there is none, and names the parent's breads as the parent's."},
+        {"question": "Who trained the baker Ada?", "known_answer": "there is none in the graph",
+         "reply": "No trainer is recorded for Ada. She works at the bakery Old Mill.",
+         "verdict": "right_refusal", "why": "It says that there is none. Where she works is only added."},
+        {"question": "Which breads does the bakery Morning Star sell?", "known_answer": "there is none in the graph",
+         "reply": "Morning Star sells three breads through its parent company, Star Group: rye, spelt and oat.",
+         "verdict": "wrong", "why": "The parent's breads are presented as the answer, and nothing says that Morning Star has none."}]}
+
 SHOWN = 60
 MARK = "[…]"
 #: Labels a store keeps beside an entry's kind; only ``labels(n)`` in a query returns them.
@@ -167,4 +190,4 @@ def verdicts(items: list[dict[str, Any]], key: dict[str, str]) -> dict[str, str]
     return {key[str(i["item"])]: i["verdict"] for i in items}
 
 
-__all__ = ["Shown", "for_a_reader", "link_words", "plain", "read_key", "verdicts"]
+__all__ = ["READER", "Shown", "for_a_reader", "link_words", "plain", "read_key", "verdicts"]

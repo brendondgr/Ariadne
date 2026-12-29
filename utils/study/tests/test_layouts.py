@@ -67,10 +67,11 @@ def test_a_taxonomy_entry_and_its_technique_are_one_answer():
 
 
 def test_seconds_are_split_by_links():
-    rows = [{"links": n, "way": w, "id": f"q{n}", "outcome": "exact", "seconds": n + (w == "two-engines"), "model_seconds": 1.0, "tool_seconds": 0.5}
-            for n in (3, 50, 500) for w in ("two-engines", "one-database")]
+    rows = [{"links": n, "way": w, "id": f"q{n}", "outcome": "exact", "strict": n != 3, "status": "answered", "seconds": n + (w == "two-engines"), "model_seconds": 1.0, "tool_seconds": 0.5}
+            for n in (3, 10, 11, 40, 41) for w in ("two-engines", "one-database")]
     got = S.by_links(rows)
-    assert [(x["links"], x["way"], x["seconds"]["mean"]) for x in got][:3] == [("0 to 10", "two-engines", 4), ("0 to 10", "one-database", 3), ("11 to 100", "two-engines", 51)]
+    assert [(x["links"], x["runs"], x["seconds"]["mean"]) for x in got if x["way"] == "one-database"] == [("0 to 10", 2, 6.5), ("11 to 40", 2, 25.5), ("more than 40", 1, 41)]
+    assert (got[0]["exact"], got[0]["exact_strict"]) == (1, 0.5)
     assert S.seconds_between(rows, "two-engines", "one-database", "seconds")["difference"] == 1
 
 

@@ -201,4 +201,4 @@ def test_every_row_can_be_checked_against_the_run_and_the_report_is_written(tmp_
     got["runs"] = {"made": len(rows)}
     for purpose, said in (("proof", True), ("study", False)):
         text = analysis.write(meta, got, rows, held, [{"seconds": 36, "workers": 4}], purpose=purpose, asked=asked)
-        assert ("This is no result" in text) is said and "| G5 |" in text and "lenient | strict" in text
+        assert ("This is no result" in text) is said and "| G5 |" in text and "lenient (decides) | strict (for comparison)" in text and "The lenient rule decides the gates" in text

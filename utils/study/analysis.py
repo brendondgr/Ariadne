@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The analysis of a run of Era 2 Step 15 as one text: every table under both scoring rules, side by side.
 
-It only prints what :mod:`utils.study.score` worked out and what the rows hold; it decides nothing. The proof and
+The lenient rule decides the gates; the strict one stands beside it and decides nothing. It only prints what :mod:`utils.study.score` worked out and what the rows hold; it decides nothing. The proof and
 the main run are written by the same code, and a proof says at the top that it is no result.
 """
 
@@ -10,6 +10,8 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
+DECIDES = ("**The lenient rule decides the gates.** The strict rule stands beside it for comparison and decides nothing. This was settled on 2026-12-29, "
+           "before any question of the study was run.")
 RULES = (("main", "lenient"), ("strict", "strict"))
 GATE = {"G1": "Ariadne on Neo4j is confidently wrong less often than free Cypher (interval below 0)",
         "G2": "Ariadne on Neo4j is exact at most 0.05 less often than free Cypher",
@@ -85,7 +87,7 @@ def _gate(g: dict[str, Any] | None) -> str:
 
 
 def _gates(lenient: dict[str, Any], strict: dict[str, Any]) -> list[str]:
-    return _table(["gate", "asks", "lenient", "strict"], [[g, GATE[g], _gate(lenient[g]), _gate(strict[g])] for g in GATE])
+    return _table(["gate", "asks", "lenient (decides)", "strict (for comparison)"], [[g, GATE[g], _gate(lenient[g]), _gate(strict[g])] for g in GATE])
 
 
 def write(meta: dict[str, Any], scores: dict[str, Any], rows: list[dict[str, Any]], held: dict[str, list[str]], sittings: list[dict[str, Any]],
@@ -109,21 +111,23 @@ def write(meta: dict[str, Any], scores: dict[str, Any], rows: list[dict[str, Any
             "## Is every row sound?", "", *_table(["every run was", "runs for which this is not so"], [
                 [k, "none" if not v else f"{len(v)}: {', '.join(v[:5])}{' ...' if len(v) > 5 else ''}"] for k, v in held.items()]),
             "## Outcomes", "", "Where two numbers stand, the first is the lenient rule and the second the strict one "
-            "(`docs/era-2-expansion/step-15-ways.md`, section 5).", "",
+            "(`docs/era-2-expansion/step-15-ways.md`, section 5).", "", DECIDES, "",
+            "Where the graph holds nothing that was asked for, a reply that says so clearly counts as right, also when it adds what is nearby. A person who does "
+            "not see the way decides this.", "",
             *_outcomes(ways["main"], ways["strict"]), *_shares(ways["main"], ways["strict"])]
     if layouts:
         def both(x: dict[str, float] | None) -> str:
             return "-" if x is None else f"{x['mean']:.2f} / {x['median']:.2f}"
 
         out += ["## Seconds, by the number of links of the starting entry", "", "Mean / median. \"Stores\" is the time the tools took, most of it in the databases.", "",
-                *_table(["links", "layout", "questions", "runs", "exact, lenient", "seconds", "model", "stores"], [
-                    [x["links"], x["way"], x["questions"], x["runs"], _n(x["exact"]), *(both(x[k]) for k in ("seconds", "model_seconds", "tool_seconds"))]
+                *_table(["links", "layout", "questions", "runs", "exact", "seconds", "model", "stores"], [
+                    [x["links"], x["way"], x["questions"], x["runs"], f"{_n(x['exact'])} / {_n(x['exact_strict'])}", *(both(x[k]) for k in ("seconds", "model_seconds", "tool_seconds"))]
                     for x in scores["by_links"]]),
                 *_table(["layout", "minus", "of", "difference in seconds"], [
                     [x["a"], x["b"], "the whole run" if x["measure"] == "seconds" else "the stores",
                      f"{x['difference']:+.2f} [{x['low']:+.2f}, {x['high']:+.2f}], {x['questions']} questions"] for x in scores["seconds_between"]])]
     else:
-        out += ["## Gates, under both rules", "", "Differences are paired by question; the 95% interval resamples questions.", "",
+        out += ["## Gates", "", DECIDES + " Differences are paired by question; the 95% interval resamples questions.", "",
                 *_gates(scores["main"]["gates"], scores["strict"]["gates"])]
     if "gates_if_open_runs_are" in scores and not layouts:
         g = scores["gates_if_open_runs_are"]
@@ -144,8 +148,8 @@ def write(meta: dict[str, Any], scores: dict[str, Any], rows: list[dict[str, Any
                 *_shares(scores["with_v11"]["ways"], scores["with_v11_strict"]["ways"]),
                 *_gates(scores["with_v11"]["gates"], scores["with_v11_strict"]["gates"])]
     for part in ("dataset", "group"):
-        out += [f"## By {part}", "", *_table([part, "way", "runs", "exact, lenient", "exact, strict", "confidently wrong", "needs reading"], [
-            [v, w, s["runs"], _n(s["exact"]), _n(s["exact_strict"]), _n(s["confidently_wrong"]), s["needs_reading"]]
+        out += [f"## By {part}", "", *_table([part, "way", "runs", "exact", "confidently wrong", "needs reading"], [
+            [v, w, s["runs"], *(f"{_n(s[k])} / {_n(scores[f'by_{part}_strict'][v][w][k])}" for k in ("exact", "confidently_wrong")), s["needs_reading"]]
             for v, of in scores[f"by_{part}"].items() for w, s in of.items()])]
     return "\n".join(out)
 

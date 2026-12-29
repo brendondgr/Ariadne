@@ -84,13 +84,18 @@ question itself names may be in or out.
   labels taken together (impact and scope, say).
 - **Two rules, side by side:** every table and every gate is reported under this rule (`lenient`) and under `strict`, by which an answer that is exact
   only by the kindness between results counts as partly right.
+- **The lenient rule decides the gates G1 to G5.** The strict rule stands beside it and decides nothing. The project's owner chose this on 2026-12-29, before any
+  question of the study was run; the strict rule had been recommended.
 - **A shared name:** Ariadne gives one set for each entry that carries the name. A table with a column that says which of these entries a row is
   about is read the same way, as one list for each. Only entries of the same name are split like this.
 - **`needs_reading`,** in two cases, for every way alike. (a) What was returned fits several entries, the known one among them. (b) There was nothing to
-  find, a tool had said that something is empty, and the run still cites results: its sentence may say "there is none" and cite the rest as evidence. No rule reads
+  find, and the run cites results: its sentence may say "there is none" and cite the rest as evidence. No rule reads
   sentences, so a person does. Until a reading is given with `score --read`, such a run is in no share, the report says "not final", and it gives the gates
   with all of these runs at their worst and at their best. `export` writes them for the reader without way, database and repeat, in random order,
   with sets and tables printed alike and tell-tale words taken out; the key goes into a second file, and `import` turns the verdicts back.
+- **"None directly, but nearby there is this" is right,** for all five ways and the three layouts, when the reply says clearly that there is nothing directly. It is wrong when the
+  nearby entries are presented as the answer, or when the reply leaves open whether there is none. The owner decided this on 2026-12-29 too. The instruction for the
+  reader, with three invented examples, is `READER` in `utils/study/reading.py` and stands at the top of every file that `export` writes.
 - **Number:** a number in a one-row result, or among the stated values. Without one, how many different entries a cited result has.
 - **Value:** a column that holds exactly the known values, or a one-row result or stated values that hold them all. Failing that, the model's
   sentence, for one value or a few; these are counted apart (`exact_by_sentence`), and a list of entries is never read from the sentence.
@@ -106,7 +111,8 @@ question itself names may be in or out.
 - **Intervals:** paired by question; each question's share over its repeats; 10,000 draws over questions; seed 20261229.
 
 Case (b) was added after the first try on 20 questions of an opened tuning bank: most "wrong" answers of the free ways there said correctly that there is
-none, and Ariadne has a rule (V9) that turns many such answers into "nothing found". Counting them as confident errors would have favoured Ariadne.
+none, and Ariadne has a rule (V9) that turns many such answers into "nothing found". Counting them as confident errors would have favoured Ariadne. At first it asked for a tool that had said "empty". A count of 0 or a description without the link says the same, so since the
+owner's decision every such answer is read.
 
 ## 6. Running it
 
@@ -135,4 +141,4 @@ Ariadne only, in three layouts (`utils/study/layouts.py`): ATT&CK on Neo4j with 
 - **What differs beside the stores.** Apart, the prompt shows both cards and every call names its graph; together there is one card. The rules for shared names (A1 to A11) and the
   checks V10 and V11 read one graph, so they can act only in `one-database`; `ARIADNE_AGENT_CLARIFY=off` switches A1 to A11 off there.
 - **Scoring** is the rule of section 5. A taxonomy entry and the technique it stands for count as one entry, whichever of the two a run cites and in every layout.
-- **Seconds** are split by how many links the starting entry has: up to 10, 11 to 100, more. The time of the tools is given apart from the model's.
+- **Seconds** are split by how many links the starting entry has: up to 10, 11 to 40, more than 40 (field `links`). The time of the tools is given apart from the model's.

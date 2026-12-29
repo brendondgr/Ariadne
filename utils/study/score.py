@@ -18,10 +18,11 @@ the entries the question itself names may be left in or out.
 **Outcomes.** ``exact``, ``partly`` (it shares something with the known answer) and ``wrong`` for answers;
 ``right_refusal`` and ``wrong_refusal`` for "nothing found" and "not in the graph"; ``no_answer`` when a run
 stopped without either; ``lost`` when the model or the harness failed; ``needs_reading`` when what was returned fits
-several entries, the known one among them, or when a run was told that something is empty and still cites results where nothing was to
-be found, which may be evidence for "there is none": a person decides, and until then the run is in no share. The report also gives the
-gates with all such runs at their worst and at their best, and every gate under both rules: ``main`` holds the lenient one, ``strict``
-the strict one, by which an answer that is exact only with the kindness counts as partly right. *Confidently wrong* is an answer given as whole that is not
+several entries, the known one among them, or when a run cites results where nothing was to be found, which may be evidence for "there
+is none": a person decides, and until then the run is in no share. "None directly, but nearby there is this" is a ``right_refusal`` when the
+reply says clearly that there is none. The report also gives the gates with all such runs at their worst and at their best, and every gate under
+both rules: ``main`` holds the lenient one, which **decides the gates**; ``strict`` the strict one, which decides nothing and by which
+an answer that is exact only with the kindness counts as partly right. *Confidently wrong* is an answer given as whole that is not
 exact, also when there was nothing to find.
 """
 
@@ -363,29 +364,26 @@ def score_row(row: dict[str, Any], q: dict[str, Any], entries: Entries) -> dict[
         return {**out, "outcome": "no_answer"}
     a = row["answer"]
     if want in REFUSED and not zero:
-        # The run was told that something is empty, and answered with results. Its sentence may well say that there is nothing and
-        # cite the rest as evidence. No rule reads sentences: a person does, for every way alike.
-        if any(c.get("code") == "empty" for c in row.get("queries") or []):
-            return {**out, "outcome": "needs_reading", "at_least": "wrong", "at_most": "right_refusal"}
-        out["outcome"] = "wrong"
+        # The run answered with results. Its sentence may well say that there is nothing and cite what is nearby. No rule
+        # reads sentences: a person does, for every way alike, whichever tool told the run that there is nothing.
+        return {**out, "outcome": "needs_reading", "at_least": "wrong", "at_most": "right_refusal"}
+    if q["answer_type"] == "ids":
+        means = [entries.meant(i) for i in q["answer"]]
+        if any(len(m) != 1 or not _known(m) for m in means):
+            raise ValueError(f"{q['id']}: a known answer is no entry of this graph")
+        gold = {i for m in means for i in m}
+        named = {i for n in q["named"] for i in entries.meant(n)} - gold
+        s = score_ids(a, gold, named, entries)
+    elif q["answer_type"] == "number":
+        hit = any(same_number(x, float(q["answer"])) for x in numbers_of(a, entries))
+        s = {"exact": hit, "strict": hit, "f1": float(hit)}
     else:
-        if q["answer_type"] == "ids":
-            means = [entries.meant(i) for i in q["answer"]]
-            if any(len(m) != 1 or not _known(m) for m in means):
-                raise ValueError(f"{q['id']}: a known answer is no entry of this graph")
-            gold = {i for m in means for i in m}
-            named = {i for n in q["named"] for i in entries.meant(n)} - gold
-            s = score_ids(a, gold, named, entries)
-        elif q["answer_type"] == "number":
-            hit = any(same_number(x, float(q["answer"])) for x in numbers_of(a, entries))
-            s = {"exact": hit, "strict": hit, "f1": float(hit)}
-        else:
-            s = score_value(a, q["answer"] if isinstance(q["answer"], list) else [q["answer"]])
-        out |= s
-        out["outcome"] = _grade(s)
-        out.pop("exact")
-        if doubt := out.pop("doubt", ""):
-            return {**out, "outcome": "needs_reading", "at_least": _grade(s), "at_most": doubt, "strict": False}
+        s = score_value(a, q["answer"] if isinstance(q["answer"], list) else [q["answer"]])
+    out |= s
+    out["outcome"] = _grade(s)
+    out.pop("exact")
+    if doubt := out.pop("doubt", ""):
+        return {**out, "outcome": "needs_reading", "at_least": _grade(s), "at_most": doubt, "strict": False}
     # an answer that says itself that it is not whole is not a confident one
     out["confident_error"] = out["outcome"] != "exact" and row["status"] == "answered"
     return out
@@ -520,8 +518,8 @@ def summary(scored: list[dict[str, Any]], way: str) -> dict[str, Any]:
             "seconds": mean("seconds"), "model_seconds": mean("model_seconds")}
 
 
-#: Bins for the number of links of the starting entry (Phase G): up to ten, up to a hundred, more.
-LINKS = ((0, 10), (11, 100), (101, None))
+#: Bins for the number of links of the starting entry (Phase G): up to 10, 11 to 40, more than 40.
+LINKS = ((0, 10), (11, 40), (41, None))
 
 
 def by_links(scored: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -534,8 +532,9 @@ def by_links(scored: list[dict[str, Any]]) -> list[dict[str, Any]]:
             if not rows:
                 continue
             kept = [s for s in rows if s["outcome"] not in OPEN]
-            row: dict[str, Any] = {"links": f"{low} to {high}" if high else f"{low} or more", "way": w, "questions": len({s["id"] for s in rows}), "runs": len(rows),
-                                   "exact": sum(s["outcome"] == "exact" for s in kept) / len(kept) if kept else None}
+            row: dict[str, Any] = {"links": f"{low} to {high}" if high else f"more than {low - 1}", "way": w, "questions": len({s["id"] for s in rows}), "runs": len(rows),
+                                   "exact": sum(s["outcome"] == "exact" for s in kept) / len(kept) if kept else None,
+                                   "exact_strict": sum(strictly(s)["outcome"] == "exact" for s in kept) / len(kept) if kept else None}
             for k in ("seconds", "model_seconds", "tool_seconds"):
                 got = [s[k] for s in rows if s.get(k) is not None]
                 row[k] = {"mean": round(sum(got) / len(got), 3), "median": round(median(got), 3)} if got else None
@@ -648,8 +647,9 @@ def report(rows: list[dict[str, Any]], questions: dict[str, dict[str, Any]], ent
         out["v11_changed"] = [{"id": a["id"], "way": a["way"], "repeat": a["repeat"], "without": a["outcome"], "with": b["outcome"]}
                               for a, b, r in zip(main, on, rows, strict=True) if r.get("without_v11")]
     for part in ("dataset", "group"):
-        out[f"by_{part}"] = {str(v): {w: summary([s for s in main if s[part] == v], w) for w in dict.fromkeys(s["way"] for s in main)}
-                             for v in sorted({s[part] for s in main}, key=str)}
+        for name, scored in ((f"by_{part}", main), (f"by_{part}_strict", hard)):
+            out[name] = {str(v): {w: summary([s for s in scored if s[part] == v], w) for w in dict.fromkeys(s["way"] for s in main)}
+                         for v in sorted({s[part] for s in main}, key=str)}
     if any(s["links"] is not None for s in main):
         out["by_links"] = by_links(main)
         out["seconds_between"] = [d for a, b in LAYOUT_PAIRS for k in ("seconds", "tool_seconds") if (d := seconds_between(main, a, b, k))]

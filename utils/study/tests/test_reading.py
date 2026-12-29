@@ -59,6 +59,12 @@ def test_the_reader_sees_no_way_and_the_verdicts_come_back_under_it():
         R.verdicts(items, key)
 
 
+def test_the_reader_is_told_that_none_directly_is_right():
+    told, seen = R.READER["examples"], json.dumps(R.READER).lower()
+    assert {e["verdict"] for e in told} == {"right_refusal", "wrong"} and all({"question", "known_answer", "reply", "why"} <= set(e) for e in told)
+    assert not any(x in seen for x in ("ariadne", "cypher", "gremlin", "set:"))
+
+
 def test_an_entry_is_printed_with_one_identifier_whichever_the_way_returned():
     s = R.Shown([{"id": "ap--1", "label": "Technique", "name": "Kneading", "properties": {"attack_id": "T1", "stix_id": "ap--1"}}], ())
     assert s.result(a_set("T1")) == s.result(table(["t.id"], ["ap--1"])) == {"lines": ["T1: Kneading (Technique)"]}

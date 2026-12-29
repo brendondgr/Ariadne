@@ -168,7 +168,8 @@ def test_exits():
     assert out(refused, nothing) == out(beyond, nothing) == out(refused, absent) == out(beyond, absent) == "right_refusal"
     assert S.score_row(beyond, absent, IX)["same_exit"] and not S.score_row(refused, absent, IX)["same_exit"]
     assert out(refused, BOTH) == out(beyond, BOTH) == "wrong_refusal"
-    assert out(row(a_set("bread:1")), nothing) == "wrong" and S.score_row(row(a_set("bread:1")), nothing, IX)["confident_error"]
+    assert out(row(a_set("bread:1")), nothing) == "needs_reading"
+    assert S._settled({}, "wrong", "answered")["confident_error"] and not S._settled({}, "right_refusal", "answered")["confident_error"]
     assert out(row(table(["n"], [0])), nothing) == "right_refusal"                                      # "0" says there is none
     assert out(row(table(["n"], [0]), values=[{"id": "x", "property": "count", "value": 0}]), nothing) == "right_refusal"
     stopped = row(status="insufficient", accepted_exit=False)
@@ -178,7 +179,7 @@ def test_exits():
 
 def test_an_answer_that_may_say_there_is_none_needs_reading_in_every_way():
     nothing, told = other("ids", [], "nothing_found"), [{"tool": "x", "code": "empty"}]
-    for r in (row(a_set("bread:3"), queries=told), row(table(["n"], [7]), queries=told)):
+    for r in (row(a_set("bread:3"), queries=told), row(table(["n"], [7]), queries=told), row(a_set("bread:3"))):  # whether or not a tool said "empty"
         s = S.score_row(r, nothing, IX)
         assert (s["outcome"], s["at_least"], s["at_most"]) == ("needs_reading", "wrong", "right_refusal")
         assert out(r, BOTH) == "wrong"                                                                  # there was something to find
@@ -263,7 +264,7 @@ def test_refusals_are_counted_both_ways():
 
 def test_v11_gives_both_results_from_one_run():
     r = row(status="insufficient", v11={"calls": 2}, without_v11={"status": "answered", "answer": row(a_set("bread:3"))["answer"]})
-    got = S.report([r], {"q": other("ids", [], "nothing_found")}, {"d": IX})
+    got = S.report([r], {"q": other("ids", [], "nothing_found")}, {"d": IX}, {"w/1/q": "wrong"})
     assert got["scored"][0]["outcome"] == "wrong" and got["with_v11"]["ways"]["w"]["outcomes"] == {"right_refusal": 1}
     assert got["v11_changed"] == [{"id": "q", "way": "w", "repeat": 1, "without": "wrong", "with": "right_refusal"}]
 

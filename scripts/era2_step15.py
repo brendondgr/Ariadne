@@ -584,6 +584,7 @@ def cmd_score(a: argparse.Namespace) -> int:
         for rule, both in result.get("gates_if_open_runs_are", {}).items():
             for k, v in both.items():
                 print(f"  {rule}, all {k}:", {g: x and x["passed"] for g, x in v.items()})
+    print("the lenient rule decides the gates; the strict one is for comparison")
     for rule, part in (("lenient", "main"), ("strict", "strict")):
         for g, v in result[part]["gates"].items():
             print(rule, g, json.dumps(v))
@@ -592,7 +593,7 @@ def cmd_score(a: argparse.Namespace) -> int:
 
 def cmd_export(a: argparse.Namespace) -> int:
     """The runs that need reading, for a person who does not see what made them; the key goes into a second file."""
-    from utils.study.reading import for_a_reader
+    from utils.study.reading import READER, for_a_reader
     from utils.study.score import question, read_key, score_row, without_v11
 
     out, _, asked, rows, graphs = _scored(a)
@@ -604,8 +605,7 @@ def cmd_export(a: argparse.Namespace) -> int:
             if score_row(x, question(q), shown[q["dataset"]].entries)["outcome"] == "needs_reading":
                 todo.append((read_key(r, v11), x))
     items, key = for_a_reader(todo, asked, shown)
-    a.to.write_text(json.dumps({"how": "Fill in `verdict` with one of the words in `choose`. right_refusal: the reply says that there is none.",
-                                "items": items}, indent=1, ensure_ascii=False) + "\n")
+    a.to.write_text(json.dumps({**READER, "items": items}, indent=1, ensure_ascii=False) + "\n")
     a.key.write_text(json.dumps(key, indent=1) + "\n")
     print(f"{len(items)} items in {a.to}; the key, which the reader should not open, in {a.key}")
     return 0
