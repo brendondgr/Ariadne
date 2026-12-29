@@ -21,3 +21,13 @@
 Step 11 measured. The protocol was written the same day and did not take that into account.
 **Resolution:** the lists are on, as the protocol says. The script takes `run --shared-names on`, and each sitting records
 the state it ran with (Amendment 2 of `PROTOCOL.md`).
+
+## 2026-12-29 — the model server went away during the ninth round
+**Impact:** `off` repeat 5 lost 15 of 404 rows (3.7%). The check before round ten found no server, so the runs stopped there. Round ten (`on` repeat 5) started at 00:18 local time instead of about 00:15. No row of it was lost.
+**Cause:** the connection to the model server on `localhost:9090` broke and was refused for a few minutes. Why is not known.
+**Resolution:** it came back without our doing. By the protocol a round is taken again above 5%, so round nine stands. Round ten ran on the same commit after an identity check. `RESULTS.md` § 5 gives the result without the lost rows and without repeat 5.
+
+## 2026-12-29 — four rows an arm at most lost to a reply cut off at its limit
+**Impact:** 4 rows of `off` and 3 of `on` have no answer because the reply reached 16,384 tokens.
+**Cause:** the model thought until its limit, as in earlier experiments.
+**Resolution:** counted as not answered, in both arms alike.
