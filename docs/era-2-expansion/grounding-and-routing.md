@@ -460,5 +460,6 @@ exists. The files arrive with their phases:
 11. **2026-12-28, Step 14: L12 added (approved by the operator).** On a new graph the model looked up part of a full
     name, another entity had exactly that shorter name, and it was taken as certain. Replayed with no model over
     28,008 saved runs before any code, the rule speaks in 51 of them, and in 34 of the 16,968 that ended right. The
-    rule was chosen after those runs had been seen, so this is not a measured improvement. Its live test is
-    EXP-2026-12-025.
+    rule was chosen after those runs had been seen, so this is not a measured improvement. In its live
+    test (EXP-2026-12-025, two graphs seen before) five of five known misses came out right, against none
+    without it, and no question that was right was lost.

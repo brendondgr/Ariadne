@@ -79,10 +79,16 @@ mixed lists covered loading only.
 **Impact:** 3 | 2 of the main misses for certain: 2 | 2 confident wrong answers and 1 | 0 without an answer.
 **Cause:** the question writes a full name. The model looks up only a part of it, another entity has exactly that shorter name, and the look-up returns
 that one as an exact match. Made-up example: the question says "Maple Syrup-Grade A", the look-up asks for "Maple Syrup". Nothing compares the match with the longer name in the question.
-**Resolution:** open; the operator decides. Nothing was changed.
+**Resolution:** nothing was changed for these two rounds. Afterwards the operator approved rule L12, which passes its test in EXP-2026-12-025.
 
 ## 2026-12-27 — F9: one very large entity overflows the model (private-1)
 **Impact:** two questions beyond the tools on Neo4j ended in an error, scored as open. No main, described or harder question. On the public graphs the
 longest result of any look at an entity is 9,004 characters.
 **Cause:** `describe` gives the model every property in full. One entity holds about 750,000 characters, and the prompt grew to about 306,000 tokens where the model takes 262,144.
 **Resolution:** open; the operator decides. This is Ariadne's fault and not a lost server, so the runs are not repeated.
+
+## 2026-12-28 — F10: Gremlin cannot describe an entry whose kind has 255 properties (private-1)
+**Impact:** 10 saved runs of the second round on Gremlin, found afterwards in EXP-2026-12-025. The scores stand as recorded: they are what the frozen
+code did. Whether those runs would otherwise have ended differently is not known.
+**Cause:** the query names all properties of the kind in one call, and the server takes at most 254. Details in EXP-2026-12-025's ISSUES.md.
+**Resolution:** none yet; the operator decides.

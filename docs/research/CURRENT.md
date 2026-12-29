@@ -158,5 +158,6 @@ this file says which number is *current*.
 | [`EXP-2026-12-021`](experiments/EXP-2026-12-021-era2-attack-two-shapes/) | 2026-12-27 | `links_minus_objects_exact` | 0.0750 ± 0.0000 (n=1) | — | — |
 | [`EXP-2026-12-022`](experiments/EXP-2026-12-022-era2-cypherbench-gremlin-copy/) | 2026-12-27 | `graphs_without_a_difference` | 5.0000 ± 0.0000 (n=1) | — | — |
 | [`EXP-2026-12-023`](experiments/EXP-2026-12-023-era2-clarify-every-list/) | 2026-12-27 | `e_apart_sn` | 0.9554 ± 0.0094 (n=5) | — | `EXP-2026-12-016` |
+| [`EXP-2026-12-025`](experiments/EXP-2026-12-025-era2-shortened-name/) | 2026-12-28 | `known_misses_right_on` | 5.0000 ± 0.0000 (n=1) | — | — |
 
-**25 withdrawn figure(s), 7 superseded experiment(s), 98 current headline(s).**
+**25 withdrawn figure(s), 7 superseded experiment(s), 99 current headline(s).**
