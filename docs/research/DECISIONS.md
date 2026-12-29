@@ -1233,3 +1233,19 @@ six unopened `card-2026-11-16-*-heldout` banks suffice for Step 15.
 - Nothing in the pipeline or the federated API route calls the loop, so their answers do not change.
 
 **Reversible:** one environment variable.
+
+## D-045 — Answer check V11, for reversed links, stays off by default until Step 15 has measured it (2026-12-29)
+
+**By the operator, 2026-12-29.** `ARIADNE_AGENT_V11` unset still means off.
+
+**Why** (EXP-2026-12-020, second round, six public graphs, Neo4j | Gremlin):
+- V11 refused 17 answers: 15 false ones, one right one, and one refusal had no effect.
+- The main score is 224 | 225 of 240 with it and 231 | 231 without. Of these, 4 | 3 and 10 | 9 are false when
+  read, because some questions are worded against their known answer. So 220 | 222 are truly right with it and
+  221 | 222 without.
+- It was chosen after the answers on these graphs had been read, so this is not a fair test.
+- On Step 11's saved answers it refused 50 and 53 of 1,110 right ones, in two tries.
+- Its sentence names one entry only, also when several share the name.
+
+**What follows:** Step 15 runs it on the closed graphs, where one run gives both results. The operator decides
+again after that. If it is to be switched on, the gap with shared names is fixed first.
