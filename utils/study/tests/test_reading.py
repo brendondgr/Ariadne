@@ -25,6 +25,7 @@ def test_a_set_and_a_query_that_say_the_same_look_the_same():
     assert want == {"lines": ["bread:1: Rye loaf (Bread)", "bread:2: Oat loaf (Bread)"]} and all(s.result(t) == want for t in asked)
     assert s.result(table(["n"], [0]))["lines"] == ["0"] and "tip:1: Let the dough rest" in s.entry("tip:1")
     assert s.result(table(["rel", "x.id"], ["SOLD_WITH", "bread:1"]))["lines"] == ["sold with | bread:1: Rye loaf (Bread)"]
+    assert s.result(table(["rel", "l", "x.id"], ["TRAINED", ["Bread", "CapecObject"], "bread:1"]))["lines"] == ["trained | bread:1: Rye loaf (Bread)"]
     many = s.result(a_set(*(f"z{i}" for i in range(90))))
     assert len(many["lines"]) == R.SHOWN and many["and_more"] == 30
 
