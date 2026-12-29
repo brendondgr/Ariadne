@@ -107,7 +107,24 @@ def test_a_short_value_beside_a_very_long_one_is_answered(tmp_path):
     n, = env.notices
     assert (n.code, n.source, n.entity, [p.property for p in n.parts]) == ("shortened", "describe", "R1", ["authors", "notes"])
     shown = results[0]["shortened"]["notes"]["shown"]
-    assert f"notes ({shown:,} of {len(NOTES):,} characters)" in n.text and env.answer.text.endswith(n.text)
+    assert f"notes ({shown:,} of {len(NOTES):,} characters)" in n.text
+    # the recipe is what the answer gives, so its long text is named; its list of authors stands in the notice only
+    assert env.answer.text.endswith(f"some very long values: notes ({shown:,} of {len(NOTES):,} characters).")
+
+
+def test_an_answer_that_does_not_rest_on_a_shortened_value_says_nothing_of_it(tmp_path):
+    env, _ = ask(tmp_path, [[("describe", {"target": "R1"}), ("resolve_entity", {"text": "Bea"}), ("expand", {"from": ["R1"], "relation": "madeBy", "direction": "out"})],
+                            [("finish", {"answer": "Bea made it.", "handles": ["set:1"]})]])
+    assert env.status == "answered" and "long values" not in env.answer.text and env.notices
+
+
+def test_a_nested_record_is_never_named_to_a_person(tmp_path, monkeypatch):
+    record = json.dumps([{"source": "a/b.html", "quote": "Stir slowly."}] * 2_000)
+    monkeypatch.setattr(TT, "PROPS", {"R1": {**SHORT, "name": "Harvest Stew", "notes": record}, "R2": SHORT, "K1": {"name": "Bea"}})
+    env, _ = ask(tmp_path, [LOOK, finish("year", 1990)])
+    assert "only" not in env.answer.text and [p.property for n in env.notices for p in n.parts] == ["notes"]
+    env, _ = ask(tmp_path, [LOOK[:1], [("not_expressible", {"part": "the taste", "needs": "a tongue"})]])
+    assert env.reason == 'the taste: needs a tongue\n\nSome long background records of "Harvest Stew" were read only in part.'
 
 
 @pytest.mark.parametrize("prop, stated, whole", [("notes", "Stir slowly. Stir slowly…", NOTES), ("authors", AUTHORS[:2], AUTHORS)])
@@ -136,7 +153,8 @@ def test_an_ordinary_entity_brings_no_notice(tmp_path):
 
 def test_an_ending_without_an_answer_says_it_too(tmp_path):
     env, _ = ask(tmp_path, [LOOK[:1], [("not_expressible", {"part": "the taste", "needs": "a tongue"})]])
-    assert env.status == "not_expressible" and env.reason.startswith("the taste") and env.reason.endswith(env.notices[0].text)
+    assert env.status == "not_expressible" and env.reason.startswith("the taste") and "long values: notes (" in env.reason
+    assert env.reason.endswith('Some long background records of "Harvest Stew" were read only in part.')      # the authors, a list
 
 
 def test_it_holds_when_graph_text_is_marked(tmp_path):
@@ -187,7 +205,7 @@ def test_the_notice_leaves_out_a_value_the_run_was_given_whole(tmp_path, monkeyp
     env, results = ask(tmp_path, [FILTER, look, finish("year", 1987)])
     assert set(results[1]["shortened"]) == {"notes", "authors"} and parts(env) == ["authors", "notes"]
     env, _ = ask(tmp_path, [FILTER, look, nothing("notes"), finish("year", 1987)])
-    assert parts(env) == ["authors"] and "notes" not in env.answer.text.split("very long values")[1]
+    assert parts(env) == ["authors"] and "long values" not in env.answer.text
     env, _ = ask(tmp_path, [FILTER, look, nothing("notes"), nothing("authors", "contains"), finish("year", 1987)])
     assert env.notices == [] and "only the start" not in env.answer.text
 

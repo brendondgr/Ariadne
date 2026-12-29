@@ -250,7 +250,7 @@ def test_a_shortened_look_is_said_at_the_end(run):
 
     env, log, rid, _, _ = run([[("make", {"name": "a"}), ("bad", {})], FINISH_1], toy=Looks(None))
     said = "A look at Big One (T1) showed the model only the start of some very long values: notes (3 of 90,000 characters)."
-    assert env.status == "answered" and env.answer.text.endswith("\n\n" + said)
+    assert env.status == "answered" and env.answer.text == "The things in a."      # the answer does not rest on it
     assert [(n.code, n.entity, n.text) for n in env.notices] == [("shortened", "T1", said)]
     assert validate_envelope(env.model_dump(mode="json")) == env
     assert run([MAKE_A, FINISH_1], path="b.sqlite")[0].notices == []
@@ -373,6 +373,48 @@ def test_a_run_stops_at_the_default_limit_or_at_a_smaller_one(run, budget, calls
     req = AgentRequest(question=REQ.question, graph="toy", **budget)
     env, _, _, _, model = run([[("make", {"name": f"n{i}"})] for i in range(20)], req)
     assert env.status == "insufficient" and f"step budget of {calls} model calls" in env.reason and model.calls == calls
+
+
+LONG = REQ.model_copy(update={"budget": Budget(steps=8, seconds=60)})
+MAKES = [[("make", {"name": f"n{i}"})] for i in range(6)]
+
+
+def test_the_last_calls_are_for_the_exit(run):
+    env, log, rid, _, model = run([*MAKES, FINISH_1], LONG)
+    offered = [names for _, names in model.seen]
+    assert all("make" in n for n in offered[:6]) and offered[6] == ["not_expressible", "finish"]
+    assert model.seen[6][0][-1] == {"role": "user", "content": L.FINAL_NOTE} and L.FINAL_NOTE not in str(model.seen[5][0])
+    assert env.status == "answered" and env.answer.text == "The things in a."         # a whole answer is still an answer
+    assert [bool(e.payload.get("final")) for e in log.events(rid) if e.type == "model_call"] == [False] * 6 + [True]
+
+
+def test_a_finish_of_the_last_calls_that_is_no_full_answer_ends_insufficient(run):
+    said = "I did not find a full answer. Found: recipes go to Ada (n0). Not found: a date."
+    env, log, rid, _, _ = run([*MAKES, [("finish", {"answer": said, "handles": ["set:1"]})]], LONG)
+    assert env.status == "insufficient" and env.answer is None and env.reason.startswith(said)
+    assert [s.handle for s in env.related] == ["set:1"] and "budget" not in env.reason
+    env, *_ = run([*MAKES, [("finish", {"answer": "I found no answer. No date is given.", "handles": []})]], LONG, path="b.sqlite")
+    assert env.status == "insufficient" and env.reason.startswith("I found no answer.") and env.related == []
+
+
+def test_the_words_of_no_full_answer_count_only_in_the_last_calls(run):
+    said = [("finish", {"answer": "I did not find a full answer. Found: a.", "handles": ["set:1"]})]
+    assert run([MAKE_A, said], LONG)[0].status == "answered"
+
+
+def test_a_spent_run_says_what_it_looked_at(run):
+    class Looks(Toy):
+        def make(self, name: str = "", **kw: Any) -> dict[str, Any]:
+            return {"ok": True, "kind": "entity", "id": name, "rows": [{"id": name, "label": "Thing", "name": f"The {name}"}], "properties": {}}
+
+        def box(self) -> ToolBox:
+            box = ToolBox()
+            box.add(_spec("describe"), self.make)
+            return box
+
+    env, *_ = run([[("describe", {"name": f"n{i % 2}", "n": i})] for i in range(9)], LONG, toy=Looks(None))
+    assert env.status == "insufficient" and env.reason.startswith(
+        'I did not find a full answer. I looked at the entries "The n0" and "The n1". (step budget of 8 model calls spent')
 
 
 def test_time_budget_is_honest(run):
@@ -519,3 +561,16 @@ def test_repairs_are_logged_not_added(run):
     assert env.status == "answered" and toy.ran == ["a"]
     assert len(model.reply.repairs) >= 1 and len(repairs) == len(model.reply.repairs)
     assert env.trace.repairs == len(repairs)
+
+
+def test_a_schema_search_that_finds_nothing_says_that_entries_were_not_searched(run):
+    """T8. With entries to name it is tested in ``test_other_texts.py``."""
+    from utils.agent.catalog import catalog_for
+    from utils.agent.tools import Tools
+
+    card = {"name": "no-such-graph", "entities": [{"label": "Thing", "key": "name", "properties": {"name": "str"}}], "relations": []}
+    _, _, _, toy, _ = run([MAKE_A, FINISH_1])
+    tools = Tools(catalog_for(card), None, toy.handles, for_loop=True)
+    said = tools.call("find_schema", {"text": "zeppelin"})
+    assert said["code"] == "not_in_card" and "not the entries" in said["detail"] and "resolve_entity" in said["fix"]
+    assert tools.call("find_schema", {"text": "thing"})["ok"]

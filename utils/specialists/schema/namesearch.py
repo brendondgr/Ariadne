@@ -313,8 +313,25 @@ class NameIndex:
         return hits[0]
 
 
+def _nodes_path(dataset: str) -> Path:
+    return REPO / "data" / "graphs" / dataset / "canonical" / "nodes.jsonl"
+
+
+def entry_id(node: dict[str, Any]) -> str:
+    """The id a query can filter on, or ``""``.
+
+    The analyst-facing id when there is one, else the canonical id. CAPEC's canonical id is ``capec:attack-pattern:66``;
+    every question writes ``CAPEC-66``. Its execution steps (``capec:attack-pattern:669:step:2``) get none: nothing can start
+    from them, and with their prose they would outrank the patterns they belong to.
+    """
+    raw_id = str((node.get("properties") or {}).get("attack_id") or node.get("id") or "")
+    m = re.match(r"^capec:[a-z-]+:(\d+)$", raw_id, re.IGNORECASE)
+    raw_id = f"CAPEC-{m.group(1)}" if m else raw_id
+    return "" if ":" in raw_id else raw_id
+
+
 def _canonical_docs(dataset: str) -> list[tuple[str, str, str, list[str]]]:
-    path = REPO / "data" / "graphs" / dataset / "canonical" / "nodes.jsonl"
+    path = _nodes_path(dataset)
     if not path.exists():
         return []
     docs: list[tuple[str, str, str, list[str]]] = []
@@ -324,26 +341,144 @@ def _canonical_docs(dataset: str) -> list[tuple[str, str, str, list[str]]]:
         node = json.loads(line)
         props = node.get("properties") or {}
         name = str(node.get("name") or "")
-        # The analyst-facing id when there is one, else the canonical id. CAPEC's
-        # canonical id is `capec:attack-pattern:66`; every question writes
-        # `CAPEC-66`, so the emitted id is normalised to the spelling a query
-        # will actually filter on.
-        raw_id = str(props.get("attack_id") or node.get("id") or "")
-        m = re.match(r"^capec:[a-z-]+:(\d+)$", raw_id, re.IGNORECASE)
-        entity_id = f"CAPEC-{m.group(1)}" if m else raw_id
+        entity_id = entry_id(node)
         if not entity_id or not name:
-            continue
-        # A candidate must be something a query can filter on. CAPEC's execution
-        # steps are real nodes with prose descriptions and ids like
-        # `capec:attack-pattern:669:step:2`, and unfiltered they outrank the
-        # patterns they belong to on any descriptive question. Nothing can be
-        # seeded from them, so they are not candidates.
-        if ":" in entity_id:
             continue
         toks = _tokens(name) * _NAME_WEIGHT + _tokens(str(props.get("description") or ""))
         if toks:
             docs.append((entity_id, str(node.get("label") or ""), name, toks))
     return docs
+
+
+# --------------------------------------------------------------------------- #
+# An entry's other text (rule L13)
+# --------------------------------------------------------------------------- #
+
+#: A text inside a nested record counts as a sentence from this many words on: below it are ids, paths and dates.
+SENTENCE_WORDS = 4
+#: The most of a matched text that is shown.
+SHOWN_TEXT = 300
+_LETTERS = re.compile(r"[a-z]{3}", re.IGNORECASE)
+_SENTENCE_END = re.compile(r"(?<=[.!?])\s+|\n+")
+
+
+@dataclass(frozen=True)
+class TextHit:
+    """An entry found by a text it holds: the property, and the sentence that matched."""
+
+    entity_id: str
+    label: str
+    name: str
+    property: str
+    text: str
+
+
+def _strings(value: Any) -> Iterable[str]:
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for v in value.values():
+            yield from _strings(v)
+    elif isinstance(value, list):
+        for v in value:
+            yield from _strings(v)
+
+
+def other_texts(props: dict[str, Any]) -> list[tuple[str, str]]:
+    """``(property, text)`` for every text of an entry that the name index does not read.
+
+    A text property or a list of texts counts whole, whatever it is called. Of a nested record (stored as JSON text)
+    only the sentences count, each once. Numbers and texts without a word do not.
+    """
+    out: dict[tuple[str, str], None] = {}
+    for prop, value in props.items():
+        if prop in ("name", "description") and isinstance(value, str):
+            continue                                            # the name index reads these
+        nested = isinstance(value, dict) or (isinstance(value, list) and any(isinstance(v, (dict, list)) for v in value))
+        for t in _strings(value):
+            if _LETTERS.search(t) and not (nested and len(t.split()) < SENTENCE_WORDS):
+                out[prop, t] = None
+    return list(out)
+
+
+class TextIndex:
+    """BM25 over the entries' names and other texts. An entry without other text is not in it.
+
+    The texts themselves stay in the graph's file: only the place of each entry's line is kept.
+    """
+
+    def __init__(self, path: Path) -> None:
+        self._path = path
+        self._at: dict[str, int] = {}
+        docs: list[tuple[str, str, str, list[str]]] = []
+        at = 0
+        with path.open("rb") if path.exists() else _nothing() as fh:
+            for line in fh:
+                here, at = at, at + len(line)
+                node = json.loads(line) if line.strip() else {}
+                name, raw_id = str(node.get("name") or ""), entry_id(node)
+                texts = other_texts(node.get("properties") or {}) if name and raw_id else []
+                if texts:
+                    self._at[raw_id] = here
+                    docs.append((raw_id, str(node.get("label") or ""), name,
+                                 _tokens(name) * _NAME_WEIGHT + _tokens(" ".join(dict.fromkeys(t for _, t in texts)))))
+        self._index = NameIndex(docs)
+
+    def _texts(self, entity_id: str) -> list[tuple[str, str]]:
+        with self._path.open("rb") as fh:
+            fh.seek(self._at[entity_id])
+            return other_texts(json.loads(fh.readline()).get("properties") or {})
+
+    def search(self, text: str, *, top_k: int = 5, labels: Iterable[str] | None = None,
+               skip: Iterable[str] = ()) -> list[TextHit]:
+        """The best entries whose other text says some of ``text``, best first, without those in ``skip``.
+
+        A hit needs a sentence with a searched word that the name does not hold, and name and sentence together need two
+        of the searched words (one, when only one was searched): a single shared word is no evidence.
+        """
+        asked, passed = set(_tokens(text)), set(skip)
+        out: list[TextHit] = []
+        for c in self._index.search(text, top_k=5 * top_k + len(passed), labels=labels) if asked else ():
+            if c.entity_id in passed:
+                continue
+            named = asked & set(_tokens(c.name))
+            best: tuple[int, str, str] = (0, "", "")
+            for prop, whole in self._texts(c.entity_id):
+                for part in _SENTENCE_END.split(whole):
+                    said = asked & set(_tokens(part))
+                    if said - named and len(said) > best[0] and len(said | named) >= min(2, len(asked)):
+                        best = (len(said), prop, part)
+            if best[0]:
+                out.append(TextHit(c.entity_id, c.label, c.name, best[1], _around(best[2].strip(), asked)))
+                if len(out) == top_k:
+                    break
+        return out
+
+
+def _nothing() -> Any:
+    from io import BytesIO
+
+    return BytesIO()
+
+
+def _around(text: str, asked: set[str]) -> str:
+    """``text``, or the :data:`SHOWN_TEXT` characters of it from shortly before the first searched word."""
+    if len(text) <= SHOWN_TEXT:
+        return text
+    first = next((m.start() for m in _WORD_RE.finditer(text.lower()) if m.group() in asked), 0)
+    start = max(0, min(first - SHOWN_TEXT // 4, len(text) - SHOWN_TEXT))
+    return ("…" if start else "") + text[start:start + SHOWN_TEXT].strip() + ("…" if start + SHOWN_TEXT < len(text) else "")
+
+
+@built_once(maxsize=8)
+def text_index_for(dataset: str) -> TextIndex:
+    """Process-cached text index for one dataset, built at its first use."""
+    return TextIndex(_nodes_path(dataset))
+
+
+def search_texts(dataset: str, text: str, *, top_k: int = 5, labels: Iterable[str] | None = None,
+                 skip: Iterable[str] = ()) -> list[TextHit]:
+    return text_index_for(dataset).search(text, top_k=top_k, labels=labels, skip=skip)
 
 
 @built_once(maxsize=8)

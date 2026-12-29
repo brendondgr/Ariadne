@@ -68,8 +68,13 @@ the one refusal shape. It never ends the run by itself.
 property values, as JSON. Below that nothing is changed. Above it the longest values are cut to one equal size: a text keeps its
 start, a list its first items, whole. Every property is still named, and `shortened` says for each one that was cut how much is shown and how
 long it is. A `filter` that finds nothing lists the values it compared; when that refusal would take more than 20,000 characters, its longest values are
-cut the same way, and each cut one says how much of it is shown. When the run ends, the envelope's `notices` and one fixed sentence below the answer, or the reason, say what a look showed only the start of. A text the run was given whole by a filter's list is left out of it. Sets, counts and links are
-never shortened (T4, X2).
+cut the same way, and each cut one says how much of it is shown. When the run ends, the envelope's `notices` say what a look showed only the start of. A text the run was given whole by a filter's list is left out. Sets, counts and links are
+never shortened (T4, X2). A person is told less. Below an answer one fixed sentence names the values it rests on that were shortened: a value it states, or a
+running text of an entry it gives. Below a reason it names the running texts; of lists and nested records it says only that long background records were read in part.
+
+**T8. A schema search that finds nothing says what it searched, and looks among the entries.** `find_schema` searches the names of kinds, links and
+properties. When none matches, the refusal says that the entries were not searched, and gives up to five entries for the same words: the
+name index's and those found by a text (L13), in turn, each once. A search that finds something is unchanged.
 
 ## 2. The exits (X)
 
@@ -95,7 +100,7 @@ Resuming appends the caller's answers as that call's result. In a run that is no
 the call is refused with a fix, and the run continues.
 
 **X7. A spent budget is said plainly.** When the step cap or the time budget is spent without an
-exit, the run ends `insufficient`. The reason names the budget and, when a `finish` was refused
+exit, the run ends `insufficient`. The reason says what the run looked at, names the budget and, when a `finish` was refused
 in this run, the last refusal.
 
 **X8. A reply without calls ends the run.** Status `insufficient`, saying the model stopped
@@ -106,6 +111,13 @@ without an exit; or `error` when the reply itself was broken.
 
 **X10. An exit runs last in its turn.** When a turn holds an exit and other calls, the other
 calls run first, then the first exit. Later exits of that turn are not run.
+
+**X11. The last calls are for the exit.** For the last two model calls of the step budget (§ 8) only the exits are offered, with
+one fixed note: finish as usual when the sets answer the whole question, else say what was found and what is missing (X12).
+
+**X12. A finish may say that it is no full answer.** A `finish` of the last calls that begins with "I did not find a full answer." or "I found no
+answer." ends the run `insufficient`. The reason is the model's text and one sentence by code that names the entries the run opened, or else the words it
+looked up. The cited sets are `related`, never the answer. Such a finish needs no set, but what it names and states is checked by V2 and V4 as in any other.
 
 ### Pausing and resuming (C)
 
@@ -422,6 +434,9 @@ None is fitted. Each is a plain choice, and changing one is an amendment.
 | characters of one entity's values shown, at most | T7 | 20,000: the largest entity of the public graphs has about 15,500, and 16 such looks fit the model |
 | identical calls before the unconditional refusal | G2 | the third (the second, unless the first broke) |
 | repeat refusals before the wrap-up | G3 | 2 |
+| last calls kept for the exit | X11 | 2, and at most a quarter of the step budget: a refused finish leaves one more try |
+| entries or words the closing sentence names | X12 | 5 |
+| entries a schema search that finds nothing names | T8 | 5 |
 | members shown under `rows` and `rows_labelled` | P6 | 10, the view's sample size |
 | model calls left after an answer, at least | C6 | 4 |
 | active seconds left after an answer, at least | C6 | 60 |
@@ -457,6 +472,7 @@ The files arrive with their phases:
 | T5 | `test_messages_are_rebuilt_from_the_log` |
 | T6 | `test_tool_failure_is_a_result` |
 | T7 | `test_a_shortened_look_is_said_at_the_end`; the cuts themselves are tested in `test_large_entries.py` |
+| T8 | `test_a_schema_search_that_finds_nothing_says_that_entries_were_not_searched`; the entries it names are tested in `test_other_texts.py` |
 | X1 | `test_every_exit_is_one_valid_envelope` |
 | X2 | `test_finish_carries_every_member`, `test_incomplete_set_is_partial` |
 | X3 | `test_refused_finish_continues` |
@@ -467,6 +483,8 @@ The files arrive with their phases:
 | X8 | `test_reply_without_calls_ends_the_run`, `test_broken_reply_is_error` |
 | X9 | `test_model_exception_is_an_error_envelope` |
 | X10 | `test_exit_runs_after_the_turns_other_calls` |
+| X11 | `test_the_last_calls_are_for_the_exit` |
+| X12 | `test_a_finish_of_the_last_calls_that_is_no_full_answer_ends_insufficient`, `test_the_words_of_no_full_answer_count_only_in_the_last_calls`, `test_a_spent_run_says_what_it_looked_at` |
 | C1 | `test_a_waiting_run_is_answered_and_finished_by_other_processes`, `test_waiting_reads_the_log_not_the_state` |
 | C2 | `test_a_run_pauses_once` |
 | C3 | `test_a_bad_answer_changes_nothing`, `test_words_that_name_an_option_choose_it`, `test_all_only_where_offered` |
@@ -633,3 +651,7 @@ The files arrive with their phases:
    20,000 characters, all on private graphs; 11 of these runs state a value, none of them one that T7 cuts. The prompt and the tool list did not change.
 25. **2026-12-29, T7 also bounds the values an empty `filter` lists (approved by the operator).** In EXP-2026-12-026 one run was given a text of
    400,000 characters that way (F11), and its last sentence then said wrongly that only the start had been read. In 50,652 saved runs 72 such lists were above 20,000 characters.
+26. **2026-12-29, the last calls, the entries behind a schema search, and the words about long values (T7, T8, X7, X11, X12; approved by the operator).**
+   In a trial with real questions about half of the runs spent every step and ended without a word; nearly all of these had never tried to finish. On other graphs it is about
+   one run in twenty. Words typed into `find_schema` that name an entry found nothing, and the refusal did not say that entries were not searched. The sentence about long values
+   named fields that mean nothing to the person who asks. The changes were chosen after those runs had been seen. Their test is EXP-2026-12-027.

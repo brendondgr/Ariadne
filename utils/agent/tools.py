@@ -484,9 +484,10 @@ class Tools:
             if len(out) >= c.args["k"]:
                 break
         if not out:
-            return E.choice("not_in_card", f"nothing in the card matches {c.args['text']!r}", "text",
+            entries = self._entries_for(c.args["text"])
+            return E.choice("not_in_card", f"nothing in the card matches {c.args['text']!r}{NOT_THE_ENTRIES}", "text",
                             c.args["text"], self.catalog.labels(), what="a label to describe",
-                            hint="or try other words")
+                            hint=ENTRIES_HINT if entries else NO_ENTRIES_HINT, **({"entries": entries} if entries else {}))
         return {"ok": True, "matches": out, "method": "bm25"}
 
     def _run_resolve_entity(self, c: Call) -> dict[str, Any]:
@@ -515,13 +516,14 @@ class Tools:
                     "match": "exact_name" if exact else "ranked"}
         hits = ns.search_in(self.name_dataset, text, top_k=5, labels=labels)
         if hits:
-            return {"ok": True, "status": "candidates", "candidates": [_cand(h) for h in hits],
-                    "note": "no confident match; pass a candidate's id to expand or describe, or ask_caller"}
-        return self._resolve_in_store(text, label) or E.refusal(
+            return self._and_in_texts({"ok": True, "status": "candidates", "candidates": [_cand(h) for h in hits],
+                                       "note": "no confident match; pass a candidate's id to expand or describe, or ask_caller"},
+                                      text, label)
+        return self._resolve_in_store(text, label) or self._and_in_texts(E.refusal(
             "empty", f"no entity of this graph matches {text!r}",
             "try other words, or give a label to match one of its property values exactly; labels: "
             + E.name_options(self.catalog.labels()),
-            [E.problem("text", text, self.catalog.labels())], reason="no_entity_match")
+            [E.problem("text", text, self.catalog.labels())], reason="no_entity_match"), text, label)
 
     def _resolve_by_ladder(self, text: str, label: str | None) -> dict[str, Any]:
         """``resolve_entity`` through the entity ladder, phrase scope (Step 10, rules L1-L9)."""
@@ -555,13 +557,39 @@ class Tools:
                              + "; or ask_caller", [E.problem("text", text, [x["id"] for x in cands])],
                              candidates=cands)
         if g.status == L.CANDIDATES:
-            return {"ok": True, "status": "candidates", "candidates": cands, "rule": g.rule,
-                    "note": "no exact match; pass a candidate's id to expand or describe, or ask_caller"}
-        return self._resolve_in_store(text, label) or E.refusal(
+            return self._and_in_texts({"ok": True, "status": "candidates", "candidates": cands, "rule": g.rule,
+                                       "note": "no exact match; pass a candidate's id to expand or describe, or ask_caller"},
+                                      text, label)
+        return self._resolve_in_store(text, label) or self._and_in_texts(E.refusal(
             "empty", f"no entity of this graph matches {text!r}",
             "try other words, or give a label to match one of its property values exactly; labels: "
             + E.name_options(self.catalog.labels()),
-            [E.problem("text", text, self.catalog.labels())], reason="no_entity_match")
+            [E.problem("text", text, self.catalog.labels())], reason="no_entity_match"), text, label)
+
+    def _in_texts(self, text: str, label: str | None = None, skip: tuple[str, ...] = ()) -> list[dict[str, Any]]:
+        """L13: up to five entries that say ``text`` in a text other than their name, each with the sentence."""
+        from utils.specialists.schema import namesearch as ns
+
+        return [{"id": h.entity_id, "label": h.label, "name": h.name, "found_in": {"property": h.property, "text": h.text}}
+                for h in ns.search_texts(self.name_dataset, text, labels=[label] if label else None, skip=skip)]
+
+    def _and_in_texts(self, out: dict[str, Any], text: str, label: str | None) -> dict[str, Any]:
+        """L13: a look-up without an exact match keeps its result, and the entries found by their text follow."""
+        found = self._in_texts(text, label, tuple(str(x["id"]) for x in out.get("candidates") or []))
+        return {**out, "in_texts": found, "in_texts_note": IN_TEXTS_NOTE} if found else out
+
+    def _entries_for(self, text: str) -> list[dict[str, Any]]:
+        """T8: up to five entries for words the card does not hold: by name and by text, in turn, each once."""
+        from itertools import chain, zip_longest
+
+        from utils.specialists.schema import namesearch as ns
+
+        by_name = [{"id": h.entity_id, "label": h.label, "name": h.name} for h in ns.search_in(self.name_dataset, text, top_k=5)]
+        by_text = self._in_texts(text)
+        said = {x["id"]: x for x in by_text}
+        first = dict.fromkeys(x["id"] for x in chain(*zip_longest(by_name, by_text)) if x)
+        named = {x["id"]: x for x in by_name}
+        return [said.get(i) or named[i] for i in list(first)[:5]]
 
     def _longer_names(self, text: str, one: Any) -> tuple[Any, ...]:
         """L12: the entries to show before ``one``, once per looked-up text; empty when ``one`` stands."""
@@ -855,6 +883,14 @@ def _plain(d: dict[str, Any]) -> dict[str, Any]:
 
 #: Characters of one entity's property values that ``describe`` shows, as JSON (agent-loop.md, T7).
 ENTITY_CHARS = 20_000
+#: T8: what a find_schema that finds nothing has not searched, and where to go on.
+NOT_THE_ENTRIES = "; only the names of kinds, links and properties were searched, not the entries"
+ENTRIES_HINT = "or go on with one of the `entries` found for the same words: pass its id to describe or expand; or try other words"
+NO_ENTRIES_HINT = "or look an entry up with resolve_entity; or try other words"
+#: L13
+IN_TEXTS_NOTE = ("these entries hold the words in a text, not in their name; the sentence shown may be only a part: "
+                 "describe an entry before you answer from it")
+
 SHORTENED_NOTE = ("the longest values are shown only from their start; `shortened` says how much of each is shown. To state such a "
                   "value give its first words: the caller is given the whole value. If the answer may stand in a part that is not "
                   "shown, say so")

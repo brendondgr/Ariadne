@@ -418,3 +418,20 @@ def test_a_longer_name_of_the_same_entity_changes_nothing(foods):
 def test_the_longest_name_is_the_one_shown(foods):
     assert foods("Who sells Maple Syrup-Grade A Dark?", "Maple Syrup") == ["F3"]
     assert foods("Who sells Maple Syrup-Grade A Dark?", "Maple Syrup-Grade A Dark") == []
+
+
+def test_a_sentence_of_an_entry_is_found_by_its_words(tmp_path):
+    """L13. What ``resolve_entity`` makes of it is tested in ``utils/agent/tests/test_other_texts.py``."""
+    from utils.specialists.schema.namesearch import TextIndex
+
+    path = tmp_path / "nodes.jsonl"
+    path.write_text("".join(json.dumps(n) + "\n" for n in (
+        {"id": "E1", "label": "Event", "name": "Harvest Fair", "properties": {
+            "record": [{"source": "a/recipes/handed/in.html", "quote": "All are welcome. Recipes have to be handed in by the first frost."}]}},
+        {"id": "E2", "label": "Event", "name": "Recipes Night", "properties": {"year": 1990, "description": "Recipes handed round."}})))
+    index = TextIndex(path)
+    hit, = index.search("recipes handed in")
+    assert (hit.entity_id, hit.property, hit.text) == ("E1", "record", "Recipes have to be handed in by the first frost.")
+    assert index.search("frost insurance") == [] and [h.entity_id for h in index.search("frost")] == ["E1"]
+    assert [h.entity_id for h in index.search("fair frost")] == ["E1"] and index.search("harvest fair") == []
+    assert index.search("frost", skip=["E1"]) == [] and index.search("frost", labels=["Person"]) == []

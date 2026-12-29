@@ -52,6 +52,22 @@ WRAP_UP_NOTE = ("You have repeated calls that were already made. Do not call any
                 "Finish now with the sets you have (finish), or say what cannot be expressed "
                 "(not_expressible).")
 
+#: X11: the last calls of a run are for its exit only.
+FINAL_CALLS = 2
+#: X12: how a finish begins that does not answer the question.
+NOT_FULL, NOTHING_FOUND = "I did not find a full answer.", "I found no answer."
+FINAL_NOTE = (
+    "Your steps are almost used up: no more tools. End the run now.\n"
+    "- If the sets you hold answer the whole question, finish with them as usual.\n"
+    f"- If you found only a part of the answer, call finish and begin the answer with exactly \"{NOT_FULL}\" Then write "
+    "\"Found:\" and what you read that is a part of the answer, with the entry it stands in, and \"Not found:\" and what is "
+    "missing. Cite the sets you name, or none.\n"
+    f"- If you found nothing that belongs to the answer, call finish with no handles and begin with exactly \"{NOTHING_FOUND}\" "
+    "Then say what is missing.\n"
+    "- If the question needs a kind, a link or a calculation that this graph or these tools do not have, call not_expressible.\n"
+    "Do not offer something that is only near the question as its answer. Not having found something does not mean that the graph "
+    "does not hold it. Write for a person who does not know the graph.")
+
 FINISH_SPEC = {"type": "function", "function": {
     "name": "finish",
     "description": ("End the run with the answer. Cite the handles of the sets that are the answer: the "
@@ -281,16 +297,46 @@ def shortened(events: list[Event]) -> list[ShortenedNotice]:
     return out
 
 
+def _is_text(value: Any) -> bool:
+    """Running text, and not a list or a nested record, which the stores hold as JSON text."""
+    return isinstance(value, str) and re.match(r'\s*(\{\s*"|\[\s*[\[{"])', value) is None
+
+
+def part_read(events: list[Event], short: list[ShortenedNotice], answer: Answer | None) -> list[str]:
+    """T7: what a person is told of values read only in part. ``notices`` name every one of them.
+
+    With an answer: the texts it rests on, that is a value it states or a text of an entry it gives. Without one: the
+    texts by name, and of lists and nested records only that they were read in part.
+    """
+    shown = {e.payload["id"]: e.payload["content"] for e in events if e.type == "tool_result" and isinstance(e.payload.get("content"), dict)}
+    stated = {(v.id.upper(), v.property) for v in answer.values} if answer is not None else set()
+    given = {i.upper() for s in answer.sets for i in s.ids} if answer is not None else set()
+    out = []
+    for n in short:
+        content = shown.get(n.call) or {}
+        rows = [r for r in content.get("rows") or [] if isinstance(r, dict)]
+        name = next((str(r["name"]) for r in rows if r.get("name")), n.entity)
+        ids = {n.entity.upper(), *(str(r.get("id")).upper() for r in rows)}
+        texts = [p for p in n.parts if _is_text((content.get("properties") or {}).get(p.property))]
+        named = texts if answer is None or ids & given else []
+        named = [p for p in n.parts if p in named or any((i, p.property) in stated for i in ids)]
+        if named:
+            said = ", ".join(f"{p.property} ({p.shown:,} of {p.of:,} {p.unit})" for p in named)
+            out.append(f"A look at {name} ({n.entity}) showed the model only the start of some very long values: {said}.")
+        if answer is None and len(texts) < len(n.parts):
+            out.append(f"Some long background records of \"{name}\" were read only in part.")
+    return out
+
+
 def _close(log: RunLog, run_id: str, env: AnswerEnvelope, state: str) -> AnswerEnvelope:
     events = log.events(run_id)
     if wrapped(events):
         env = env.model_copy(update={"notices": notices(events)})
     if state == "done" and (short := shortened(events)):
-        said = "\n\n".join(dict.fromkeys(n.text for n in short))
-        env = env.model_copy(update={
-            "notices": [*env.notices, *short],
-            **({"answer": env.answer.model_copy(update={"text": f"{env.answer.text}\n\n{said}"})} if env.answer is not None else
-               {"reason": f"{env.reason}\n\n{said}"})})
+        said = "\n\n".join(dict.fromkeys(part_read(events, short, env.answer)))
+        env = env.model_copy(update={"notices": [*env.notices, *short], **(
+            {} if not said else {"answer": env.answer.model_copy(update={"text": f"{env.answer.text}\n\n{said}"})}
+            if env.answer is not None else {"reason": f"{env.reason}\n\n{said}"})})
     return _write_envelope(log, run_id, env, state)
 
 
@@ -412,11 +458,15 @@ def _exit(log: RunLog, run_id: str, req: AgentRequest, call: dict[str, Any], ses
     events = log.events(run_id)
 
     if name == "finish":
-        verdict = _verdict(log, run_id, req, call, session, events, already)
+        begins = _unfinished(args, events)                                                          # X12
+        verdict = _verdict(log, run_id, req, call, session, events, already, unfinished=bool(begins))
         if not verdict.ok:
             result(call, verdict.refusal or E.refusal("invalid_request", verdict.detail or "the answer was refused",
                                                       "cite the sets the answer rests on", rule=verdict.rule))
             return None
+        if begins:
+            result(call, {"ok": True})
+            return _without_answer(log, run_id, req, args, session)
         out = None
         if session.readings is not None and verdict.ids is None and not verdict.said:   # V10, V11 keep their own words
             try:
@@ -476,11 +526,12 @@ def _ask(log: RunLog, run_id: str, cid: str, clar: Clarification, more: dict[str
 
 
 def _verdict(log: RunLog, run_id: str, req: AgentRequest, call: dict[str, Any], session: Session,
-             events: list[Event], already: bool) -> Verdict:
+             events: list[Event], already: bool, *, unfinished: bool = False) -> Verdict:
     """The checker's verdict on a finish, logged once (V6)."""
     prior = next((e for e in events if e.type == "validator" and e.payload.get("call_id") == call["id"]), None)
     try:
-        verdict = session.check(req, call["arguments"], events, session.handles)
+        verdict = session.check(req, {**call["arguments"], UNFINISHED: True} if unfinished else call["arguments"], events,
+                                session.handles)
     except Exception as exc:  # noqa: BLE001 - a checker that breaks refuses; it never accepts by accident
         detail = f"the check failed: {type(exc).__name__}: {exc}"[:400]
         verdict = Verdict(False, "V6", detail, refusal=E.refusal(
@@ -491,6 +542,64 @@ def _verdict(log: RunLog, run_id: str, req: AgentRequest, call: dict[str, Any], 
                                          "detail": verdict.detail, "status": verdict.status,
                                          "stop_rule": session.stop_rule})
     return verdict
+
+
+#: The key under which the checker is told that a finish says it is no full answer (X12). The log keeps the model's own call.
+UNFINISHED = "_unfinished"
+
+
+def _unfinished(args: dict[str, Any], events: list[Event]) -> str:
+    """X12: the words with which a finish of the last calls says that it is no full answer, or ``""``."""
+    last = last_model_call(events)
+    if last is None or not last.payload.get("final"):
+        return ""
+    said = " ".join(str(args.get("answer") or "").split()).lower()
+    return next((w for w in (NOT_FULL, NOTHING_FOUND) if said.startswith(w.rstrip(".").lower())), "")
+
+
+def looked_at(events: list[Event]) -> str:
+    """X12: the entries a run opened and the words it looked up, as sentences for a person, from the log."""
+    calls = {e.payload["id"]: e.payload.get("arguments") for e in events if e.type == "tool_call"}
+    opened: dict[str, None] = {}
+    words: dict[str, None] = {}
+    for e in events:
+        c = e.payload.get("content") if e.type == "tool_result" else None
+        if not isinstance(c, dict):
+            continue
+        a = calls.get(e.payload["id"])
+        if e.payload.get("name") == "describe" and c.get("kind") == "entity":
+            row = next((r for r in c.get("rows") or [] if isinstance(r, dict)), {})
+            opened[str(row.get("name") or c.get("id"))] = None
+        elif e.payload.get("name") in ("resolve_entity", "find_schema") and isinstance(a, dict) and a.get("text"):
+            words[str(a["text"])] = None
+
+    def few(all_: dict[str, None]) -> str:
+        named = [f"\"{' '.join(x.split())[:80]}\"" for x in list(all_)[:SAID_AT_MOST]]
+        if len(all_) > SAID_AT_MOST:
+            return ", ".join(named) + f" and {len(all_) - SAID_AT_MOST} more"
+        return " and ".join([", ".join(named[:-1]), named[-1]] if len(named) > 1 else named)
+
+    out = []
+    if opened:
+        out.append(f"I looked at the {'entries' if len(opened) > 1 else 'entry'} {few(opened)}.")
+    elif words:
+        out.append(f"I looked for {few(words)}.")
+    return " ".join(out)
+
+
+#: X12: how many entries or words the sentence names.
+SAID_AT_MOST = 5
+
+
+def _without_answer(log: RunLog, run_id: str, req: AgentRequest, args: dict[str, Any], session: Session) -> AnswerEnvelope:
+    """X12: the run ends ``insufficient`` in the model's words, with what was looked at; its sets are related, no answer."""
+    held = set(session.handles.handles())
+    related = [AnswerSet(handle=r.handle, kind=r.kind, total=r.total, complete=r.complete, ids=list(r.ids))
+               for r in (session.handles.get(h) for h in cited(args) if h in held) if r.ids or r.total]
+    reason = " ".join(x for x in (str(args["answer"]).strip(), looked_at(log.events(run_id))) if x) + _untried(log, run_id, req, session)
+    env = AnswerEnvelope(run_id=run_id, status="insufficient", path="loop", trace=_trace(log.events(run_id)), reason=reason,
+                         related=related)
+    return _close(log, run_id, env, "done")
 
 
 def _untried(log: RunLog, run_id: str, req: AgentRequest, session: Session) -> str:
@@ -558,6 +667,14 @@ def _answer(log: RunLog, run_id: str, req: AgentRequest, args: dict[str, Any], s
 # --------------------------------------------------------------------------- #
 
 
+def _spent(events: list[Event], spent: str) -> str:
+    """X7: the reason of a run whose budget is spent: what was looked at, the budget and the last refused finish."""
+    refused = _last_refused_finish(events)
+    seen = looked_at(events)
+    why = f"{spent} spent without an accepted exit" + (f"; the last finish was refused ({refused})" if refused else "")
+    return f"{NOT_FULL} {seen} ({why})" if seen else why
+
+
 def _budget(req: AgentRequest, events: list[Event]) -> tuple[int, float]:
     """X7, C6: the step cap and the time budget, with room to finish after the caller's answer."""
     answer = answered_at(events)
@@ -592,19 +709,17 @@ def drive(log: RunLog, run_id: str, model: Model, session: Session) -> AnswerEnv
         spent = (f"step budget of {max_steps} model calls" if steps >= max_steps else
                  f"time budget of {max_seconds:g} s" if _active_seconds(events) >= max_seconds else "")
         if spent:
-            refused = _last_refused_finish(events)
-            reason = f"{spent} spent without an accepted exit" + (f"; the last finish was refused ({refused})"
-                                                                   if refused else "")
-            reason += _untried(log, run_id, req, session)
+            reason = _spent(events, spent) + _untried(log, run_id, req, session)
             env = AnswerEnvelope(run_id=run_id, status="insufficient", path="loop", trace=_trace(events),
                                  reason=reason)
             return _close(log, run_id, env, "done")
 
-        wrap_up = repeat_refusals(events) >= REPEATS_BEFORE_WRAP_UP
+        final = steps >= max_steps - min(FINAL_CALLS, max_steps // 4)                       # X11
+        wrap_up = final or repeat_refusals(events) >= REPEATS_BEFORE_WRAP_UP
         keep = Originals() if session.wrap else None                                        # U1-U3
         messages = rebuild(events, session.system, user_text=session.user_text, originals=keep)
         if wrap_up:
-            messages.append({"role": "user", "content": WRAP_UP_NOTE})
+            messages.append({"role": "user", "content": FINAL_NOTE if final else WRAP_UP_NOTE})
         started = time.monotonic()
         may_ask = req.interactive and session.offer_ask and answered_at(events) is None      # C2
         specs = specs_for(session.box, may_ask, exits_only=wrap_up, finish_spec=session.finish_spec)
@@ -627,6 +742,7 @@ def drive(log: RunLog, run_id: str, model: Model, session: Session) -> AnswerEnv
             "finish_reason": reply.finish_reason, "status": reply.status, "error": reply.error,
             "usage": reply.usage, "attempts": reply.attempts, "envelope_model": reply.envelope_model,
             "fallback_from": reply.fallback_from, "seconds": seconds, "wrap_up": wrap_up,
+            **({"final": True} if final else {}),
         }, served_model=model.served_model)
         for r in reply.repairs:
             log.append(run_id, "repair", {"model_call_seq": seq, **r.as_dict()}, served_model=model.served_model)
@@ -642,5 +758,5 @@ def drive(log: RunLog, run_id: str, model: Model, session: Session) -> AnswerEnv
 
 
 __all__ = ["EXITS", "FINISH_SPEC", "NOT_EXPRESSIBLE_SPEC", "PARALLEL", "REPEATS_BEFORE_WRAP_UP", "RESULT_FORMS",
-           "STOP_RULES", "WRAP_UP_NOTE", "Checker", "Session", "Verdict", "cited", "drive", "handles_exist",
+           "STOP_RULES", "UNFINISHED", "FINAL_CALLS", "FINAL_NOTE", "WRAP_UP_NOTE", "Checker", "Session", "Verdict", "cited", "drive", "handles_exist",
            "identity", "notices", "repeat_refusals", "resume", "specs_for", "start", "wrapped"]
