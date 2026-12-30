@@ -14,8 +14,8 @@ Two rules govern everything below: **the model drafts, deterministic code
 grades**, and **no LLM sits on the critical path of any safety check**. Every
 gate here is plain Python — set-membership, regex, and arithmetic comparisons
 against the source card — not a "does this look right?" prompt. That holds for
-every query-construction path, including the one where a model writes the query
-(§9).
+every query-construction path of the pipeline, including the one where a model writes the query
+(§9). The agent loop does not go through these gates, because it has no query to check: §10.
 
 ## 1. Plan-level limits (source card + planner gate)
 
@@ -113,10 +113,14 @@ Even a gate-approved query runs under further, independent constraints:
 |---|---|---|---|
 | Read-only access | Neo4j | Session opened in `neo4j.READ_ACCESS` mode (`cypher/connector.py`) | Neo4j server (protocol level) |
 | Per-query timeout | Neo4j | `Query(query, timeout=…)` from `limits["query_timeout_ms"]` | Neo4j driver |
-| Row capping | Neo4j | Result loop breaks at `max_rows` | Application |
+| Row capping | Neo4j | Result loop breaks at `max_rows`; the result says that more rows exist | Application |
 | Per-query timeout | Gremlin | `.result(timeout=…)` (`gremlin/connector.py`) | Gremlin client |
 | Row capping | Gremlin | Rows sliced to `max_rows` after return, on top of the injected `.limit()` | Application (belt-and-suspenders) |
 | Thread isolation | Gremlin | All gremlin-python calls on a dedicated single-worker thread | `ThreadPoolExecutor` |
+
+A capped result is never passed off as whole: the specialist adds a `ceiling` trace and marks
+the result `partial` (`utils/specialists/base.py`). When exactly the cap came back, it asks
+for one more row to find out.
 
 Read-only access is the one check enforced by the database itself; every other
 execution-layer constraint is Ariadne's connector code around the driver call.
@@ -218,6 +222,28 @@ empty draft the gate rejects with a recorded reason. It is **off by default**
 and exists to be measured against (EXP-2026-08-008, EXP-2026-09-002); leave it
 false on any path whose answer anybody will read.
 
+## 10. The agent loop
+
+`--ask`, the workbench's Agent switch, the Python interface and the MCP server run `utils/agent/`, not the pipeline. No
+tool takes a query, so the model has none to write.
+
+| Protection | How | Where |
+|---|---|---|
+| Only typed calls | Every argument is checked against the card: labels, links, directions, properties, operators. A call that cannot be repaired is refused before it reaches a store | `utils/agent/tools.py`, `utils/agent/coerce.py` |
+| Fixed query shapes | Code writes the query. Names of labels, links and properties must be plain identifiers; values are sent as parameters | `utils/agent/exact.py` |
+| Read-only session | Neo4j sessions open with READ access. Gremlin has no such mode; there the fixed shapes hold | `utils/agent/exact.py` |
+| Bounds | 60 seconds a query, 2,000,000 entries a set (one that is cut is marked incomplete), 16 model calls and 600 seconds a run | `utils/agent/exact.py`, `utils/agent/contracts.py` |
+| Bounded views | The model sees a sample of a set, and at most 20,000 characters of one entry's values | `utils/agent/view.py`, `utils/agent/tools.py` |
+| Answer checks | Cited sets, identifiers and values must come from this run | `utils/agent/validator.py` |
+| MCP server | Without `--http` it listens on nothing; with it, on 127.0.0.1 only, and it refuses requests addressed to another host | `utils/mcp_server/server.py` |
+
+**Known gap: planted text.** Names and descriptions in a graph reach the model. Text written for it made the agent carry out a look-up in 135 of 250
+runs, and in 67 with `ARIADNE_UNTRUSTED_WRAP=1` (EXP-2026-12-024). The switch is off by default, because it missed its gate. The look-ups only read, but the
+answer can be wrong. Do not point the agent at a graph that people you do not trust can write to.
+
+The study's free-query ways (`utils/study/guard.py`) let a model write queries, behind a check of their own. They are not reachable from any
+shipped entry point.
+
 ## Configuration reference
 
 | Variable | Default | Effect |
@@ -228,6 +254,7 @@ false on any path whose answer anybody will read.
 | `SPECIALIST_LLM_QUERY_BUILDER` | `false` | A model writes the query string; the gate still validates it (§9). Baseline only |
 | `NEO4J_URI` / `NEO4J_USER` / `NEO4J_PASSWORD` | `bolt://localhost:5456` / `neo4j` / `password` | Neo4j connection (env is the source of truth; the card's `connection` block is informational, see `docs/source_cards.md`) |
 | `GREMLIN_URI` | `ws://localhost:6455/gremlin` | Gremlin connection |
+| `ARIADNE_UNTRUSTED_WRAP` | off | The agent marks the graph's text as data (§10) |
 
 ## Key files
 

@@ -6,6 +6,9 @@ Neo4j for ATT&CK, Gremlin over a Gremlin Server for CAPEC); this guide is
 written for the third: an openCypher- or GQL-speaking backend added the same
 way. It assumes no prior familiarity with the codebase.
 
+**A new graph on Neo4j or Gremlin needs none of this.** Any dataset with a source card is served by the specialist its
+card's `runtime_backend` names; see [Other graphs](commands.md#other-graphs). This guide is for a new *language*.
+
 ## The architecture claim
 
 **A new specialist is four language-specific implementations dropped onto one
@@ -101,7 +104,7 @@ Then author the card-enrichment block:
   (`card_enrichment.py`, `disallowed_clauses`: `CREATE`, `MERGE`,
   `DELETE`, `DETACH DELETE`, `SET`, `REMOVE`, `DROP`, `LOAD CSV`, `FOREACH`,
   `CALL {`) and `_GREMLIN_SAFETY` (`card_enrichment.py`,
-  `disallowed_steps`: `addV`, `addE`, `drop`, `property`, `sideEffect`, `io`)
+  `disallowed_steps`: `addV`, `addE`, `drop`, `property`, `sideEffect`, `io`, `mergeV`, `mergeE`)
   are the two existing templates the new validator's `violates_read_only`
   will read from (via `card.safety`). `default_safety_for_backend()`
   (`card_enrichment.py`) is where a new backend name is added.
@@ -197,6 +200,8 @@ query text is not.
 **Interface** (`utils/specialists/base.py`, `Connector` protocol):
 `connect() -> None`, `close() -> None`,
 `run(query: str, params: dict[str, Any], limits: dict[str, int]) -> list[dict[str, Any]]`.
+Return a `Rows` (`utils/specialists/rows.py`), a list that also says whether it was cut at the row cap: true, false, or
+unknown when exactly the cap came back, and the scaffold then asks for one row more.
 Bounded, read-only execution; the scaffold expects an `ExecutionError`
 (`utils/specialists/errors.py`) on any backend failure, never an uncaught
 exception.
@@ -258,15 +263,15 @@ pattern verbatim.
   needs its own URI (and auth fields, if required) added to this dataclass
   and to `from_env()` (`config.py`), which reads each field from an env
   var via `utils.config.env_str`/`env_int`.
-- **Endpoint lookup** — `endpoint_for(backend: str) -> str`
-  (`config.py`) is a small if/elif that returns the URI for `"neo4j"` or
-  `"gremlin"`; extend it for the new backend name.
+- **Endpoint lookup** — `endpoint_for(backend, dataset=None) -> str`
+  (`config.py`) returns the dataset's own `ARIADNE_ENDPOINT_<DATASET>` if one is
+  set, else the URI for `"neo4j"` or `"gremlin"`; extend it for the new backend name.
 - **Router entry** — `build_specialist(dataset, card, config)`
-  (`utils/specialists/__init__.py`) is a hardcoded if/elif from dataset
-  name to a lazy import of the backend's `build_<backend>_specialist()`
-  factory. This is the one line that makes the new specialist reachable at
-  all; nothing upstream (planner, federation) can route to a specialist that
-  isn't registered here.
+  (`utils/specialists/__init__.py`) names four datasets and sends any
+  other to the factory of the `runtime_backend` on its card (`neo4j` or
+  `gremlin`). A new backend needs a branch there with a lazy import of its
+  `build_<backend>_specialist()`; nothing upstream (planner, federation) can
+  route to a specialist that isn't registered here.
 - **Factory function** — write `build_<backend>_specialist(card, config)`
   mirroring `build_gremlin_specialist()` (`utils/specialists/gremlin/specialist.py`):
   resolve the backend's URI via `config.endpoint_for(...)`, then construct
@@ -275,7 +280,7 @@ pattern verbatim.
 - **Federation discovery** — `SpecialistRouter._specialist_for(source)`
   (`utils/specialists/federation.py`) calls `build_specialist()`
   lazily and caches the result; no separate federation-side registration is
-  needed once `build_specialist()` knows the new dataset name.
+  needed once `build_specialist()` knows the new backend.
 
 ### 4. Declare joins (only if the new specialist correlates with an existing source)
 
@@ -330,6 +335,16 @@ as safe as the new validator: the gate checks the query *string*, never the
 draft's template name, so the validator written in step 2a is what stands
 between a model-written query and the database. It stays off by default and
 exists to be measured against, not run.
+
+## The agent loop needs its own backend
+
+The four swap points serve the pipeline. The agent loop (`utils/agent/`) does not use specialists; it reads a graph through two other
+places, and a new language needs both before `--ask`, the Python interface or MCP can use it:
+
+- **Exact sets:** a class beside `CypherBackend` and `GremlinBackend` in `utils/agent/exact.py`, chosen in `backend_for`
+  (`utils/agent/tools.py`), plus a client in `utils/agent/service.py` and `utils/agent/api.py`.
+- **The operator algebra,** only if its switches are to work on the new backend: a compiler beside `utils/specialists/cypher/compile.py`
+  and `utils/specialists/gremlin/compile.py`, checked against [`operator-algebra.md`](era-2-expansion/operator-algebra.md).
 
 ## Validating the new specialist
 
