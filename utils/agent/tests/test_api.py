@@ -5,6 +5,7 @@ from __future__ import annotations
 import multiprocessing as mp
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
+from typing import Any
 
 import pytest
 
@@ -296,6 +297,35 @@ def test_a_model_or_a_store_that_is_down_is_raised(tmp_path, monkeypatch):
     monkeypatch.delenv("NEO4J_URI")
     with pytest.raises(A.StoreUnavailable, match="NEO4J_URI"):
         A._connect("attack", "neo4j")
+
+
+@pytest.mark.parametrize("backend, shared, own", [("neo4j", "NEO4J_URI", "bolt://127.0.0.1:2"),
+                                                  ("gremlin", "GREMLIN_URI", "ws://127.0.0.1:2/gremlin")])
+def test_a_graph_with_a_store_of_its_own_is_opened_there(monkeypatch: pytest.MonkeyPatch, backend: str, shared: str, own: str) -> None:
+    """Else a second graph on one kind of database would be answered from the first graph's store."""
+    from gremlin_python.driver import client as gremlin
+    from neo4j import GraphDatabase
+
+    opened: list[str] = []
+
+    def record(uri: str, *a: Any, **k: Any) -> Any:
+        opened.append(uri)
+        raise KeyError("stop")          # nothing is contacted
+
+    monkeypatch.setattr(GraphDatabase, "driver", record)
+    monkeypatch.setattr(gremlin, "Client", record)
+    monkeypatch.setenv("NEO4J_USER", "neo4j")
+    monkeypatch.setenv("NEO4J_PASSWORD", "x")
+    monkeypatch.setenv(shared, "bolt://127.0.0.1:1")
+    monkeypatch.setenv("ARIADNE_ENDPOINT_MY_GRAPH_2", own)
+    for graph in ("my-graph-2", "attack"):
+        with pytest.raises(A.StoreUnavailable):
+            A._connect(graph, backend)
+    assert opened == [own, "bolt://127.0.0.1:1"]
+    monkeypatch.delenv(shared)          # its own address is enough
+    with pytest.raises(A.StoreUnavailable, match="stop"):
+        A._connect("my-graph-2", backend)
+    assert opened[2:] == [own]
 
 
 def test_every_error_is_an_ariadne_error():

@@ -330,8 +330,8 @@ The procedure, for a dataset named `<dataset>`:
 4. Route the planner to that store, not ATT&CK's:
    `ARIADNE_ENDPOINT_<DATASET>=bolt://localhost:5461` in `.env` (upper-case,
    hyphens as underscores).
-5. Ask, with `--query` or with `--ask "…" --source <dataset>`. The Python interface and the MCP server do not
-   read `ARIADNE_ENDPOINT_<DATASET>` yet, so they cannot reach a second store. In the pipeline the graph answers through the generic `describe`/`expand` path;
+5. Ask, with `--query`, with `--ask "…" --source <dataset>`, or from another program through Python or MCP; all of
+   them read `ARIADNE_ENDPOINT_<DATASET>`. In the pipeline the graph answers through the generic `describe`/`expand` path;
    anchors resolve by name, since an imported graph has no MITRE identifier
    scheme, and no cross-source join key is declared for it.
 

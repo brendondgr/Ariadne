@@ -121,7 +121,7 @@ points, with 95% intervals.
 | What | State |
 |---|---|
 | The Neo4j connector stopped at 1,000 rows with no flag (`utils/specialists/cypher/connector.py`) | **Fixed in step 5.** The limit is still there (`max_result_rows`, 1,000 by default), but the connector says when more rows exist, and the pipeline's result is then `partial`. The agent's tools do not use this connector: a set may hold 2,000,000 entries, and one that is cut is marked incomplete. |
-| The Python interface and the MCP server read only `NEO4J_URI` and `GREMLIN_URI` (`utils/agent/api.py`) | Open. They ignore `ARIADNE_ENDPOINT_<DATASET>`, so a second graph with a store of its own is reached from the command line and the workbench, not from there. |
+| The Python interface and the MCP server read only `NEO4J_URI` and `GREMLIN_URI` (`utils/agent/api.py`) | **Fixed on 2026-12-30.** A second graph on the same kind of database was opened in the first one's store. Now `ARIADNE_ENDPOINT_<DATASET>` is read there too. |
 | `aggregate`, `group`, `rank` and `verify` are described in the catalog but not offered to the agent (`utils/agent/catalog.py`) | Open. Such a question should end as `not_expressible`. |
 | `ARIADNE_AGENT_LOOP` has no effect on `--ask`, the workbench's agent, Python or MCP | These always run the loop. The switch is read only by `answer_request` in `utils/orchestration/main.py`, which none of them calls. |
 | `ARIADNE_GROUND_DECIDER` is described in the grounding rules | No code reads it. |

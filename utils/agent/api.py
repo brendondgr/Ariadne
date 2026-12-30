@@ -50,6 +50,7 @@ from utils.agent.log import RunLog
 from utils.agent.loop import start
 from utils.agent.runner import Model, RegistryModel
 from utils.agent.tools import Tools, backend_for
+from utils.config import endpoint_override_key, endpoint_overrides
 
 REPO = Path(__file__).resolve().parents[2]
 #: The configuration the loop was measured with (EXP-2026-12-009), and the contract's own default.
@@ -124,19 +125,23 @@ def _store_fault(exc: BaseException) -> bool:
 
 
 def _connect(graph: str, backend: str) -> Any:
-    """A client for one graph's store, checked to answer and to hold something."""
+    """A client for one graph's store, checked to answer and to hold something.
+
+    A graph with an ``ARIADNE_ENDPOINT_<DATASET>`` setting is opened there, any other at its backend's shared address,
+    as on the command line and in the workbench."""
+    own = endpoint_overrides().get(endpoint_override_key(graph))
     try:
         if backend == "neo4j":
             from neo4j import GraphDatabase
 
-            client = GraphDatabase.driver(os.environ["NEO4J_URI"],
+            client = GraphDatabase.driver(own or os.environ["NEO4J_URI"],
                                           auth=(os.environ["NEO4J_USER"], os.environ["NEO4J_PASSWORD"]),
                                           notifications_min_severity="OFF")
         elif backend == "gremlin":
             from gremlin_python.driver import client as gremlin
             from gremlin_python.driver.serializer import GraphSONSerializersV3d0
 
-            client = gremlin.Client(os.environ["GREMLIN_URI"], "g", message_serializer=GraphSONSerializersV3d0(),
+            client = gremlin.Client(own or os.environ["GREMLIN_URI"], "g", message_serializer=GraphSONSerializersV3d0(),
                                     pool_size=8, max_workers=8)
         else:
             raise StoreUnavailable(f"{graph}: no client for a {backend!r} store")

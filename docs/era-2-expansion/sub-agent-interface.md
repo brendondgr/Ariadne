@@ -99,8 +99,7 @@ protection on (`ARIADNE_UNTRUSTED_WRAP=1`, off by default). The look-ups only re
 
 ## Known limits
 
-- One store for each kind of database: both ways read `NEO4J_URI` and `GREMLIN_URI`, and not `ARIADNE_ENDPOINT_<DATASET>`. Two graphs that each have a Neo4j of their own cannot be
-  opened together. `main.py --ask` and the workbench can do it.
+- All Neo4j graphs opened together need the same user and password. Each may have an address of its own (`ARIADNE_ENDPOINT_<DATASET>`); without one, `NEO4J_URI` or `GREMLIN_URI` is used.
 - It was not shown that Ariadne makes fewer confident errors than the same model writing its own queries, and it uses about 2.5 times the tokens of free Cypher ([what the study found](README.md#what-the-study-found)).
 - A calling model may not give up after `insufficient`: in 5 of 13 such runs it asked again until its turns ran out. Limit how often your program may ask.
 - The time limit is checked between steps, so a run can end a little after it.
