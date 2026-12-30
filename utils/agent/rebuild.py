@@ -32,7 +32,7 @@ from utils.agent.untrusted import Originals, render_result
 NOT_RUN = "[not run: the run stopped before this call finished]"
 
 #: Events after which nothing new was decided; a fork drops them from its tail.
-_TRAILING_NOISE = ("state", "repair", "error", "validator", "answer", "envelope")
+_TRAILING_NOISE = ("state", "repair", "error", "validator", "answer", "unchecked_text", "envelope")
 
 
 def _wire_call(c: dict[str, Any], keep: Originals | None) -> dict[str, Any]:

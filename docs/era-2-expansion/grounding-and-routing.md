@@ -180,6 +180,15 @@ look-up returns `candidates`: the entities with the longest such name first, the
 *Example.* The question says "Maple Syrup-Grade A" and the look-up asks for "Maple Syrup". Both names exist,
 so both entities are shown, "Maple Syrup-Grade A" first.
 
+**L13. A look-up without an exact match also reads the entries' other texts** (amendment 12). `resolve_entity` keeps its result, the ranked
+candidates (L7) or the refusal (L8), unchanged and first. Up to five entries found by a text follow as `in_texts`, each with the property and the sentence that matched.
+- The texts are every text property and list of texts, whatever its name, and the sentences (four words or more) inside nested records. The name and
+  `description` are left to the name index. Numbers are not read.
+- A sentence counts when it holds a searched word that the entry's name does not, and name and sentence together hold two of the searched words (one, when only one was searched).
+- A match in a text is never `found`. The kind filter applies as in L7. After an exact match nothing is added.
+
+*Example.* "recipes handed in" is no name. The entry "Harvest Fair" holds "Recipes have to be handed in to Ada Brindle by the first frost.", so it is shown with that sentence.
+
 ## 4. Choosing the relation (K)
 
 **K1. When this applies.** The shape of a question (expand, count, describe, scan, common) is
@@ -312,7 +321,7 @@ produced. The same request gives the same outcome every time.
 | the kind check ships (C2, C6) | C6 | planted wrong readings on the fresh tuning half, fitted on even base questions, judged on odd | judged half: 1 of 150 right readings rejected (0.007); 121 of 150 wrong relations caught (0.81). It does not catch a wrong entity or a reversed direction | 2026-11-26 |
 | entity-alone answers (strict setting only): 2 unexplained words | amendments 8, 9 | the same value as L11 | 1 was tried: 4 fewer wrong answers on the fresh tuning half, 9 more controls lost | 2026-11-26 |
 
-Fixed, not fitted: 8 candidates (L7); at most two options in a near-tie (K7).
+Fixed, not fitted: 8 candidates (L7); 5 entries found by a text, a sentence of four words or more, 300 characters shown (L13); at most two options in a near-tie (K7).
 
 ## 8. Rules to tests
 
@@ -347,6 +356,7 @@ exists. The files arrive with their phases:
 | L10 | `test_decider_reorders_candidates_only` |
 | L11 | `test_question_rest_must_be_accounted_for`, `test_card_and_function_words_are_explained` |
 | L12 | `test_a_name_written_only_inside_a_longer_one_is_not_decided`, `test_a_name_also_written_alone_stands`, `test_a_name_the_question_does_not_write_stands`, `test_a_longer_name_of_the_same_entity_changes_nothing`, `test_the_longest_name_is_the_one_shown` |
+| L13 | `test_a_sentence_of_an_entry_is_found_by_its_words` |
 | K1 | `test_shape_choice_unchanged` |
 | K2 | `test_only_card_options_chosen`, `test_direction_from_option` |
 | K3 | `test_card_word_accepted_without_margin`, `test_search_never_overrules_card_word`, `test_card_word_refused_when_another_relations_verb_is_written` |
@@ -463,3 +473,5 @@ exists. The files arrive with their phases:
     rule was chosen after those runs had been seen, so this is not a measured improvement. In its live
     test (EXP-2026-12-025, two graphs seen before) five of five known misses came out right, against none
     without it, and no question that was right was lost.
+12. **2026-12-29: L13 added (approved by the operator).** In a trial with real questions the words of a question stood in an entry's stored text and in no name, and
+    no look-up reached the entry. The rule was chosen after those runs had been seen. Its test is EXP-2026-12-027.
