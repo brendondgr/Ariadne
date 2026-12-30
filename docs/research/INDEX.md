@@ -116,6 +116,7 @@ that a dead end is walked into once rather than twice.
 | `EXP-2026-12-025` | 2026-12-28 | Era 2 Step 14: does reading the question again stop a shortened name from finding another entry? | complete | known_misses_right_on 5.0000 ± 0.0000 (n=1) | — | [era2-shortened-name](experiments/EXP-2026-12-025-era2-shortened-name/) |
 | `EXP-2026-12-026` | 2026-12-29 | Era 2, before Step 15: does Ariadne read an entry that is too large for the model, and a kind with 300 properties? | complete | short_and_link_pairs_right_new 12.0000 ± 0.0000 (n=1) | — | [era2-very-large-entries](experiments/EXP-2026-12-026-era2-very-large-entries/) |
 | `EXP-2026-12-027` | 2026-12-29 | Era 2, before Step 15: do four repairs end silent runs with a reason, without making right answers wrong? | complete | silent_pairs_turned_wrong 16.0000 ± 0.0000 (n=1) | — | [era2-real-questions-repair](experiments/EXP-2026-12-027-era2-real-questions-repair/) |
+| `EXP-2026-12-028` | 2026-12-30 | Era 2 Step 15: is Ariadne confidently wrong less often than the same model writing its own queries, and can one question use two databases? | complete | g1_difference -0.0037 (n=1) | — | [era2-study-main-run](experiments/EXP-2026-12-028-era2-study-main-run/) |
 | `EXP-2026-07-007` | 2026-07-26 | Arm G — generic primitives only, every hand-written template disabled | superseded → EXP-2026-08-001 | correctness 0.6388 (n=1) | C-003 | [arm-g-templates-disabled](experiments/EXP-2026-07-007-arm-g-templates-disabled/) |
 | `EXP-2026-07-010` | 2026-07-20 | First independent cross-model grading pass (the pre-fix committed baseline) | superseded → EXP-2026-07-001 | correctness 0.8946 (n=1) | C-009 | [independent-eval-baseline](experiments/EXP-2026-07-010-independent-eval-baseline/) |
 | `EXP-2026-07-011` | 2026-07-26 | Portability audit — what survives a dataset that is not MITRE | superseded → EXP-2026-08-011 | — | C-010 | [portability-audit](experiments/EXP-2026-07-011-portability-audit/) |
@@ -124,4 +125,4 @@ that a dead end is walked into once rather than twice.
 | `EXP-2026-09-002` | 2026-09-03 | On a bank covering every shape the sources support, do hand-written templates still hold? | superseded → EXP-2026-09-005 | judged_gap_generic_minus_deterministic 0.1642 ± 0.0000 (n=284) | C-023, C-012 | [expansion-bank-judged](experiments/EXP-2026-09-002-expansion-bank-judged/) |
 | `EXP-2026-12-016` | 2026-12-27 | Era 2 Step 12: asking the caller, five arms on 694 questions (pre-registered) | superseded → EXP-2026-12-023 | none (not recorded) | — | [era2-clarify-measurement](experiments/EXP-2026-12-016-era2-clarify-measurement/) |
 
-**113 experiment(s) on record.**
+**114 experiment(s) on record.**
