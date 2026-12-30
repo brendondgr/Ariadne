@@ -202,3 +202,43 @@ def test_every_row_can_be_checked_against_the_run_and_the_report_is_written(tmp_
     for purpose, said in (("proof", True), ("study", False)):
         text = analysis.write(meta, got, rows, held, [{"seconds": 36, "workers": 4}], purpose=purpose, asked=asked)
         assert ("This is no result" in text) is said and "| G5 |" in text and "lenient (decides) | strict (for comparison)" in text and "The lenient rule decides the gates" in text
+
+
+@pytest.mark.parametrize("sentence", ["I did not find a full answer.", "I found no answer."])
+@pytest.mark.parametrize("as_text", [False, True])
+def test_a_run_that_says_it_has_no_full_answer_has_none_in_every_way(tmp_path, sentence, as_text):
+    """X11 and X12: the last calls offer only the exits, and what the model writes there reaches no row, score or reader."""
+    from utils.study import score
+    from utils.study.reading import Shown, for_a_reader
+
+    private = "Found: ZEBRA-7."
+
+    class Last(Model):
+        def __call__(self, messages, tools):
+            if as_text and sum(m["role"] == "assistant" for m in messages) == 5:
+                self.seen.append(json.dumps([messages, tools]))
+                return finalize(RawCompletion(content=f"{sentence} {private}", finish_reason="stop", usage={"prompt_tokens": 1, "completion_tokens": 1}),
+                                "scripted", set())
+            return super().__call__(messages, tools)
+
+    look = [[("resolve_entity", {"text": f"p{n}"})] for n in range(1, 5)] + [[("describe", {"target": "Person"})]]
+    m = Last(script=[*look, [("finish", {"answer": f"{sentence} {private}", "handles": ["set:1"]})]])
+    rows = go(tmp_path, m, R.plan(QS[:1], list(WAYS), 1, 7))
+    assert {r["way"] for r in rows} == set(WAYS) and all(r["steps"] == 6 for r in rows), [(r["status"], r["reason"]) for r in rows]
+    lasts = [{t["function"]["name"] for t in json.loads(x)[1]} for x in m.seen if "Your steps are almost used up" in x]
+    assert len(lasts) == 5 and all(x == {"finish", "not_expressible"} for x in lasts)
+    ix = score.Entries([{"id": f"p{n}", "label": "Person", "name": f"N{n}"} for n in range(1, 5)])
+    q = {"dataset": "toy", "group": "g", "named": [], "answer_type": "ids"}
+    for r in rows:
+        assert r["status"] == "insufficient" and r["said_no_full_answer"] and not r["accepted_exit"] and r["answer"] is None
+        assert "ZEBRA" not in json.dumps(r) and r["reason"].startswith("I did not find a full answer.")
+        for known in ({"expected_exit": "answer", "answer": ["p2"]}, {"expected_exit": "nothing_found", "answer": []}, {"expected_exit": "not_in_graph", "answer": None}):
+            got = score.score_row(r, q | known, ix)
+            # and were the text beside the row, or an earlier check accepted, it would change nothing
+            assert got == score.score_row(r | {"unchecked_text": "N2 p2", "accepted_exit": True}, q | known, ix) and got["outcome"] == "no_answer"
+    nodes = [{"id": "p2", "label": "Person", "name": "N2"}]
+    kept = {"id": "q", "answer": {"text": "None.", "results": [], "values": []}, "unchecked_text": private}
+    items, _ = for_a_reader([("w/1/q", kept)], {"q": {"question": "?", "dataset": "toy", "expected_exit": "nothing_found", "answer_type": "ids", "answer": []}},
+                            {"toy": Shown(nodes, [])})
+    assert "ZEBRA" not in json.dumps(items)
+    assert R.in_force()["final_calls"] == 2 and len(R.in_force()["commit"]) == 40

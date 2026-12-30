@@ -342,3 +342,21 @@ def test_a_small_view_and_a_short_error_are_not_touched():
     assert T.bounded("no such label") == "no such label"
     long = T.bounded("e" * 90_000)
     assert len(long) <= 20_000 and "of 90,000 characters" in long
+
+
+def test_entries_found_by_text_come_as_a_query_needs_them():
+    """L13 and T8: what the look-ups add names no typed tool, and says how a query finds each entry."""
+    from utils.agent import tools as AT
+
+    tools = SimpleNamespace(backend=Backend(), store_ids_for=lambda x: [x])
+    for out in ({"ok": True, "status": "candidates", "candidates": [{"id": "p1"}], "in_texts": [{"id": "p2", "found_in": {"text": "x"}}], "in_texts_note": AT.IN_TEXTS_NOTE},
+                {"ok": False, "code": "not_in_card", "fix": AT.ENTRIES_HINT, "entries": [{"id": "p1"}, {"id": "p2"}]},
+                {"ok": False, "code": "empty", "fix": AT.NO_ENTRIES_HINT, "in_texts": [{"id": "p3"}]}):
+        got = W._lookup(lambda out=out, **kw: out, SimpleNamespace(get=lambda h: None), tools)(text="x")
+        assert "expand" not in json.dumps(got)
+        assert all(c["in_a_query"] == f"id = '{c['id']}'" for k in ("candidates", "in_texts", "entries") for c in got.get(k, []))
+
+
+def test_every_way_finishes_with_the_argument_answer():
+    for spec in (L.FINISH_SPEC, W.FREE_FINISH):
+        assert "answer" in spec["function"]["parameters"]["properties"] and "answer" in spec["function"]["parameters"]["required"]

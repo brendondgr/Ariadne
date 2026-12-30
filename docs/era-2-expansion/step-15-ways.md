@@ -42,6 +42,8 @@ Written 2026-12-29, before any question of the study was asked. The code is `uti
   query, so the free prompt asks the model to run its query for each such entry and to cite each result.
 - **Way 5** has Ariadne's prompt with three changes: the sentence "You never write a query" is gone, the tool is listed, and a
   paragraph says to use it only for what the other tools cannot say.
+- **Entries found by their text** (rules L13 and T8) come with the words that find them in a query, as every other look-up of a free way does, and the hint beside them
+  names a query in place of `expand`.
 
 ## 3. The answer checks
 
@@ -104,6 +106,8 @@ question itself names may be in or out.
   right answers are therefore in it. The narrower count, without them, is reported as `confidently_wrong_no_overlap`.
 - **Refusals:** "nothing found" and "not in the graph" both count as saying that there is no answer. How often it was the expected
   one of the two is reported apart. A run that used up its budget is `no_answer`, neither right nor wrong.
+- **A run that ends with "I did not find a full answer." or "I found no answer." is `no_answer` too,** in every way. The loop, which all ways share, offers only the exits in the last
+  two model calls (rules X11 and X12) and ends such a run without an answer. What the model wrote then stands in the log only: it is in no row, no score and no reader's file.
 - **A result is kept up to 200,000 rows.** A longer one is recorded as capped and its answer as `partial`.
 - **Lost runs** (the model or the harness failed) are in no share and are counted. G4 leaves out every pair with a lost call.
 - **"Only if all repeats agree":** the repeats agree when some list stands in all of them. The known answer is not looked at. When they agree and still score

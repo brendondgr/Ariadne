@@ -283,7 +283,8 @@ def exit_of(row: dict[str, Any]) -> str:
         return "not_in_graph"
     if s in ("answered", "partial"):
         return "answer"
-    return "nothing_found" if row.get("accepted_exit") else "stopped"
+    # a run that said itself, in its last calls, that it has no full answer stopped without one, in every way
+    return "nothing_found" if row.get("accepted_exit") and not row.get("said_no_full_answer") else "stopped"
 
 
 def _empty_answer(row: dict[str, Any], q: dict[str, Any], entries: Entries) -> bool:

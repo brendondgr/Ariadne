@@ -32,6 +32,7 @@ from __future__ import annotations
 
 import argparse
 import contextlib
+import functools
 import hashlib
 import json
 import os
@@ -296,8 +297,17 @@ def before_v11(events: list[Any], handles: Any, tables: Any) -> dict[str, Any] |
                                 handles, tables)}
 
 
+def without_answer(events: list[Any]) -> bool:
+    """Did the run end by saying itself that it has no full answer (rule X12)? What it wrote then stays in its log."""
+    return any(e.type == "unchecked_text" for e in events)
+
+
 def queries_of(events: list[Any], handles: Any) -> list[dict[str, Any]]:
-    """Every call of a tool, with the query it ran and what came of it."""
+    """Every call of a tool, with the query it ran and what came of it. A finish that X12 kept from the caller is left out."""
+    if without_answer(events):
+        last = [e for e in events if e.type == "tool_call" and e.payload["name"] == "finish"][-1:]
+        final = next((e.seq for e in reversed(events) if e.type == "model_call"), 0)
+        events = [e for e in events if e not in last or e.seq < final]
     results = {e.payload["id"]: e.payload for e in events if e.type == "tool_result"}
     made = {r.origin.get("call"): r for r in (handles.get(h) for h in handles.handles())}
     out = []
@@ -353,7 +363,8 @@ def run_one(job: Job, graph: Any, model: Any, log_file: Path, *, steps: int, sec
                 row |= {
                     "status": env.status, "reason": env.reason,
                     # an exit the run chose and the checks accepted, not a spent budget
-                    "accepted_exit": env.status == "not_expressible" or (bool(last.get("ok")) and not env.alternatives),
+                    "accepted_exit": env.status == "not_expressible" or (bool(last.get("ok")) and not env.alternatives and not without_answer(events)),
+                    "said_no_full_answer": without_answer(events),
                     "answer": answer_of(_said(events), [s.handle for s in env.answer.sets], [v.model_dump() for v in env.answer.values],
                                         handles, tables) if env.answer else None,
                     "related": [s.model_dump() for s in env.related], "steps": len(calls), "check_calls": n5,
@@ -394,13 +405,19 @@ def clean_commit() -> str:
     return _git("rev-parse", "HEAD")
 
 
+@functools.cache
+def _head() -> str:
+    return _git("rev-parse", "HEAD")
+
+
 def in_force() -> dict[str, Any]:
-    """The switches as the code reads them now, beside what the environment says."""
+    """The switches as the code reads them now, beside what the environment says, and the code itself."""
+    from utils.agent.loop import FINAL_CALLS
     from utils.agent.readings import clarify_on
     from utils.agent.untrusted import wrap_on
     from utils.specialists.resolve.ladder import loop_ladder_on
 
-    return {"environment": {k: os.environ.get(k) for k in SWITCHES}, "shared_name_rules": clarify_on(),
+    return {"commit": _head(), "final_calls": FINAL_CALLS, "environment": {k: os.environ.get(k) for k in SWITCHES}, "shared_name_rules": clarify_on(),
             "look_up_ladder": loop_ladder_on(), "untrusted_wrap": wrap_on(),
             "v9": os.environ.get("ARIADNE_AGENT_V9", "on") != "off", "v11": os.environ.get("ARIADNE_AGENT_V11", "off") == "on"}
 

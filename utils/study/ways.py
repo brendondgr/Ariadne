@@ -68,6 +68,7 @@ def as_stored(catalog: Catalog) -> Catalog:
 
 #: Words of the look-ups that point to a typed tool, and what they say to someone who writes queries.
 _REWORDED = (("to expand or describe", "to describe, or use it in a query"),
+             ("to describe or expand", "to describe, or use it in a query"),
              ("resolve_entity or expand", "resolve_entity or a query"))
 
 
@@ -505,10 +506,10 @@ def _lookup(fn: Callable[..., dict[str, Any]], tables: TableStore, tools: Tools)
         out = _reword(out)
         if out.get("status") == "found" and len(out.get("ids") or []) <= 3:
             out["in_a_query"] = list(in_a_query(tools.backend, out["ids"]).values())
-        elif out.get("candidates"):
+        elif shown := [c for k in ("candidates", "in_texts", "entries") for c in out.get(k) or [] if isinstance(c, dict) and "id" in c]:
             # one question to the store; only an identifier it writes otherwise is looked up (on a large graph that takes long)
-            held = _held_as(tools.backend, list(dict.fromkeys(str(c["id"]) for c in out["candidates"])))
-            for c in out["candidates"]:
+            held = _held_as(tools.backend, list(dict.fromkeys(str(c["id"]) for c in shown)))
+            for c in shown:
                 c["in_a_query"] = held.get(str(c["id"])) or " or ".join(in_a_query(tools.backend, tools.store_ids_for(str(c["id"]))[:3]).values())
         elif out.get("kind") == "entity":
             out["in_a_query"] = list(in_a_query(tools.backend, tools.store_ids_for(str(out["id"]))[:3]).values())
