@@ -3,7 +3,8 @@
 **Status:** written 2026-12-06 (Era 2, Step 11, Phase B), before any loop, validator, prompt or
 route code. This document is the oracle for that code: the tests named in § 9 check the code
 against it. When the code and this text disagree, the code is wrong. A change here is a dated
-amendment (§ 10), never a silent edit.
+amendment (§ 10), never a silent edit. The code exists (`utils/agent/`) and the loop has been on by default since
+2026-12-14 (D-043). What it scored, and its known gaps: [README](README.md).
 
 **Why it is written first.** The loop is the first place a model drives the era-2 parts end to
 end. What a model cannot be trusted to supply (when to stop, what counts as an answer, what to
@@ -32,11 +33,12 @@ configuration measured on the held-out banks (EXP-2026-12-009). The shared-name 
 
 | Switch | Default | What it does |
 |---|---|---|
-| `ARIADNE_AGENT_LOOP` | on | § 6, the route. An off value (`0`, `off`, `no`, `false`) means the pipeline alone. `fallback` means the fast path first and the loop when it gives no answer. |
+| `ARIADNE_AGENT_LOOP` | on | § 6, the route. Read only by `answer_request` (`utils/orchestration/main.py`): `main.py --ask`, the workbench's agent, the Python interface and the MCP server run the loop whatever it says. An off value (`0`, `off`, `no`, `false`) means the pipeline alone. `fallback` means the fast path first and the loop when it gives no answer. |
 | `ARIADNE_AGENT_CLARIFY` | on | § 2, the shared-name rules (A). An off value (`0`, `off`, `no`, `false`): an answer that rests on a shared name is given as the model cited it. |
 | `ARIADNE_GROUND_LADDER` | unset | Unset: the ladder inside the loop's `resolve_entity`, today's look-up in the pipeline and the typed planner (Step 10's default there is unchanged). On: the ladder in both. An off value: today's look-up in both (R5). |
 | `ARIADNE_UNTRUSTED_WRAP` | off | § 5, the graph's text as data (U). An on value (`1`, `on`, `yes`, `true`) switches it on. It stays off: EXP-2026-12-017 and EXP-2026-12-024 each missed their gate on look-ups (Q67). What it costs in accuracy: EXP-2026-12-018. |
 | `ARIADNE_AGENT_V11` | off | `on`: the check that a link is not answered the wrong way round (V11), which asks the run's model. Any other value is off. |
+| `ARIADNE_AGENT_V9` | on | `off` switches rule V9 off. It exists for a measurement only. |
 
 ---
 

@@ -37,20 +37,21 @@ anything.
 
 The project's documents are split at the October pitch (2026-10-19) into two eras:
 [era 1](../era-1-challenge/README.md), what we started with, and
-[era 2](../era-2-expansion/README.md), where we're going. This record is shared by both and does not move, so this
+[era 2](../era-2-expansion/README.md), Ariadne as an agent. This record is shared by both and does not move, so this
 section says which part is which.
 
-| Era 1 — the Innovation Challenge, finished | Era 2 — the expansion, from 2026-10-20 |
+| Era 1 — the Innovation Challenge, finished | Era 2 — the agent, from 2026-10-20 |
 |---|---|
-| Experiments `EXP-2026-07-001` to `EXP-2026-09-029`: every folder in [`experiments/`](experiments/) today | Experiments numbered `EXP-2026-10-…` and later, when they exist |
+| Experiments `EXP-2026-07-001` to `EXP-2026-09-029` | Experiments `EXP-2026-11-001` to `EXP-2026-12-029`, and later ones |
 | Reports dated 2026-08-20 to 2026-09-14 ([`reports/INDEX.md`](reports/INDEX.md), first table) | [`reports/2026-10-26-latency-probe/`](reports/2026-10-26-latency-probe/RESULTS.md) (second table) |
-| [`figures/`](figures/), [`tables/`](tables/), [`history/`](history/) | — |
+| [`figures/`](figures/), [`tables/`](tables/), [`history/`](history/) | Tables stay in each experiment's own folder; none is promoted |
+| Decisions `D-001` to `D-038` | Decisions `D-039` to `D-045` |
 
 The living ledgers ([`CURRENT.md`](CURRENT.md), [`CLAIMS.md`](CLAIMS.md),
 [`DECISIONS.md`](DECISIONS.md), [`OPEN_QUESTIONS.md`](OPEN_QUESTIONS.md),
-[`RELATED_WORK.md`](RELATED_WORK.md)) span both eras. Every figure in them today was
-measured in era 1 and is still the latest of its kind; era 2 starts from those figures and
-adds to the same ledgers.
+[`RELATED_WORK.md`](RELATED_WORK.md)) span both eras. [`CLAIMS.md`](CLAIMS.md) holds era-1
+claims only so far; era 2's results are in its experiments, summed up in the
+[era-2 README](../era-2-expansion/README.md).
 
 **Not kept here:** the paper draft, venue analysis, publication plans and research prompts
 are kept privately; see [`../../AGENTS.md`](../../AGENTS.md). `EXP-2026-08-013` has its own

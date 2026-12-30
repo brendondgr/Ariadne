@@ -4,7 +4,9 @@
 is the oracle: the tests in `utils/specialists/algebra/tests/test_semantics.py` check the
 compilers against it, and the differential test checks Cypher against Gremlin. When a compiler
 and this text disagree, the compiler is wrong. A change here is a dated amendment (§ 9), never a
-silent edit.
+silent edit. The code exists (`utils/specialists/algebra/`, `utils/specialists/cypher/compile.py`, `utils/specialists/gremlin/compile.py`). The two compilers
+disagreed on 0 of 9,391 instances (EXP-2026-11-021). The typed planner is shown the operators only with `ARIADNE_ALGEBRA_CORE=1`, and the later ones
+with `ARIADNE_ALGEBRA_EXTENDED=1` as well; both are off by default (D-040). The agent loop's tools do not use the algebra.
 
 **Why it is written first.** Cypher and Gremlin agree on the easy cases and part ways on missing
 values, duplicates, ties and paths. Neither engine's default is "right": each rule below picks one
