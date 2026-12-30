@@ -89,8 +89,8 @@ No gate was set. The question author's groups by links of the starting entry hav
 
 ## Two rules measured on the way
 
-- **Shortened names (L12)** acted on 1 of 362 questions, in all nine of Ariadne's runs on it, and all nine are right. With the rule off, one of nine is scored right by the code and eight cite something and wait for a reader; they were
-  looked at and taken as right, but no verdict is on file. One case, no effect seen.
+- **Shortened names (L12)** acted on 1 of 362 questions, in all nine of Ariadne's runs on it. All nine are right refusals, and so are all nine with the rule off (eight of these by blind reading). It is one question, so no
+  conclusion follows.
 - **V11** changed 4 replies, all on one question, and no score.
 
 ## Interpretation
@@ -131,3 +131,7 @@ UV_NO_SYNC=1 uv run python docs/research/experiments/EXP-2026-12-028-era2-study-
 ```
 
 They write `data/metrics.json`, `data/audit.json` and `tables/`. The inputs are not in git (`data/POINTERS.md`).
+
+## Amendments
+
+**A-1, 2026-12-30.** The first version said that no verdict was on file for eight replies of the pass without the shortened-name rule. They are now read in: all eight are right refusals. No other figure changed.

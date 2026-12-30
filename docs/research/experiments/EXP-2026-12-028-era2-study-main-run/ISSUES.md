@@ -20,10 +20,10 @@
 **Cause:** the packet was made before those verdicts were read in.
 **Resolution:** none; `data/audit.py` draws the packet again and checks that it is the same.
 
-## 2026-12-30 — No verdicts on file for the pass without the shortened-name rule
-**Impact:** eight of its nine replies are scored "needs reading". That they are right was seen by reading, not recorded.
-**Cause:** no verdict file was made for these replies.
-**Resolution:** said in RESULTS.md.
+## 2026-12-30 — The verdicts of the pass without the shortened-name rule were missing at first
+**Impact:** the first version of this record left eight of its nine replies open. Read blind, all eight are right refusals.
+**Cause:** the verdict file was made only after the record was first committed.
+**Resolution:** `data/measure.py` reads the file; RESULTS.md, A-1.
 
 ## 2026-12-30 — The title of the main run's report is wrong
 **Impact:** none on figures. The report of the main run is headed "one question over two graphs, three layouts".

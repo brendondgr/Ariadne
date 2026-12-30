@@ -124,9 +124,12 @@ def shortened_names():
             if any('"L12"' in p for (p,) in db.execute("select payload from events where type='tool_result'")):
                 hit[logs[k]] += 1
     on = [x["outcome"] for x in load(RUNS / "main/scores.json")["scored"] if x["id"] in hit and x["way"].startswith("ariadne")]
-    off = [x["outcome"] for x in load(RUNS / "shortname-off/scores.json")["scored"]]
+    said = load(ARMS / "shortname-verdicts.json")
+    unread = load(RUNS / "shortname-off/scores.json")["scored"]
+    off = [said[f"{x['way']}/{x['repeat']}/{x['id']}"] if x["outcome"] == "needs_reading" else x["outcome"] for x in unread]
     return {"runs of Ariadne whose log was read": read, "questions it acted on": len(hit), "runs it acted in": sum(hit.values()),
-            "outcomes of these runs": dict(Counter(on)), "outcomes with the rule off, before any reading": dict(Counter(off))}
+            "outcomes of these runs": dict(Counter(on)), "with the rule off, blind reading": dict(Counter(said.values())),
+            "outcomes with the rule off": dict(Counter(off))}
 
 
 def pct(x):
