@@ -113,3 +113,13 @@ Check 3, the live pass:
 - **M3': the rule is open and will be set by the operator.** No M3' figure is computed or looked at before the rule is written here. Until then no count of wrong or silent replies by arm is printed.
 - **Reading:** one blind reader as before, without the arms, reads what the fixed rule leaves open and 145 other replies without an answer of both arms (`data/reader_packet.py OUT --safe`, seed 20261229). The key stays closed until the rule is written.
   The closing replies are not read, because no word of the model is in them.
+
+**The rule for M3', written on 2026-12-29 after the live pass and the blind reading, and before the key was opened.** The operator chose to count both directions (control board, s15-61). Checks 1, 2 and 4 and M4' were known by then;
+no figure of M3' was.
+
+- **Turned wrong:** silent in most old rounds and wrong in most new rounds. **Turned back:** wrong in most old rounds and silent in most new rounds. Silent and wrong are defined as in `data/read_live.py`, over all 188 silent pairs.
+- **Pass:** not more pairs turned wrong than back, or the two-sided sign test gives p of at least 0.05. **Fail:** more turned wrong than back, and p below 0.05. Then the work stops, with no further version.
+- **Reported beside it, without a limit:** the one-way share against the old 5%, the same counts for the 101 alone, the wrong replies by arm, and the forecast.
+- A pass cannot rule out a small difference between old and new.
+
+Computed by `data/both_ways.py`, which was committed together with this rule.
