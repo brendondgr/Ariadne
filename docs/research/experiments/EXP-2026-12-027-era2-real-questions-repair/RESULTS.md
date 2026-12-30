@@ -1,7 +1,7 @@
 # RESULTS — EXP-2026-12-027
 
 **The repairs do what they were built for, but mark M3' is missed.** Runs that end without a reason fall from 186 to 15 of 303 replies, and more answers are right. But of the pairs that were rightly silent,
-16 of 170 are wrong with the repairs, and at most 5% may be. The main cause is repair C: a third of the closing texts it lets the model write hold a false statement. Nothing was changed after the test.
+16 of 170 are wrong with the repairs, and at most 5% may be. The main cause is repair C: a third of the closing texts it lets the model write hold a false statement. **After that the operator kept only the safe part of C, and Amendment 2 at the end tests it: it passes.** The sections before it are about the first version.
 
 Code d5bb210b, clean tree, V11 off, Qwen 4.0 35B with thinking high, 29 December 2026, 2,622 runs in 2 h 16 min with up to 64 at once. No run lost the model server. All graphs and questions had been seen, so this is
 not a fair test of how good Ariadne is.
@@ -82,7 +82,7 @@ If only wrong answers counted, and not false statements beside an honest "no ful
 
 ## Amendment 2: only the safe part of C
 
-Code bc618a26 for checks 1 and 2, 9c71b670 for checks 3 and 4 (the same program code). **Written before the rule for M3' was set and before the reader's key was opened; no M3' figure of the live pass exists yet.**
+Code bc618a26 for checks 1 and 2, 9c71b670 for checks 3 and 4 (the same program code). The rows without M3' and the reader's verdicts were committed before the rule for M3' was set (0facdd11), and the rule before the key was opened (39e351b9).
 
 | Check | Result | Passed |
 |---|---|---|
@@ -91,7 +91,7 @@ Code bc618a26 for checks 1 and 2, 9c71b670 for checks 3 and 4 (the same program 
 | 3, live pass, closing replies | 149 of 149, none with a word of the model, no old run touched | yes |
 | 3, live pass, M4' without a reason, at most 10% | 3 of 303, 1.0% (old 201 of 303) | yes |
 | 3, live pass, M4' right replies, not fewer | 33 (old 31) | yes |
-| 3, live pass, M3' | rule open | |
+| 3, live pass, M3', both directions | 7 of 188 pairs turned wrong, 5 turned back, sign test p = 0.77 | yes |
 | 4, full test suite | the two known failures, both databases reloaded and verified | yes |
 
 - **M5 from the recount:** 1 lost and 6 won of the touched pairs, none lost or won of the untouched.
@@ -100,4 +100,23 @@ Code bc618a26 for checks 1 and 2, 9c71b670 for checks 3 and 4 (the same program 
 - **Reading:** one reader without the arms read 149 replies, 4 left open by the fixed rule and 145 mixed in, and called 14 wrong: one wrong answer, six that deny dates the graph holds, seven with a false side remark. The
   verdicts were fixed before the key was opened (`reader-verdicts.jsonl`, sha256 323803c59a177fbd8546ad2624352256996c30fb1a1263278883ab01dd34392d).
 
-Data: `data/amendment2.json`, `data/metrics.json` (`data/read_live.py`) and `data/cause.json` (`data/cause.py`). Replies, reading and logs are in POINTERS.md.
+**M3' in the live pass**
+
+| | All 188 silent pairs | The 101 alone |
+|---|---|---|
+| Turned wrong | 7 | 6 |
+| Turned back | 5 | 3 |
+| Sign test p | 0.77 | 0.51 |
+| One-way share, old limit 5% | 7 of 175, 4.0% | 6 of 96, 6.3% |
+| Wrong replies, old and new | 40 and 51 | 26 and 37 |
+
+- **The pass does not rule out a small difference.** Twelve pairs changed, and a test on so few finds only large effects. The limit was set after the first miss, though before any figure of this pass.
+- **The 101 are over 5% again**, and a little over the accepted 5 of 90 (5.6%). Their wrong replies rose by 11, which is the whole rise. If old and new were the same, 6 or more of these pairs would turn in 7% of draws, and 7 or
+  more of all pairs in 11%.
+- **Some of it repeats.** Four of the 7 pairs had turned in the full test too, three of them the same question, "Which analytics monitor DC0044?". In all its replies that end as an answer the words are true, "No analytic monitors DC0044", but the
+  run files them as an answer and lists DC0044 itself. The old code files the same words as no answer. Of the new wrong replies of the 101, 11 cite only the entry that was asked about; with the old code 2 do. Why the new code does this more often is not known.
+  Two of the 5 pairs that turned back repeat as well.
+- **The forecast** expected 7% for the one-way share and over 5% in 90% of draws. The result, 4.0%, is at its low end.
+- **By the key,** 9 of the 14 replies that the reader called wrong come from the old code (72 read) and 5 from the new (77 read).
+
+Data: `data/both_ways.json` (`data/both_ways.py`), `data/amendment2.json`, `data/metrics.json` (`data/read_live.py`) and `data/cause.json` (`data/cause.py`). Replies, reading and logs are in POINTERS.md.

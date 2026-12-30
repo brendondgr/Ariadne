@@ -19,3 +19,8 @@
 **Impact:** the 101 miss it although no harm is shown there (7 of 90, as many or more by chance in 34% of draws).
 **Cause:** whether the model files a true "there is none" as an answer or as no answer changes from run to run, with the old code too. The limit was set without measuring that.
 **Resolution:** reported beside the mark. The limit stays as written.
+
+## 2026-12-29 — A true "there is none" is filed as an answer more often with the new code (open)
+**Impact:** in the live pass of Amendment 2 the 101 have 37 wrong replies against 26; four of the 7 pairs that turned wrong had turned in the full test too. The words are true where they were read; the reply lists the asked entry as its result.
+**Cause:** not known.
+**Resolution:** none. The rule for M3' is met, and no further version is made.
