@@ -90,3 +90,21 @@ python3 ~/.cache/ariadne-locks/model_slots.py --chat coordinator --max 32 -- \
 It starts each graph's own pair of stores, makes the questions, writes a pack for the checker and stops the pair. Run again with the verdicts
 in place, it applies them and seals `docs/evaluation/banks/study-closed-<graph>/`, or asks for the second reading first. The
 bank has the format of the study's runner. `--try --out DIR` does the same for an opened graph, outside the banks.
+
+## 9. The try
+
+2026-12-30, on northwind, a graph opened long ago. It is no result; its output was thrown away.
+
+| Line | At most | Made |
+|---|---|---|
+| Answerable | 40 | 40 |
+| Harder | 12 | 12 |
+| Empty | 8 | 1 |
+| Not in the graph | 6 | 6 |
+
+- **Few empty questions.** The frozen generator takes at most one for each kind of link, and only where some entry has none. A graph with few kinds of
+  links, or where nearly every entry has one, gives few. That was known before the closed graphs were opened, and the rule stays: no kind is filled up from another.
+- **35 different facts in 59 questions.** One fact stood in up to four wordings. The generator does that by design; `distinct_facts` reports it.
+- **Checks:** all known answers were the same in the files and in both stores. One question was dropped as a repeat and five because the wording didn't say which entry it
+  means. An independent agent read 17 of the 59: 14 were fine and 3 were worded the wrong way round. A second agent found the 3 new wordings right.
+- The runner's own reader and scorer took all 59 questions.

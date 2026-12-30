@@ -20,7 +20,8 @@ Write one line of JSON per question to the file in `write_to`:
 
 `{"id": "...", "verdict": "ok" | "reword" | "drop", "reason": "...", "wording": "...", "note": "..."}`
 
-- `ok`: one reading, it is the one in `means`, and the known answer is right. A plain or slightly stiff wording is `ok`. So is an odd subject.
+- `ok`: one reading, it is the one in `means`, and the known answer is right. A plain or slightly stiff wording is `ok`. So is an odd subject. A loose
+  everyday word for a link is `ok` as long as no other link of the graph fits it as well or better.
 - `reword`: the known answer is right for `means`, and a better wording fixes the fault. Give the whole new question in `wording`. Name the entry
   exactly as the question did. Don't change what is asked for.
 - `drop`: the known answer is wrong, the thing is in the graph after all, or no wording fixes it.
