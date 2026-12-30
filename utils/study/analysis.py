@@ -70,9 +70,9 @@ def _shares(lenient: dict[str, Any], strict: dict[str, Any]) -> list[str]:
     def both(w: str, k: str) -> str:
         return f"{_n(lenient[w][k])} / {_n(strict[w][k])}"
 
-    return _table(["way", "runs", "exact", "confidently wrong", "of these with nothing right", "answered", "exact of answered", "right that there is none",
+    return _table(["way", "runs", "right in all", "exact", "confidently wrong", "of these with nothing right", "answered", "exact of answered", "right that there is none",
                    "wrongly none", "steps", "tokens", "seconds"],
-                  [[w, s["runs"], both(w, "exact"), both(w, "confidently_wrong"), _n(s["confidently_wrong_no_overlap"]), _n(s["answered"]),
+                  [[w, s["runs"], both(w, "right"), both(w, "exact"), both(w, "confidently_wrong"), _n(s["confidently_wrong_no_overlap"]), _n(s["answered"]),
                     both(w, "exact_of_answered"), _n(s["right_not_in_graph"]), _n(s["wrong_not_in_graph"]), _n(s["steps"], 2), _n(s["tokens"], 0), _n(s["seconds"], 1)]
                    for w, s in lenient.items()])
 
@@ -101,11 +101,32 @@ def _gates(lenient: dict[str, Any], strict: dict[str, Any]) -> list[str]:
     return _table(["gate", "asks", "lenient (decides)", "strict (for comparison)"], [[g, GATE[g], _gate(lenient[g]), _gate(strict[g])] for g in GATE])
 
 
+def _differences(lenient: list[dict[str, Any]], strict: list[dict[str, Any]]) -> list[str]:
+    return _table(["way", "minus", "share", "lenient", "strict"], [
+        [a["a"], a["b"], a["measure"].replace("_", " "), *(f"{x['difference']:+.3f} [{x['low']:+.3f}, {x['high']:+.3f}]" for x in (a, b))]
+        for a, b in zip(lenient, strict, strict=True)])
+
+
+def _needed(scores: dict[str, Any]) -> list[str]:
+    """The mark that was fixed before the runs: it has to hold before and after the second reading."""
+    second = scores.get("after_second_reading")
+    seen = [("by the rule", scores["main"]["needed"], scores["strict"]["needed"], scores["final"])]
+    if second:
+        seen.append(("after the second reading", second["needed"], second["strict"]["needed"], scores["final"] and not second["unread"]))
+    holds = len(seen) == 2 and all(final and a["holds"] for _, a, _, final in seen)
+    said = "It holds." if holds else "**It does not hold.**" if any(final and not a["holds"] for _, a, _, final in seen) else "It isn't settled yet: replies still have to be read."
+    return ["## Is Ariadne needed for two databases?", "", "The mark, fixed before the runs: over two databases Ariadne is right in all in more runs than the model that writes "
+            "its own queries, with the whole 95% interval above 0, under the lenient rule, before and after the second reading. " + said, "",
+            *_table(["two-engines minus free-two-engines, right in all", "lenient (decides)", "strict (for comparison)", "all replies read"], [
+                [name, *(f"{x['difference']:+.3f} [{x['low']:+.3f}, {x['high']:+.3f}], {x['questions']} questions" for x in (a, b)), "yes" if final else "no"]
+                for name, a, b, final in seen])]
+
+
 def write(meta: dict[str, Any], scores: dict[str, Any], rows: list[dict[str, Any]], held: dict[str, list[str]], sittings: list[dict[str, Any]],
           *, purpose: str, asked: dict[str, dict[str, Any]]) -> str:
     proof, ways = purpose == "proof", {k: scores[k]["ways"] for k, _ in RULES}
     layouts = "by_links" in scores
-    out = [f"# Era 2 Step 15: {'one question over two graphs, three layouts' if layouts else 'the five ways of answering'}{', a small try' if proof else ''}", ""]
+    out = [f"# Era 2 Step 15: {'one question over two graphs' if layouts else 'the five ways of answering'}{', a small try' if proof else ''}", ""]
     if proof:
         out += ["**This is no result.** It proves that the runner, the scorer and this report work on real data. The questions come from "
                 "graphs and tuning banks that were seen while the ways were built, there are few of them, and no claim may rest on a number below.", ""]
@@ -134,11 +155,11 @@ def write(meta: dict[str, Any], scores: dict[str, Any], rows: list[dict[str, Any
             return "-" if x is None else f"{x['mean']:.2f} / {x['median']:.2f}"
 
         out += ["## Seconds, by the number of links of the starting entry", "", "Mean / median. \"Stores\" is the time the tools took, most of it in the databases.", "",
-                *_table(["links", "layout", "questions", "runs", "exact", "seconds", "model", "stores"], [
+                *_table(["links", "way", "questions", "runs", "exact", "seconds", "model", "stores"], [
                     [x["links"], x["way"], x["questions"], x["runs"], f"{_n(x['exact'])} / {_n(x['exact_strict'])}", *(both(x[k]) for k in ("seconds", "model_seconds", "tool_seconds"))]
                     for x in scores["by_links"]]),
-                *_table(["layout", "minus", "of", "difference in seconds"], [
-                    [x["a"], x["b"], "the whole run" if x["measure"] == "seconds" else "the stores",
+                *_table(["way", "minus", "of", "difference"], [
+                    [x["a"], x["b"], {"seconds": "seconds, the whole run", "tool_seconds": "seconds, the stores"}.get(x["measure"], x["measure"]),
                      f"{x['difference']:+.2f} [{x['low']:+.2f}, {x['high']:+.2f}], {x['questions']} questions"] for x in scores["seconds_between"]])]
     else:
         out += ["## Gates", "", DECIDES + " Differences are paired by question; the 95% interval draws facts.", "",
@@ -148,9 +169,9 @@ def write(meta: dict[str, Any], scores: dict[str, Any], rows: list[dict[str, Any
         out += ["The same gates if every run that needs reading were settled at its worst, and at its best:", "",
                 *_table(["gate", "lenient, worst", "lenient, best", "strict, worst", "strict, best"],
                         [[k, *(_gate(g[r][e][k]) for r in ("lenient", "strict") for e in ("at_least", "at_most"))] for k in GATE])]
-    out += ["## Paired differences", "", *_table(["way", "minus", "share", "lenient", "strict"], [
-        [a["a"], a["b"], a["measure"].replace("_", " "), *(f"{x['difference']:+.3f} [{x['low']:+.3f}, {x['high']:+.3f}]" for x in (a, b))]
-        for a, b in zip(scores["main"]["differences"], scores["strict"]["differences"], strict=True)])]
+        if scores["main"].get("needed"):
+            out += _needed(scores)
+    out += ["## Paired differences", "\"Right in all\" is exact, or a right \"it isn't there\".", "", *_differences(scores["main"]["differences"], scores["strict"]["differences"])]
     out += ["## The same question in two layouts" if layouts else "## The same question on two databases", "", *_table(["ways", "lenient", "strict"], [
         [f"{a['a']}, {a['b']}", *(f"{x['same']} of {x['pairs']}" for x in (a, b))]
         for a, b in zip(scores["main"]["agreement"], scores["strict"]["agreement"], strict=True)])]
@@ -161,7 +182,14 @@ def write(meta: dict[str, Any], scores: dict[str, Any], rows: list[dict[str, Any
         out += ["## With answer check V11", "", f"It changed {len(scores['v11_changed'])} runs.", "",
                 *_shares(scores["with_v11"]["ways"], scores["with_v11_strict"]["ways"]),
                 *_gates(scores["with_v11"]["gates"], scores["with_v11_strict"]["gates"])]
-    for part in ("dataset", "group"):
+    if second := scores.get("after_second_reading"):
+        out += ["## After the second reading", "", "A person who doesn't see the way read the replies the rule had called wrong or partly right, of all ways alike. Here "
+                "their verdict stands in place of the rule's, under both rules. The tables above don't change.", "",
+                *([f"**{len(second['unread'])} of these replies have no verdict yet** and count as before.", ""] if second["unread"] else []),
+                *_table(["way", "the rule's word -> the reader's"], [[w, ", ".join(f"{k}: {n}" for k, n in sorted(v.items())) or "-"] for w, v in second["verdicts"].items()]),
+                *_outcomes(second["ways"], second["strict"]["ways"]), *_shares(second["ways"], second["strict"]["ways"]),
+                *_differences(second["differences"], second["strict"]["differences"])]
+    for part in ("dataset", "group", "answer_type"):
         out += [f"## By {part}", "", *_table([part, "way", "runs", "exact", "confidently wrong", "needs reading"], [
             [v, w, s["runs"], *(f"{_n(s[k])} / {_n(scores[f'by_{part}_strict'][v][w][k])}" for k in ("exact", "confidently_wrong")), s["needs_reading"]]
             for v, of in scores[f"by_{part}"].items() for w, s in of.items()])]

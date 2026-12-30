@@ -11,6 +11,9 @@ ariadne-gremlin    Gremlin    Ariadne as shipped
 ariadne-cypher     Neo4j      Ariadne as shipped, and ``run_cypher``
 =================  =========  ================================================================
 
+With ATT&CK and CAPEC together there are two more (:mod:`utils.study.layouts`): :func:`open_free_graphs` for a run that writes one
+language for each of several databases, and the free Cypher way on one merged database. Both may use an earlier result in a query (``$set3``).
+
 Nothing in :mod:`utils.agent` knows of this module. The free ways use the loop's own hooks: a toolbox, a
 prompt, a checker. What is shared and what is not, with the reason for each answer check, is written in
 ``docs/era-2-expansion/step-15-ways.md``.
@@ -28,12 +31,13 @@ from typing import Any
 from utils.agent import errors as E
 from utils.agent import loop as L
 from utils.agent import prompt as P
-from utils.agent.agent import open_session
+from utils.agent.agent import _Labels, open_session
 from utils.agent.answer import composer_for
-from utils.agent.catalog import CardModel, Catalog, LabelModel, RelationModel, _fn
+from utils.agent.catalog import IMPLEMENTED, CardModel, Catalog, LabelModel, RelationModel, _fn
 from utils.agent.handles import HandleStore, SetRecord
 from utils.agent.log import Event
 from utils.agent.loop import Verdict, cited, handles_exist
+from utils.agent.multigraph import Graphs
 from utils.agent.runner import ToolBox
 from utils.agent.tools import Tools
 from utils.agent.validator import _MISSING, Validator, _Facts, _key, _same
@@ -90,13 +94,28 @@ def _say(text: str) -> str:
 # --------------------------------------------------------------------------- #
 
 
+_QUOTED = re.compile(r"""'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|//[^\n]*|/\*.*?\*/""", re.S)
+#: Where a query uses an earlier result. A quoted text or a comment is matched first, and left as it is.
+_USES_CYPHER = re.compile(_QUOTED.pattern + r"|\$(?P<set>set[_:]?(?P<n>\d+))\b", re.S)
+_USES_GREMLIN = re.compile(_QUOTED.pattern + r"|(?<![\w.])\$?(?P<set>set[_:]?(?P<n>\d+))\b(?!\s*\()", re.S)
+
+
+def _values(t: Table) -> list[Any]:
+    """The single values of the first column: what a result that holds no entries is as a list."""
+    got = [x for r in t.rows for x in leaves(r[0]) if x is not None and not isinstance(x, dict)] if t.columns else []
+    return list(dict.fromkeys(got))
+
+
 class QueryTool:
     """Runs one read-only query, keeps its whole result under a handle, and shows a bounded view of it."""
 
     def __init__(self, store: Any, backend: Any, handles: HandleStore, tables: TableStore, *, as_set: bool = False,
-                 spelt: Callable[[str], list[str]] | None = None) -> None:
+                 spelt: Callable[[str], list[str]] | None = None, lists: HandleStore | None = None, graph: str = "",
+                 elsewhere: dict[str, str] | None = None) -> None:
+        """``lists``: the sets of the run, when a query may use them (``$set3``). ``graph``: the graph it reads in a run over several, and
+        ``elsewhere`` the tool that queries each of the others."""
         self.store, self.backend, self.handles, self.tables, self.as_set = store, backend, handles, tables, as_set
-        self.spelt = spelt
+        self.spelt, self.lists, self.graph, self.elsewhere = spelt, lists, graph, elsewhere or {}
         self.name = f"run_{store.language.lower()}"
 
     @property
@@ -104,18 +123,37 @@ class QueryTool:
         lang = self.store.language
         more = (" When a column holds entries, the handle can also be used as a set in the other tools: the set of the "
                 "first such column.") if self.as_set else ""
-        return _fn(self.name, f"Run one read-only {lang} query on the graph. Returns a handle to the whole result and a "
+        if self.lists is not None:
+            more += " The query may use the entries of an earlier result or set as a list."
+        spec = _fn(self.name, f"Run one read-only {lang} query on the graph{' ' + self.graph if self.graph else ''}. Returns a handle to the whole result and a "
                    "view of it: the number of rows, the kinds of entries it holds, and the first rows. An error of the "
                    "database comes back in full." + more, {"query": {"type": "string", "minLength": 1,
                                                                 "description": f"one {lang} query"}}, ["query"])
+        if self.graph:
+            p = spec["function"]["parameters"]
+            p["properties"] = {"graph": {"type": "string", "enum": [self.graph], "description": "the graph this call reads"}, **p["properties"]}
+            p["required"] = ["graph", *p["required"]]
+        return spec
 
     def __call__(self, query: str = "", **other: Any) -> dict[str, Any]:
         lang = self.store.language
+        if self.graph and (g := other.pop("graph", self.graph)) != self.graph:      # one graph can be meant: a call without it is run
+            return E.refusal("invalid_request", f"graph: {self.name} reads only the graph {self.graph!r}",
+                             f"query {g!r} with {self.elsewhere[g]}" if g in self.elsewhere else f"send graph={self.graph!r}",
+                             [E.problem("graph", g, [self.graph])])
         if other or not isinstance(query, str) or not query.strip():
             return E.refusal("invalid_request", f"{self.name} takes one argument, query, as text", "send the query as text",
                              [E.problem("query", query or sorted(other))])
+        sent, lists, foreign = query, {}, []
+        if self.lists is not None:
+            sent, lists, foreign, unknown = self._earlier(query)
+            if unknown:
+                held = self.lists.handles()
+                return E.refusal("invalid_request", f"the query uses {', '.join(unknown)}, and this run holds no such result",
+                                 "use one you hold: " + ", ".join(held) if held else "this run holds no result yet: make one first",
+                                 [E.problem("query", unknown, held)])
         try:
-            t = self.store.run(query)
+            t = self.store.run(sent, lists) if lists else self.store.run(sent)
         except NotAllowed as exc:
             return E.refusal("invalid_request", f"the query was not run: {exc}", "write it another way and run it again",
                              [E.problem("query", "")])
@@ -124,17 +162,48 @@ class QueryTool:
                              "again", [E.problem("query", "")])
         if all(is_empty(x) for r in t.rows for x in r):
             said = "the query ran and returned no rows" if not t.rows else "the query ran and returned only empty values"
-            hints = t.hints + self._other_spellings(query)
+            hints = t.hints + self._other_spellings(query) + [
+                f"{h} holds entries of the graph {g!r}, and this query reads {self.graph!r}: carry it over with join" for h, g in foreign]
+            if self.lists is not None and (m := re.search(r"""['"]\$?set[:_]?(\d+)['"]""", query)):
+                hints.append(f"{m[0]} is only a text; without quotes, {'$' if lang == 'Cypher' else ''}set{m[1]} is the list of its entries")
             return E.refusal("empty", said, "check the direction of each link, the names, and the spelling of each value with "
                              "describe; if the query says what was asked, the graph holds nothing for it",
                              [], reason="no_rows", **({"warnings": hints} if hints else {}))
         find_entries(t, lambda texts: entries_named(self.backend, texts))
         kinds = list(dict.fromkeys(t.kinds.get(i, "") for i in t.ids))
-        rec = self.handles.put("|".join(k for k in kinds if k) or "result", t.ids, complete=not t.capped, query=query,
-                               origin={"tool": QUERY_TOOL, "rows": len(t.rows)})
+        # over several graphs a result may go through join, which takes the entries that carry the key, whichever column holds them
+        ids = list(dict.fromkeys(i for v in t.entries.values() for i in v)) if self.graph else t.ids
+        rec = self.handles.put("|".join(k for k in kinds if k) or "result", ids, complete=not t.capped, query=query,
+                               origin={"tool": QUERY_TOOL, "rows": len(t.rows), **({"lists": {k: len(v) for k, v in lists.items()}} if lists else {})})
         self.tables.put(rec.handle, t)
-        return {"ok": True, **view(rec.handle, t)}
+        return {"ok": True, **view(rec.handle, t), **({"graph": self.graph} if self.graph else {})}
 
+    def _earlier(self, query: str) -> tuple[str, dict[str, list[Any]], list[tuple[str, str]], list[str]]:
+        """``(query, lists, foreign, unknown)``: the query with each earlier result it uses written in one way, their entries, those of
+        another graph, and handles this run doesn't hold. ``$set3`` in Cypher, ``set3`` in Gremlin; ``set_3`` and ``set:3`` are taken too."""
+        assert self.lists is not None
+        cypher, held = self.store.language == "Cypher", set(self.lists.handles())
+        code = _QUOTED.sub(" ", query)
+        own = set() if cypher else set(re.findall(r"\b(set_?\d+)\s*=(?!=)", code))           # a name the script gives itself
+        lists: dict[str, list[Any]] = {}
+        foreign, unknown = [], []
+
+        def one(m: re.Match[str]) -> str:
+            if m["set"] is None or m["set"] in own:
+                return m[0]
+            name, h = f"set{m['n']}", f"set:{m['n']}"
+            if h not in held:
+                unknown.append(h)
+            elif name not in lists:
+                rec, t = self.lists.get(h), self.tables.get(h)                                  # type: ignore[union-attr]
+                lists[name] = list(rec.ids) if t is None else t.ids or _values(t)
+                g = rec.origin.get("graph")
+                if self.graph and g and g != self.graph and (t is None or t.ids):
+                    foreign.append((h, g))
+            return ("$" if cypher else "") + name
+
+        sent = (_USES_CYPHER if cypher else _USES_GREMLIN).sub(one, query)
+        return sent, lists, foreign, list(dict.fromkeys(unknown))
 
     def _other_spellings(self, query: str) -> list[str]:
         """An identifier the query writes as people do and the graph stores otherwise. The typed tools translate it."""
@@ -272,12 +341,54 @@ def notes_for(language: str, backend: Any, catalog: Catalog) -> str:
     return text.format(ids=ids) if language == "Cypher" else text.replace("{ids}", ids)
 
 
+def list_notes(tools: list[QueryTool], catalogs: list[Catalog], joins: bool) -> str:
+    """How a query uses an earlier result. Only for the ways over ATT&CK and CAPEC together."""
+    said = ["Using an earlier result in a query",
+            "- A query can use the entries of set:3 as a list, the list of their identifiers. You hold all of them, however many there are, so never write a long "
+            "list out. It works with the result of any query and with every set that a look-up" + (" or join" if joins else "") + " returned.",
+            "- If several columns of a result hold entries, the list is the first of these columns. If none does, it is the values of the first column."]
+    for t, cat in zip(tools, catalogs, strict=True):
+        own, where = [p.strip("`") for p in id_words(t.backend, cat).split("`, or where it has none `")], f" on the graph {t.graph}" if t.graph else ""
+        if t.store.language == "Cypher":
+            i = f"x.{own[0]}" if len(own) == 1 else f"coalesce({', '.join('x.' + p for p in own)})"
+            said.append(f"- In Cypher{where} write $set3: MATCH (x)-[:R]->(y:Label) WHERE {i} IN $set3 RETURN DISTINCT ...")
+        else:
+            has = [f"has('{p}', within(set3))" for p in own]
+            said.append(f"- In Gremlin{where} write set3, without $: g.V().{has[0] if len(has) == 1 else 'or(' + ', '.join('__.' + h for h in has) + ')'}.out('R')...")
+    return "\n".join(said)
+
+
+def _with_lists(notes: str) -> str:
+    """The notes on Cypher say that there are no parameters: here there is one kind."""
+    old = "there are no parameters, and"
+    if old not in notes:
+        raise ValueError("the notes on Cypher have changed: write this again")
+    return notes.replace(old, "there are no parameters but the lists of earlier results (see below), and", 1)
+
+
+def free_prompt_over(catalogs: dict[str, Catalog], specs: list[dict[str, Any]], tools: dict[str, QueryTool]) -> str:
+    """:func:`free_prompt` for a run over several graphs: both cards and the notes on both languages, and Ariadne's words on going over."""
+    langs = " and ".join(f"in {t.store.language} for the graph {g}" for g, t in tools.items())
+    head = FREE_HEAD.replace("about one graph", "about several graphs", 1).replace("the {lang} queries yourself,", f"the queries yourself, {langs},", 1)
+    several = P.SEVERAL.replace("A set belongs", "A set or result belongs", 1).replace("To use a set in", "To use one in", 1)
+    notes = [notes_for(t.store.language, t.backend, catalogs[g]) for g, t in tools.items()]
+    notes = [_with_lists(n) if t.store.language == "Cypher" else n for n, t in zip(notes, tools.values(), strict=True)]
+    if langs not in head or "several graphs" not in head or "set or result" not in several:
+        raise ValueError("the words this prompt is made from have changed: write it again")
+    return "\n\n".join([
+        head, "The graphs\n" + "\n\n".join(c.summary() for c in catalogs.values()) + "\n\n" + several,
+        FREE_HOW.format(tool=" and ".join(f"{t.name} for the graph {g}" for g, t in tools.items())),
+        "Tools\n" + "\n".join(P.tool_lines(specs)), *notes, list_notes(list(tools.values()), [catalogs[g] for g in tools], True), ANSWER_QUERY,
+        "Exits\n" + "\n".join(f"- {FREE_EXITS[e]}" for e in ("finish", "not_expressible")), P.RULES]) + "\n"
+
+
 def free_prompt(catalog: Catalog, specs: list[dict[str, Any]], tool: QueryTool, notes: str) -> str:
     """Ariadne's prompt, part for part (:func:`utils.agent.prompt.system_prompt`), for a run that writes queries."""
     lang = tool.store.language
+    more = [] if tool.lists is None else [list_notes([tool], [catalog], False)]
     return "\n\n".join([
         FREE_HEAD.format(lang=lang), "The graph\n" + catalog.summary(), FREE_HOW.format(tool=tool.name),
-        "Tools\n" + "\n".join(P.tool_lines(specs)), notes, ANSWER_QUERY,
+        "Tools\n" + "\n".join(P.tool_lines(specs)), _with_lists(notes) if more else notes, *more, ANSWER_QUERY,
         "Exits\n" + "\n".join(f"- {FREE_EXITS[e]}" for e in ("finish", "not_expressible")), P.RULES]) + "\n"
 
 
@@ -451,8 +562,9 @@ def store_for(backend: Any, catalog: Catalog) -> CypherStore | GremlinStore:
 
 
 def open_way(way: str, catalog: Catalog, backend: Any, handles: HandleStore, *, judge: Any, question: str,
-             name_dataset: str | None = None, store: Any = None) -> tuple[L.Session, Any]:
-    """The session of one way for one run, and the table store of its queries (``None`` for Ariadne as shipped)."""
+             name_dataset: str | None = None, store: Any = None, lists: bool = False) -> tuple[L.Session, Any]:
+    """The session of one way for one run, and the table store of its queries (``None`` for Ariadne as shipped). ``lists``: a free way
+    may use earlier results in a query."""
     if way not in WAYS:
         raise ValueError(f"way must be one of {sorted(WAYS)}")
     if not question:
@@ -477,7 +589,8 @@ def open_way(way: str, catalog: Catalog, backend: Any, handles: HandleStore, *, 
     cat = as_stored(catalog)
     tools = Tools(cat, backend, handles, name_dataset=name_dataset, for_loop=True, question=question)
     tables = TableStore(handles.path, handles.run_id)
-    tool = QueryTool(store or store_for(backend, cat), backend, handles, tables, spelt=tools.store_ids_for)
+    tool = QueryTool(store or store_for(backend, cat), backend, handles, tables, spelt=tools.store_ids_for,
+                     lists=handles if lists else None)
     box = ToolBox()
     for name, t in tools.toolbox().tools.items():
         if name in LOOKUPS:
@@ -490,6 +603,83 @@ def open_way(way: str, catalog: Catalog, backend: Any, handles: HandleStore, *, 
     return L.Session(box=box, handles=handles, check=check, stop_rule=check.stop_rule, system=system,
                      compose=_composer(backend, tables), finish_spec=FREE_FINISH, prompt_hash=P.prompt_hash(system),
                      offer_ask=False, wrap=False, extra={"result_form": "views"}), tables
+
+
+def open_free_graphs(catalogs: dict[str, Catalog], backends: dict[str, Any], log_path: Any, run_id: str, *, judge: Any, question: str,
+                     name_datasets: dict[str, str] | None = None, stores: dict[str, Any] | None = None,
+                     keys_between: Callable[[str, str], list[Any]] | None = None) -> tuple[L.Session, TableStore, Callable[[], None]]:
+    """A run that writes its own queries over several graphs, each in the language of its database: the free ways' look-ups, checks and
+    prompt, in the frame of :func:`utils.agent.agent.open_graphs_session`, with the same tool ``join``."""
+    if not question:
+        raise ValueError("every way is told the question (rule L12 reads it)")
+    if keys_between is None:
+        from utils.planner.join_keys import value_keys_between as keys_between
+    cats = {g: as_stored(c) for g, c in catalogs.items()}
+    whole = HandleStore(log_path, run_id)
+    own = {g: HandleStore(log_path, run_id, graph=g) for g in cats}
+    typed = {g: Tools(cats[g], backends[g], own[g], name_dataset=(name_datasets or {}).get(g), for_loop=True, question=question) for g in cats}
+    graphs, tables = Graphs(typed, whole, keys_between), TableStore(whole.path, run_id)
+    runs = {g: (stores or {}).get(g) or store_for(backends[g], cats[g]) for g in cats}
+    names = {g: f"run_{s.language.lower()}" for g, s in runs.items()}
+    if len(set(names.values())) != len(names):
+        raise ValueError("two graphs share a language: one tool can't tell them apart")
+    tools = {g: QueryTool(runs[g], backends[g], own[g], tables, spelt=typed[g].store_ids_for, lists=whole, graph=g, elsewhere=names) for g in cats}
+
+    offered, box = graphs.toolbox(IMPLEMENTED).tools, ToolBox()
+    for name in LOOKUPS:
+        box.add(offered[name].spec, _lookup_over(name, graphs, tables))
+    for t in tools.values():
+        box.add(t.spec, t)
+    box.add(offered["join"].spec, _join(graphs))
+    box.add(FREE_NOT_EXPRESSIBLE, lambda **kw: {"ok": True})        # an exit: the loop handles it
+
+    # the checks read every graph of the run, as Ariadne's do
+    def held(text: str) -> tuple[str, ...]:
+        return tuple(dict.fromkeys(i for t in typed.values() for i in Validator.for_tools(t)._held(text)))
+
+    def stored(written: str) -> tuple[str, ...]:
+        return tuple(dict.fromkeys(i for t in typed.values() for i in t.store_ids_for(written)))
+
+    def value(written: str, prop: str) -> Any:
+        return next((v for t in typed.values() if (v := t.whole_value(written, prop)) is not None), None)
+
+    check = FreeValidator(_Labels(cats), held_ids=held, store_ids=stored, judge=judge, whole=value)  # type: ignore[arg-type]
+    check.tables = tables
+    system = free_prompt_over(cats, L.specs_for(box, False, finish_spec=FREE_FINISH), tools)
+    session = L.Session(box=box, handles=whole, check=check, stop_rule=check.stop_rule, system=system, compose=_composer(dict(backends), tables),
+                        finish_spec=FREE_FINISH, prompt_hash=P.prompt_hash(system), offer_ask=False, wrap=False,
+                        extra={"result_form": "views", "graphs": list(cats)})
+
+    def close() -> None:
+        for s in (whole, *own.values()):
+            s.close()
+
+    return session, tables, close
+
+
+def _lookup_over(name: str, graphs: Graphs, tables: TableStore) -> Callable[..., dict[str, Any]]:
+    """A look-up of a free way, in a run whose calls name their graph."""
+    ask = graphs._call(name)
+
+    def call(graph: Any = None, **kw: Any) -> dict[str, Any]:
+        if graph not in graphs.tools:
+            return ask(graph=graph, **kw)
+        out = _lookup(lambda **k: ask(graph=graph, **k), tables, graphs.tools[graph])(**kw)
+        return {**out, "graph": graphs.graph_of(out["handle"]) or graph} if out.get("ok") and out.get("handle") else out
+
+    return call
+
+
+def _join(graphs: Graphs) -> Callable[..., dict[str, Any]]:
+    """Ariadne's ``join``. Its advice names ``expand``, and a set it makes comes with the words that find its entries in a query."""
+    def join(set: Any = None, to_graph: Any = None) -> dict[str, Any]:  # noqa: A002 - the tool's own name
+        out = graphs.join(set=set, to_graph=to_graph)
+        if not out.get("ok"):
+            return {**out, "fix": re.sub(r"^expand to (.+?) first, then join that set", r"query for \1 first, then join that result", str(out.get("fix") or ""))}
+        ids = list(graphs.handles.get(out["handle"]).ids)
+        return {**out, "in_a_query": list(in_a_query(graphs.tools[to_graph].backend, ids).values())} if len(ids) <= 3 else out
+
+    return join
 
 
 def _lookup(fn: Callable[..., dict[str, Any]], tables: TableStore, tools: Tools) -> Callable[..., dict[str, Any]]:
@@ -518,5 +708,5 @@ def _lookup(fn: Callable[..., dict[str, Any]], tables: TableStore, tools: Tools)
     return call
 
 
-__all__ = ["FREE", "QUERY_TOOL", "WAYS", "FreeValidator", "QueryTool", "TableValidator", "as_stored", "free_prompt", "mixed_prompt",
+__all__ = ["FREE", "QUERY_TOOL", "WAYS", "FreeValidator", "QueryTool", "TableValidator", "as_stored", "free_prompt", "mixed_prompt", "open_free_graphs",
            "open_way", "store_for"]

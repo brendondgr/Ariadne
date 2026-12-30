@@ -517,7 +517,7 @@ def cmd_run(a: argparse.Namespace) -> int:
     from utils.agent.runner import RegistryModel
     from utils.config import load_env
     from utils.llm import registry
-    from utils.study.layouts import LAYOUTS
+    from utils.study.layouts import CROSS_WAYS, FOUR
     from utils.study.score import question
     from utils.study.tables import ROW_CAP, TIMEOUT_S
     from utils.study.ways import WAYS
@@ -527,9 +527,9 @@ def cmd_run(a: argparse.Namespace) -> int:
     if not (slots := int(os.environ.get("ARIADNE_MODEL_SLOTS") or 0)):
         raise SystemExit("run this under model_slots.py, which sets how many requests may run")
     os.environ["ARIADNE_AGENT_V11"] = a.v11
-    a.ways = a.ways or list(LAYOUTS if a.cross else WAYS)
-    if set(a.ways) - set(LAYOUTS if a.cross else WAYS):
-        raise SystemExit("the layouts belong to --cross, and the ways of answering to a run without it")
+    a.ways = a.ways or list(FOUR if a.cross else WAYS)
+    if set(a.ways) - set(CROSS_WAYS if a.cross else WAYS):
+        raise SystemExit("the ways over two graphs belong to --cross, and the ways of answering to a run without it")
     questions = read_questions(a.questions, cross=a.cross, links_field=a.links_field)
     for q in questions:
         question(q)                                         # a file the scorer cannot read is found now, not after the run
@@ -588,7 +588,7 @@ def cmd_score(a: argparse.Namespace) -> int:
     out, meta, asked, rows, graphs = _scored(a)
     questions = {i: question(q) for i, q in asked.items()}
     entries = {d: entries_of(d, graphs) for d in {q["dataset"] for q in questions.values()}}
-    result = report(rows, questions, entries, json.loads(Path(a.read).read_text()) if a.read else None)
+    result = report(rows, questions, entries, *(json.loads(Path(p).read_text()) if p else None for p in (a.read, a.second)))
     result["runs"] = {"expected": len(questions) * len(meta["ways"]) * meta["repeats"], "made": len(rows),
                       "tried_twice": sum(r["try"] > 1 for r in rows)}
     (out / "scores.json").write_text(json.dumps(result, indent=1, sort_keys=True, default=str) + "\n")
@@ -610,19 +610,20 @@ def cmd_score(a: argparse.Namespace) -> int:
 
 def cmd_export(a: argparse.Namespace) -> int:
     """The runs that need reading, for a person who does not see what made them; the key goes into a second file."""
-    from utils.study.reading import READER, for_a_reader
-    from utils.study.score import question, read_key, score_row, without_v11
+    from utils.study.reading import READER, SECOND, SHOWN, SHOWN_SECOND, for_a_reader
+    from utils.study.score import missed, question, read_key, score_row, without_v11
 
     out, _, asked, rows, graphs = _scored(a)
     shown = {d: entries_of(d, graphs, shown=True) for d in {asked[r["id"]]["dataset"] for r in rows}}
     todo = []
     for r in rows:
         q = asked[r["id"]]
-        for v11, x in ((False, without_v11(r)), *(((True, r),) if r.get("without_v11") else ())):
-            if score_row(x, question(q), shown[q["dataset"]].entries)["outcome"] == "needs_reading":
+        for v11, x in ((False, without_v11(r)), *(((True, r),) if r.get("without_v11") and not a.missed else ())):
+            s = score_row(x, question(q), shown[q["dataset"]].entries)
+            if missed(s) if a.missed else s["outcome"] == "needs_reading":
                 todo.append((read_key(r, v11), x))
-    items, key = for_a_reader(todo, asked, shown)
-    a.to.write_text(json.dumps({**READER, "items": items}, indent=1, ensure_ascii=False) + "\n")
+    items, key = for_a_reader(todo, asked, shown, most=SHOWN_SECOND if a.missed else SHOWN)
+    a.to.write_text(json.dumps({**(SECOND if a.missed else READER), "items": items}, indent=1, ensure_ascii=False) + "\n")
     a.key.write_text(json.dumps(key, indent=1) + "\n")
     print(f"{len(items)} items in {a.to}; the key, which the reader should not open, in {a.key}")
     return 0
@@ -837,13 +838,14 @@ def cmd_tryset(a: argparse.Namespace) -> int:
 
 
 def main(argv: list[str] | None = None) -> int:
-    from utils.study.layouts import LAYOUTS
+    from utils.study.layouts import CROSS_WAYS
     from utils.study.ways import WAYS
 
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
     r = sub.add_parser("run")
-    r.add_argument("--ways", nargs="+", choices=[*WAYS, *LAYOUTS], help="default: the five ways, or with --cross the three layouts")
+    r.add_argument("--ways", nargs="+", choices=[*WAYS, *CROSS_WAYS],
+                   help="default: the five ways; with --cross the model's own queries and Ariadne, on two databases and on one")
     r.add_argument("--repeats", type=int, default=3)
     r.add_argument("--seed", type=int, required=True)
     r.add_argument("--steps", type=int, default=16, help="model calls of one run (the loop's measured setting)")
@@ -853,10 +855,12 @@ def main(argv: list[str] | None = None) -> int:
     r.set_defaults(fn=cmd_run)
     s = sub.add_parser("score")
     s.add_argument("--read", help='what a person decided for runs that need reading: {"<way>/<repeat>/<id>": "exact|partly|wrong|right_refusal"}')
+    s.add_argument("--second", help="the same for runs the rule called wrong or partly right (export --missed): a second set of tables")
     s.set_defaults(fn=cmd_score)
     x = sub.add_parser("export")
     x.add_argument("--to", type=Path, required=True, help="the file for the reader")
     x.add_argument("--key", type=Path, required=True, help="the file that says which run each item is")
+    x.add_argument("--missed", action="store_true", help="every run the rule called wrong or partly right, in place of those that need reading")
     x.set_defaults(fn=cmd_export)
     m = sub.add_parser("import")
     m.add_argument("--read-file", type=Path, required=True)

@@ -108,7 +108,8 @@ class CypherStore:
             return v
         return v.iso_format() if hasattr(v, "iso_format") else str(v)
 
-    def run(self, query: str) -> Table:
+    def run(self, query: str, lists: dict[str, list[Any]] | None = None) -> Table:
+        """``lists``: earlier results the query takes, each as a parameter."""
         from neo4j import READ_ACCESS, Query
         from neo4j.exceptions import ClientError, DatabaseError, TransientError
 
@@ -118,7 +119,7 @@ class CypherStore:
         with self.backend.driver.session(default_access_mode=READ_ACCESS, database=self.backend.database,
                                          fetch_size=10_000, notifications_min_severity="WARNING") as s:
             try:
-                res = s.run(Query(query.strip().rstrip(";"), timeout=TIMEOUT_S))
+                res = s.run(Query(query.strip().rstrip(";"), timeout=TIMEOUT_S), *([lists] if lists else []))
                 cols, rows, capped = list(res.keys()), [], False
                 for rec in res:
                     if len(rows) == ROW_CAP:
@@ -230,15 +231,16 @@ class GremlinStore:
             if n in own:
                 e[ENTRY], e["name"] = str(own[n]["id"]), own[n]["name"] or e["name"]
 
-    def run(self, query: str) -> Table:
+    def run(self, query: str, lists: dict[str, list[Any]] | None = None) -> Table:
+        """``lists``: earlier results the query takes, each bound to its name beside the script."""
         from concurrent.futures import TimeoutError as Late
 
         from gremlin_python.driver.protocol import GremlinServerError
 
-        check_gremlin(query)
+        check_gremlin(query, lists or ())
         started = time.monotonic()
         try:
-            got = self.backend.client.submit(READ_ONLY + query).all().result(timeout=TIMEOUT_S)
+            got = self.backend.client.submit(READ_ONLY + query, *([lists] if lists else [])).all().result(timeout=TIMEOUT_S)
         except GremlinServerError as exc:
             # the script the server saw starts with our line: give the positions of the model's own text
             said = re.sub(r"^\d+: ", "", str(exc))

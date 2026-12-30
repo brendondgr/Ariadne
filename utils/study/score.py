@@ -469,6 +469,7 @@ def interval(diffs: list[float], groups: list[Any] | None = None, *, draws: int 
 
 MEASURES: dict[str, Callable[[dict[str, Any]], bool]] = {
     "exact": lambda s: s["outcome"] == "exact",
+    "right in all": lambda s: s["outcome"] in ("exact", "right_refusal"),
     "confidently_wrong": lambda s: bool(s.get("confident_error")),
     "answered": lambda s: s["outcome"] in ANSWERED,
     "wrong_refusal": lambda s: s["outcome"] == "wrong_refusal",
@@ -522,6 +523,7 @@ def summary(scored: list[dict[str, Any]], way: str) -> dict[str, Any]:
     return {"runs": len(rows), "lost": sum(s["outcome"] == "lost" for s in rows),
             "needs_reading": sum(s["outcome"] == "needs_reading" for s in rows), "outcomes": dict(Counter(s["outcome"] for s in rows).most_common()),
             "exact": sum(s["outcome"] == "exact" for s in kept) / n,
+            "right": sum(map(MEASURES["right in all"], kept)) / n,
             "exact_strict": sum(bool(s.get("strict")) for s in kept) / n,
             "exact_by_sentence": sum(bool(s.get("by_sentence")) for s in kept),
             "confidently_wrong": sum(bool(s.get("confident_error")) for s in kept) / n,
@@ -593,7 +595,16 @@ def gates(scored: list[dict[str, Any]], *, three: tuple[str, str, str, str] = ("
 
 #: What Phase G compares: apart against together, and the two that are apart.
 LAYOUT_PAIRS = (("two-engines", "one-database"), ("two-databases", "one-database"), ("two-engines", "two-databases"))
+#: Ariadne against the model that writes its own queries, apart and together, and that model apart against together.
+CROSS_PAIRS = (("two-engines", "free-two-engines"), ("one-database", "free-one-database"), ("free-two-engines", "free-one-database"))
 SETTLED = (*ANSWERED, "right_refusal")
+
+
+def needed(scored: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The mark of the added two-database test: over two databases Ariadne is right in more runs than the model that writes its own
+    queries, with the whole interval above 0. ``None`` where one of the two didn't run."""
+    d = difference(scored, *CROSS_PAIRS[0], "right in all")
+    return d and {**d, "holds": d["low"] > 0}
 
 
 def _settled(s: dict[str, Any], outcome: str, status: str) -> dict[str, Any]:
@@ -618,10 +629,16 @@ def read_key(r: dict[str, Any], v11: bool = False) -> str:
     return f"{r['way']}/{r['repeat']}/{r['id']}" + ("+v11" if v11 and r.get("without_v11") else "")
 
 
+def missed(s: dict[str, Any]) -> bool:
+    """A run the rule itself called wrong or partly right: what the second reading reads. A run that a person has read is not read twice."""
+    return s["outcome"] in ("wrong", "partly") and not s.get("by_a_person")
+
+
 def report(rows: list[dict[str, Any]], questions: dict[str, dict[str, Any]], entries: dict[str, Entries],
-           read: dict[str, str] | None = None) -> dict[str, Any]:
+           read: dict[str, str] | None = None, second: dict[str, str] | None = None) -> dict[str, Any]:
     """Everything the study reads from its runs. ``rows`` hold one try for each way, question and repeat. ``read`` gives what a
-    person decided, ``{"<way>/<repeat>/<id>": outcome}``, and is used only for runs that need reading."""
+    person decided, ``{"<way>/<repeat>/<id>": outcome}``, and is used only for runs that need reading. ``second`` holds verdicts on the runs
+    the rule called wrong or partly right (:func:`missed`): they go into a second set of tables and change nothing in the first."""
     def scored_as(v11: bool) -> list[dict[str, Any]]:
         out = []
         for r in rows:
@@ -631,19 +648,19 @@ def report(rows: list[dict[str, Any]], questions: dict[str, dict[str, Any]], ent
             if s["outcome"] == "needs_reading" and said in SETTLED:
                 s |= {"by_a_person": True, **_settled(s, said, x["status"])}
             out.append({"id": r["id"], "way": r["way"], "repeat": r["repeat"], "group": q["group"], "dataset": q["dataset"],
-                        "expected_exit": q["expected_exit"], "links": q.get("links"), "fact": q.get("fact"),
+                        "expected_exit": q["expected_exit"], "links": q.get("links"), "fact": q.get("fact"), "answer_type": q["answer_type"],
                         **{k: r.get(k) for k in ("steps", "tokens", "seconds", "model_seconds", "tool_seconds", "lost_calls")}, **s})
         return out
 
     def tables(scored: list[dict[str, Any]]) -> dict[str, Any]:
         ways = [w for w in dict.fromkeys(s["way"] for s in scored)]
         pairs = [("ariadne-neo4j", "free-cypher"), ("ariadne-gremlin", "free-gremlin"), ("ariadne-cypher", "ariadne-neo4j"),
-                 ("ariadne-cypher", "free-cypher"), *LAYOUT_PAIRS]
+                 ("ariadne-cypher", "free-cypher"), *LAYOUT_PAIRS, *CROSS_PAIRS]
         return {"ways": {w: summary(scored, w) for w in ways},
                 "differences": [d for a, b in pairs for m in MEASURES if (d := difference(scored, a, b, m))],
                 "agreement": [x for x in (agreement(scored, a, b) for a, b in (
                     ("ariadne-neo4j", "ariadne-gremlin"), ("free-cypher", "free-gremlin"), *LAYOUT_PAIRS)) if x],
-                "gates": gates(scored)}
+                "gates": gates(scored), "needed": needed(scored)}
 
     # the table uses the answer without V11, which is the default; the same runs also give the answer with it
     main = scored_as(False)
@@ -664,13 +681,25 @@ def report(rows: list[dict[str, Any]], questions: dict[str, dict[str, Any]], ent
         out["final"] = not out["needs_reading"]
         out["v11_changed"] = [{"id": a["id"], "way": a["way"], "repeat": a["repeat"], "without": a["outcome"], "with": b["outcome"]}
                               for a, b, r in zip(main, on, rows, strict=True) if r.get("without_v11")]
-    for part in ("dataset", "group"):
+    if second is not None:
+        due = {read_key(s): n for n, s in enumerate(main) if missed(s)}
+        if stray := sorted(second.keys() - due.keys()):
+            raise ValueError(f"{len(stray)} verdicts of the second reading are on runs the rule did not call wrong or partly right: {stray[:5]}")
+        again = list(main)
+        for k, said in second.items():
+            s = main[due[k]]
+            again[due[k]] = {**s, "by_a_person": True, **_settled(s, said, s["status"])}
+        out["after_second_reading"] = {
+            **tables(again), "strict": tables([strictly(s) for s in again]), "unread": sorted(due.keys() - second.keys()),
+            "verdicts": {w: dict(Counter(f"{main[due[k]]['outcome']} -> {v}" for k, v in second.items() if main[due[k]]["way"] == w))
+                         for w in dict.fromkeys(s["way"] for s in main)}}
+    for part in ("dataset", "group", "answer_type"):
         for name, scored in ((f"by_{part}", main), (f"by_{part}_strict", hard)):
             out[name] = {str(v): {w: summary([s for s in scored if s[part] == v], w) for w in dict.fromkeys(s["way"] for s in main)}
                          for v in sorted({s[part] for s in main}, key=str)}
     if any(s["links"] is not None for s in main):
         out["by_links"] = by_links(main)
-        out["seconds_between"] = [d for a, b in LAYOUT_PAIRS for k in ("seconds", "tool_seconds") if (d := seconds_between(main, a, b, k))]
+        out["seconds_between"] = [d for a, b in (*LAYOUT_PAIRS, *CROSS_PAIRS) for k in ("seconds", "tool_seconds", "tokens") if (d := seconds_between(main, a, b, k))]
     groups: dict[tuple[str, str], list[int]] = defaultdict(list)
     for n, s in enumerate(main):
         groups[s["way"], s["id"]].append(n)
@@ -690,5 +719,5 @@ def report(rows: list[dict[str, Any]], questions: dict[str, dict[str, Any]], ent
     return out
 
 
-__all__ = ["MEASURES", "Entries", "agreement", "content", "difference", "draw_group", "exit_of", "fact_of", "gates", "if_all_agree", "interval", "norm",
+__all__ = ["MEASURES", "Entries", "agreement", "content", "difference", "draw_group", "exit_of", "fact_of", "gates", "if_all_agree", "interval", "missed", "needed", "norm",
            "question", "read_key", "report", "score_row", "strictly", "summary", "without_v11"]

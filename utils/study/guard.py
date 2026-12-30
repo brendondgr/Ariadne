@@ -15,6 +15,7 @@ interpolation, ``new``, and property access on objects cannot be written at all.
 from __future__ import annotations
 
 import re
+from collections.abc import Iterable
 
 
 class NotAllowed(ValueError):
@@ -112,15 +113,16 @@ def _tokens(script: str) -> list[tuple[str, str]]:
     return out
 
 
-def check_gremlin(script: str) -> None:
-    """Refuse a script that holds anything but reading steps, their arguments and local variables."""
+def check_gremlin(script: str, bound: Iterable[str] = ()) -> None:
+    """Refuse a script that holds anything but reading steps, their arguments and local variables. ``bound`` names the lists that are sent
+    beside the script."""
     if _ESCAPED.search(script):
         raise NotAllowed("write the character itself, not its \\u code")
     toks = _tokens(script)
     if not toks:
         raise NotAllowed("the query is empty")
     end = ("mark", ";")
-    mine: set[str] = set()
+    mine: set[str] = set(bound)
     for i, (kind, text) in enumerate(toks):
         before, after = toks[i - 1] if i else end, toks[i + 1] if i + 1 < len(toks) else end
         if kind == "mark" and text == "=":

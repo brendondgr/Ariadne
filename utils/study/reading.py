@@ -54,17 +54,35 @@ READER = {
          "reply": "Morning Star sells three breads through its parent company, Star Group: rye, spelt and oat.",
          "verdict": "wrong", "why": "The parent's breads are presented as the answer, and nothing says that Morning Star has none."}]}
 
+#: What the reader of the second reading is told: every reply the rule called wrong or partly right, of every way.
+SECOND = {
+    "how": "Fill in `verdict` with one of the words in `choose`. You don't see what made a reply, and you don't need to. Judge as the person who asked: "
+           "`known_answer` is right, `reply` is the sentence they got, and `given_with_it` the lists that came with it.",
+    "verdicts": [
+        "exact: what the reply gives as its answer is the known answer, all of it and nothing else. Order, repeats, another identifier of the same entry and "
+        "extra details about an entry do no harm. A list that the reply clearly gives as a step on the way, or as background, does no harm either.",
+        "partly: a part of the known answer is missing, or the reply also gives as its answer something that doesn't belong to it.",
+        "wrong: nothing of the known answer is given, or the answer is about something else.",
+        "Decide by what the reply and its lists say. If you have to guess, choose the worse of the two verdicts."],
+    "examples": [
+        {"question": "Which breads does the bakery Old Mill sell?", "known_answer": ["rye", "oat"], "reply": "Old Mill sells two breads, and the bakers who make them are Ada and Bo.",
+         "given_with_it": [["rye", "oat"], ["Ada", "Bo"]], "verdict": "exact", "why": "The breads are complete; the bakers are given as background."},
+        {"question": "Which breads does the bakery Old Mill sell?", "known_answer": ["rye", "oat"], "reply": "Old Mill sells three breads.",
+         "given_with_it": [["rye", "oat", "spelt"]], "verdict": "partly", "why": "Spelt is given as one of its breads and isn't."}]}
+
 SHOWN = 60
+#: Lines of one result in the second reading, where the reader compares whole lists.
+SHOWN_SECOND = 1_000
 MARK = "[…]"
 #: Labels a store keeps beside an entry's kind; only ``labels(n)`` in a query returns them.
 _BESIDE = ("AttackObject", "STIXObject", "CapecObject")
 _TOOLS = ("find_schema", "resolve_entity", "describe", "expand", "filter", "set_op", "scan", "aggregate", "run_cypher", "run_gremlin", "run_query",
-          "finish", "not_expressible", "answer_type", "group_count", "sample_of", "relation_absent", "label_excludes_all",
+          "finish", "join", "not_expressible", "answer_type", "group_count", "sample_of", "relation_absent", "label_excludes_all",
           "direction_reversed", "anchor_not_found", "no_match", "no_rows", "to_label")
 #: Tool names that are also plain words are taken out only where they are written as a call or as code.
-_PLAIN = {"describe", "expand", "filter", "scan", "aggregate", "finish"}
+_PLAIN = {"join", "describe", "expand", "filter", "scan", "aggregate", "finish"}
 _TELL = re.compile("|".join([
-    r"\b(?:the )?(?:handles?|sets?|results?) ?`?set:\d+`?", r"`?\bset:\d+\b`?",
+    r"\b(?:the )?(?:handles?|sets?|results?) ?`?set:\d+`?", r"`?\bset:\d+\b`?", r"`?\$?\bset_?\d+\b`?",
     *(rf"`?\b{t}\b`?(?:\([^)]*\))?" for t in _TOOLS if t not in _PLAIN),
     *(rf"`{t}`|\b{t}\([^)]*\)" for t in sorted(_PLAIN)),
     r"\b(?:Neo4j|Cypher|Gremlin|TinkerPop|TinkerGraph|Groovy)\b",
@@ -154,15 +172,15 @@ class Shown:
                 out.append(said)
         return " | ".join(out)
 
-    def result(self, r: dict[str, Any]) -> dict[str, Any]:
+    def result(self, r: dict[str, Any], most: int = SHOWN) -> dict[str, Any]:
         t = r.get("table")
         lines = [self.entry(str(i)) for i in r["ids"]] if t is None else [self.row(x) for x in t["rows"]]
         lines = sorted({x for x in lines if x})
-        return {"lines": lines[:SHOWN], **({"and_more": len(lines) - SHOWN} if len(lines) > SHOWN else {})}
+        return {"lines": lines[:most], **({"and_more": len(lines) - most} if len(lines) > most else {})}
 
 
 def for_a_reader(rows: list[tuple[str, dict[str, Any]]], questions: dict[str, dict[str, Any]], shown: dict[str, Shown],
-                 shuffle: random.Random | None = None) -> tuple[list[dict[str, Any]], dict[str, str]]:
+                 shuffle: random.Random | None = None, most: int = SHOWN) -> tuple[list[dict[str, Any]], dict[str, str]]:
     """``(items, key)``. ``rows``: the name of a verdict and the run. ``questions``: as in the question files."""
     order = list(rows)
     (shuffle or random.SystemRandom()).shuffle(order)
@@ -178,7 +196,7 @@ def for_a_reader(rows: list[tuple[str, dict[str, Any]]], questions: dict[str, di
             known = sorted(s.entry(next(iter(s.entries.meant(i)))) for i in ids)
         else:
             known = gold
-        results = sorted((s.result(x) for x in cited(a)), key=lambda x: json.dumps(x, ensure_ascii=False))
+        results = sorted((s.result(x, most) for x in cited(a)), key=lambda x: json.dumps(x, ensure_ascii=False))
         items.append({"item": n, "question": q["question"], "known_answer": known, "reply": plain(a["text"], s.links),
                       "given_with_it": results,
                       "stated": [f"{v['property']}: {v['value']}" for v in a.get("values") or []],
@@ -196,4 +214,4 @@ def verdicts(items: list[dict[str, Any]], key: dict[str, str]) -> dict[str, str]
     return {key[str(i["item"])]: i["verdict"] for i in items}
 
 
-__all__ = ["READER", "Shown", "for_a_reader", "link_words", "plain", "read_key", "verdicts"]
+__all__ = ["READER", "SECOND", "Shown", "for_a_reader", "link_words", "plain", "read_key", "verdicts"]

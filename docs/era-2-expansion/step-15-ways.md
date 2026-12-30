@@ -137,7 +137,7 @@ table uses that one.
 
 ## 7. One question over two graphs (Phase G)
 
-Ariadne only, in three layouts (`utils/study/layouts.py`): ATT&CK on Neo4j with CAPEC on Gremlin (`two-engines`); each on a Neo4j of its own
+Ariadne in three layouts (`utils/study/layouts.py`): ATT&CK on Neo4j with CAPEC on Gremlin (`two-engines`); each on a Neo4j of its own
 (`two-databases`; the community edition holds one database, so these are two servers); both in one database (`one-database`).
 
 - **The join.** Apart, the tool `join` carries a set over by the declared key: the number a CAPEC taxonomy entry holds is the technique's number. One database has no
@@ -152,3 +152,28 @@ Ariadne only, in three layouts (`utils/study/layouts.py`): ATT&CK on Neo4j with 
   checks V10 and V11 read one graph, so they can act only in `one-database`; `ARIADNE_AGENT_CLARIFY=off` switches A1 to A11 off there.
 - **Scoring** is the rule of section 5. A taxonomy entry and the technique it stands for count as one entry, whichever of the two a run cites and in every layout.
 - **Seconds** are split by how many links the starting entry has: up to 10, 11 to 40, more than 40 (field `links`). The time of the tools is given apart from the model's.
+
+### The model's own queries over two graphs (added 2026-12-30)
+
+| Way | Data | Tools |
+|---|---|---|
+| `free-two-engines` | ATT&CK on Neo4j, CAPEC on Gremlin | the look-ups, `run_cypher`, `run_gremlin`, `join` |
+| `two-engines` | the same | Ariadne as shipped |
+| `free-one-database` | both in one Neo4j | the look-ups, `run_cypher` |
+| `one-database` | the same | Ariadne as shipped |
+
+These four are what `run --cross` asks unless `--ways` says otherwise. Ariadne's two ways have the prompts they had before, byte for byte.
+
+- **The free ways are the ones of sections 1 to 3:** the same loop, limits, look-ups, repairs, checks and prompt parts. Over two databases the prompt holds both cards, the notes and examples
+  of both languages, and Ariadne's own words on going over. It says "several graphs" where the others say "one graph".
+- **Every call names its graph.** Each query tool reads one graph. Named with the other one, it says which tool reads that; a query without a graph is run, because only one can be meant.
+- **`join` is Ariadne's.** Two things are added for a run that has no `expand`: its advice says "query for", and a set of at most three entries comes with the words that find them in a query. A
+  query's result goes into it with the entries of all its columns, so the model needn't put the right column first.
+- **An earlier result in a query:** `$set3` in Cypher and `set3` in Gremlin stand for the entries of `set:3`, all of them, sent beside the query. When several columns hold entries it is the first of them; when none
+  does, it is the values of the first column. `set_3` and `set:3` are taken as well. The entries of the other graph may be used too; if the query then finds nothing, a warning names `join`. Both free ways have this, and the
+  free ways of the main run don't.
+- **The merged card** is the same for both ways, with the same reading of `SAME_AS`.
+- **Differences:** Ariadne minus the model on two databases and on one, and the model on two databases minus on one. "Right in all" is exact, or a right "it isn't there". Tokens and seconds are compared too.
+- **The mark,** fixed before the runs: `two-engines` minus `free-two-engines`, right in all, lenient rule, with the whole 95% interval above 0, before and after the second reading.
+- **The second reading:** `export --missed` gives every run the rule called wrong or partly right, of all ways, without the way, and with results of up to 1,000 lines. `score --second` puts the reader's verdict in place of the
+  rule's in a second set of tables; the first set doesn't change. Runs that went to the first reader aren't read again. The instruction is `SECOND` in `utils/study/reading.py`.

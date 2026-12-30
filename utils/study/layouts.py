@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""ATT&CK and CAPEC together, laid out in three ways, for Phase G of Era 2 Step 15. Ariadne answers in all of them.
+"""ATT&CK and CAPEC together, laid out in three ways, for Phase G of Era 2 Step 15. Ariadne answers in all of them; in two
+of them a model that writes its own queries answers too (:data:`CROSS_WAYS`).
 
 =================  =======================================================  =====================================
 layout             stores                                                   session
@@ -28,6 +29,12 @@ from utils.agent.catalog import CardModel, Catalog, LabelModel, RelationModel, R
 
 LAYOUTS = {"two-engines": {"attack": "neo4j", "capec": "gremlin"}, "two-databases": {"attack": "neo4j", "capec": "neo4j"},
            "one-database": {"attack-capec": "neo4j"}}
+#: The ways of answering over both graphs, and the layout of each. A free way has the free ways' look-ups, checks and prompt
+#: (:mod:`utils.study.ways`), and its queries may use the entries of earlier results.
+CROSS_WAYS = {"free-two-engines": "two-engines", "two-engines": "two-engines", "free-one-database": "one-database", "one-database": "one-database",
+              "two-databases": "two-databases"}
+#: What ``run --cross`` asks unless it is told otherwise: the model and Ariadne, apart and together.
+FOUR = ("free-two-engines", "two-engines", "free-one-database", "one-database")
 SOURCES = ("attack", "capec")
 MERGED = "attack-capec"
 SAME = "SAME_AS"
@@ -129,15 +136,25 @@ class Cross:
 
     def asked(self, way: str) -> Any:
         """The graphs a request of this layout names."""
-        names = list(LAYOUTS[way])
+        names = list(LAYOUTS[CROSS_WAYS[way]])
         return names if len(names) > 1 else names[0]
 
-    def open(self, way: str, log_file: Path, rid: str, *, judge: Any, question: str) -> tuple[Any, None, Any]:
-        """``(session, None, close)``, with Ariadne's own sessions and settings."""
+    def open(self, way: str, log_file: Path, rid: str, *, judge: Any, question: str) -> tuple[Any, Any, Any]:
+        """``(session, tables, close)``: Ariadne's own sessions and settings, or a free way with the results of its queries."""
         from utils.agent.agent import open_graphs_session, open_session
         from utils.agent.handles import HandleStore
 
-        at = LAYOUTS[way]
+        at = LAYOUTS[CROSS_WAYS[way]]
+        if way.startswith("free-"):
+            from utils.study.ways import open_free_graphs, open_way
+
+            if len(at) > 1:
+                return open_free_graphs({d: self.catalogs[d][b] for d, b in at.items()}, {d: self.backend(d, b) for d, b in at.items()}, log_file, rid,
+                                        judge=judge, question=question)
+            handles = HandleStore(log_file, rid)
+            session, tables = open_way("free-cypher", self.catalogs[MERGED]["neo4j"], self.backend(MERGED, "neo4j"), handles, judge=judge,
+                                       question=question, lists=True)
+            return session, tables, handles.close
         if len(at) > 1:
             session, _, close = open_graphs_session({d: self.catalogs[d][b] for d, b in at.items()}, {d: self.backend(d, b) for d, b in at.items()},
                                                     log_file, rid, judge=judge, question=question)
@@ -158,4 +175,4 @@ class Cross:
             g.stores.close()
 
 
-__all__ = ["Cross", "LAYOUTS", "MERGED", "SAME", "as_one_entry", "merged_catalog", "merged_records", "pairs"]
+__all__ = ["CROSS_WAYS", "FOUR", "Cross", "LAYOUTS", "MERGED", "SAME", "as_one_entry", "merged_catalog", "merged_records", "pairs"]
