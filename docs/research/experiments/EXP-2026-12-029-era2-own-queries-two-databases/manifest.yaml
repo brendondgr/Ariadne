@@ -1,0 +1,93 @@
+id: EXP-2026-12-029
+slug: era2-own-queries-two-databases
+title: "Era 2 Step 15: can the model answer one question over two databases by writing its own queries?"
+status: complete
+date_started: 2026-12-30
+date_completed: 2026-12-30
+authors: ["brendondgr", "Claude Opus 5.6"]
+
+purpose: >
+  Gives EXP-2026-12-028's two-database test the comparison it lacked: the same model writing Cypher and Gremlin with the same join tool,
+  beside Ariadne, over two databases and over one merged database. Answers Q68.
+
+hypothesis: >
+  Over two databases Ariadne is right in more runs than the model that writes its own queries, with the whole 95% interval above 0,
+  before and after a blind second reading.
+
+# --- Reproducibility block (all fields mandatory) ---
+code:
+  commit: 7726a608aecdfc21a7b64a11f23e44c4096957e8
+  branch: claude/era2-step-15-arms
+  entrypoint: "scripts/era2_step15.py run --cross --questions docs/evaluation/banks/study-2026-12-29-cross/bank.json --graphs GRAPHS --out logs/step15/four --repeats 3 --seed 15"
+  dirty: false
+config:
+  path: null
+  hash: null
+data:
+  name: "sealed study questions over ATT&CK and CAPEC together"
+  version: "docs/evaluation/banks/study-2026-12-29-cross at the commit above"
+  split: "sealed; asked of Ariadne before in EXP-2026-12-028, never of the model's own queries"
+  n_examples: 60
+  dvc_path: null
+  hash: "sha256:50ee83cfeb25740ad1f38e61e9bf2a0d17920c0408560252c4fbb4bcc0e79186"
+seeds: [15, 20261229]
+n_runs: 3
+environment:
+  python: "3.13"
+  lockfile: uv.lock
+  container: "neo4j and tinkerpop/gremlin-server:3.8.0, own stores per graph"
+compute:
+  hardware: "32-core x86_64 host, 121 GB RAM; one model on a local relay, at most 48 requests at a time"
+  wall_clock_hours: 0.7
+  estimated_cost_usd: 0.0
+
+llm:
+  model: "local relay :9090 default-model = Qwen 4.0 35B (registry entry qwen40-35b), thinking high"
+  temperature: null
+  top_p: null
+  max_tokens: 16384
+  prompt_files: ["utils/agent/prompt.py", "utils/study/ways.py"]
+  prompt_hash: null
+  tool_schema_hash: null
+  total_input_tokens: null
+  total_output_tokens: null
+  nondeterminism_note: >
+    Three repeats per question and way; intervals are paired by question.
+
+# --- Results block ---
+metrics:
+  primary: b_minus_a_right_in_all_read
+  values:
+    b_minus_a_right_in_all_scored: {mean: 0.072222, std: null, n: 1}
+    b_minus_a_right_in_all_read: {mean: 0.055556, std: null, n: 1}
+    b_minus_a_right_in_all_strict_scored: {mean: 0.044444, std: null, n: 1}
+    b_minus_a_right_in_all_strict_read: {mean: 0.027778, std: null, n: 1}
+    right_in_all_model_two_databases: {mean: 0.844444, std: null, n: 1}
+    right_in_all_read_model_two_databases: {mean: 0.877778, std: null, n: 1}
+    confidently_wrong_model_two_databases: {mean: 0.094444, std: null, n: 1}
+    exact_strict_model_two_databases: {mean: 0.177778, std: null, n: 1}
+    right_in_all_ariadne_two_databases: {mean: 0.916667, std: null, n: 1}
+    right_in_all_read_ariadne_two_databases: {mean: 0.933333, std: null, n: 1}
+    confidently_wrong_ariadne_two_databases: {mean: 0.055556, std: null, n: 1}
+    exact_strict_ariadne_two_databases: {mean: 0.205556, std: null, n: 1}
+    right_in_all_model_merged: {mean: 0.833333, std: null, n: 1}
+    right_in_all_read_model_merged: {mean: 0.872222, std: null, n: 1}
+    confidently_wrong_model_merged: {mean: 0.111111, std: null, n: 1}
+    exact_strict_model_merged: {mean: 0.533333, std: null, n: 1}
+    right_in_all_ariadne_merged: {mean: 0.894444, std: null, n: 1}
+    right_in_all_read_ariadne_merged: {mean: 0.911111, std: null, n: 1}
+    confidently_wrong_ariadne_merged: {mean: 0.05, std: null, n: 1}
+    exact_strict_ariadne_merged: {mean: 0.266667, std: null, n: 1}
+    b_minus_d_right_in_all_scored: {mean: 0.022222, std: null, n: 1}
+    a_minus_c_right_in_all_scored: {mean: 0.011111, std: null, n: 1}
+    runs: {mean: 720, std: null, n: 1}
+  withdrawn: {}
+baselines_compared: [free-two-engines, free-one-database]
+statistical_test: "95% intervals, paired by question, 10,000 draws; Ariadne minus the model over two databases, right in all: as scored +0.072 [+0.011, +0.133], after the second reading +0.056 [-0.006, +0.117]"
+
+# --- Linkage ---
+supports_claims: []        # every ID here must exist in ../../CLAIMS.md
+figures: []                # every name here must have a file in figures/ and vice versa
+supersedes: null           # set in BOTH manifests or in neither; the validator checks symmetry
+superseded_by: null
+related: ["EXP-2026-12-028"]

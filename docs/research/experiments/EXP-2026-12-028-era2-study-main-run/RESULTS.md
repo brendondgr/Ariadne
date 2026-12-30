@@ -135,3 +135,6 @@ They write `data/metrics.json`, `data/audit.json` and `tables/`. The inputs are 
 ## Amendments
 
 **A-1, 2026-12-30.** The first version said that no verdict was on file for eight replies of the pass without the shortened-name rule. They are now read in: all eight are right refusals. No other figure changed.
+
+**A-2, 2026-12-30.** Q68, listed above as not tested and as a follow-up, was measured in EXP-2026-12-029, on the same 60 questions. The model writing its own queries can do it too, and a lead of Ariadne is not shown. The difference of two engines
+and merged, +5.0 points here in right in all, was +2.2 there (-3.9 to +7.8). No figure of this record changed.

@@ -51,8 +51,8 @@ kind; their detail is kept privately with the rest of the positioning material (
 | Q64 | The fast decision models' D4 picks move when the options are shuffled; d3 with plain readings misses a relation-choice gate on its flip rate alone | EXP-2026-11-014 | whether any fast model gates relation choice in era 2's agent *(answered by EXP-2026-11-014 round 2: averaging over two orders makes d3 with readings a D4 gate)* |
 | Q65 | Gemma loses about 3 points of exact variant answers when the planner is shown the operators; Qwen does not | EXP-2026-11-022 | turning `ARIADNE_ALGEBRA_CORE` on by default *(open)* |
 | Q66 | A union that reads through describe steps keeps them, so their facet blocks add entities nobody asked for | EXP-2026-11-022 | any new sitting with the operators on *(open)* |
-| Q68 | Can a model that writes its own queries answer one question over two databases as well as Ariadne? | EXP-2026-12-028 | whether Ariadne is needed for it, not only able to do it *(open)* |
 | Q69 | The study's scorer calls right replies wrong, because it reads the cited results and not the sentence | EXP-2026-12-028 | a finer comparison of ways of answering *(open)* |
+| Q70 | Is the lead of Ariadne over the model's own queries on two databases real? | EXP-2026-12-029 | the claim that Ariadne is needed for two databases *(open)* |
 
 ---
 
@@ -1239,14 +1239,6 @@ readings shortlist as a D4 gate) still need confirming on held-out data.
 **Decided 2026-12-28 by the operator, with the approval of the one try:** if the rule missed, work on it stops and this is reported as a known gap.
 It missed. Taking it up again would need a new decision and new texts.
 
-### Q68 — One question over two databases, without Ariadne
-
-**Opened 2026-12-30** by `EXP-2026-12-028`.
-- **Known:** Ariadne answers 60 questions over ATT&CK and CAPEC about as well from two databases as from one merged database, by the deciding rule.
-- **Not known:** whether the same model, writing its own Cypher and Gremlin, can do the same. No such way was run.
-
-**To settle:** the same questions with a free query tool for each database and the same way to carry entries over.
-
 ### Q69 — A scorer that also reads the sentence
 
 **Opened 2026-12-30** by `EXP-2026-12-028`.
@@ -1255,3 +1247,11 @@ It missed. Taking it up again would need a new decision and new texts.
 - **Why it matters:** the errors fall differently on different ways of answering, so a one-sided repair changes the outcome of a gate.
 
 **To settle:** a rule fixed before the next run that treats all ways alike, checked against readers on replies already scored.
+
+### Q70 — A lead of about 6 points over two databases
+
+**Opened 2026-12-30** by `EXP-2026-12-029`, which answered Q68.
+- **Known:** on 60 questions Ariadne is right in 7.2 points more of the runs than the model writing its own queries as scored (+1.1 to +13.3), and in 5.6 more after a blind reading (-0.6 to +11.7). The mark asked for both above 0.
+- **Not known:** whether the lead is real. 60 questions show only one of about 6 points or more.
+
+**To settle:** more questions, never asked before, with a new mark fixed first. Reading the same 60 again settles nothing.

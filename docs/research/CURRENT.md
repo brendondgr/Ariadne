@@ -166,5 +166,6 @@ this file says which number is *current*.
 | [`EXP-2026-12-026`](experiments/EXP-2026-12-026-era2-very-large-entries/) | 2026-12-29 | `short_and_link_pairs_right_new` | 12.0000 ± 0.0000 (n=1) | — | — |
 | [`EXP-2026-12-027`](experiments/EXP-2026-12-027-era2-real-questions-repair/) | 2026-12-29 | `silent_pairs_turned_wrong` | 16.0000 ± 0.0000 (n=1) | — | — |
 | [`EXP-2026-12-028`](experiments/EXP-2026-12-028-era2-study-main-run/) | 2026-12-30 | `g1_difference` | -0.0037 (n=1) | — | — |
+| [`EXP-2026-12-029`](experiments/EXP-2026-12-029-era2-own-queries-two-databases/) | 2026-12-30 | `b_minus_a_right_in_all_read` | 0.0556 (n=1) | — | — |
 
-**25 withdrawn figure(s), 7 superseded experiment(s), 106 current headline(s).**
+**25 withdrawn figure(s), 7 superseded experiment(s), 107 current headline(s).**
