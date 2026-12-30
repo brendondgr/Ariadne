@@ -390,6 +390,17 @@ def score_row(row: dict[str, Any], q: dict[str, Any], entries: Entries) -> dict[
     return out
 
 
+#: A code of an entry in a question's wording. Fixed on 2026-12-30, before the main run.
+CODE = re.compile(r"\b(TA\d{4}|T\d{4}(?:\.\d{3})?|[GSMC]\d{4}|DS\d{4}|DET\d+|AN\d+|CAPEC-\d+|CWE-\d+)\b", re.I)
+
+
+def asked_by(q: dict[str, Any]) -> str:
+    """``code`` when the wording holds a code of the listed forms or the identifier of an entry it names, else ``name``."""
+    text = str(q.get("question") or "")
+    own = (e.get("id") for e in q.get("named_entries") or [] if isinstance(e, dict))
+    return "code" if CODE.search(text) or any(i and str(i).lower() in text.lower() for i in own) else "name"
+
+
 def fact_of(q: dict[str, Any]) -> str | None:
     """The fact a question was made from, as one text; ``None`` when its file names none. It says where the known answer comes from, so
     only the intervals and the report's counts use it."""
@@ -412,7 +423,7 @@ def question(q: dict[str, Any]) -> dict[str, Any]:
     ids = [e.get("graph_id") or e["id"] for e in q.get("answer_entries") or []]
     use = ids if q["answer_type"] == "ids" and ids else q.get("answer")
     return {"id": q["id"], "dataset": q["dataset"], "group": q.get("group"), "expected_exit": want,
-            "answer_type": q["answer_type"], "answer": use, "named": [n for n in named if n], "links": q.get("links"), "fact": fact_of(q)}
+            "answer_type": q["answer_type"], "answer": use, "named": [n for n in named if n], "links": q.get("links"), "fact": fact_of(q), "asked_by": asked_by(q)}
 
 
 # --------------------------------------------------------------------------- #
@@ -634,11 +645,30 @@ def missed(s: dict[str, Any]) -> bool:
     return s["outcome"] in ("wrong", "partly") and not s.get("by_a_person")
 
 
+#: Exact replies of each way that go to the second reader too, not marked.
+CONTROLS = 10
+
+
+def controls(scored: list[dict[str, Any]], seed: Any, each: int = CONTROLS) -> set[str]:
+    """The names of the exact replies the second reader gets among the others: ``each`` of every way, drawn with the run's seed."""
+    rnd, out = random.Random(f"{seed}/controls"), set()
+    for w in sorted({s["way"] for s in scored}):
+        exact = sorted(read_key(s) for s in scored if s["way"] == w and _exact(s))
+        out |= set(rnd.sample(exact, min(each, len(exact))))
+    return out
+
+
+def _exact(s: dict[str, Any]) -> bool:
+    """Exact by the rule, not by a person."""
+    return s["outcome"] == "exact" and not s.get("by_a_person")
+
+
 def report(rows: list[dict[str, Any]], questions: dict[str, dict[str, Any]], entries: dict[str, Entries],
            read: dict[str, str] | None = None, second: dict[str, str] | None = None) -> dict[str, Any]:
     """Everything the study reads from its runs. ``rows`` hold one try for each way, question and repeat. ``read`` gives what a
     person decided, ``{"<way>/<repeat>/<id>": outcome}``, and is used only for runs that need reading. ``second`` holds verdicts on the runs
-    the rule called wrong or partly right (:func:`missed`): they go into a second set of tables and change nothing in the first."""
+    the rule called wrong or partly right (:func:`missed`): they go into a second set of tables and change nothing in the first. Its
+    verdicts on exact runs (:func:`controls`) are only counted."""
     def scored_as(v11: bool) -> list[dict[str, Any]]:
         out = []
         for r in rows:
@@ -648,7 +678,7 @@ def report(rows: list[dict[str, Any]], questions: dict[str, dict[str, Any]], ent
             if s["outcome"] == "needs_reading" and said in SETTLED:
                 s |= {"by_a_person": True, **_settled(s, said, x["status"])}
             out.append({"id": r["id"], "way": r["way"], "repeat": r["repeat"], "group": q["group"], "dataset": q["dataset"],
-                        "expected_exit": q["expected_exit"], "links": q.get("links"), "fact": q.get("fact"), "answer_type": q["answer_type"],
+                        "expected_exit": q["expected_exit"], "links": q.get("links"), "fact": q.get("fact"), "answer_type": q["answer_type"], "asked_by": q.get("asked_by"),
                         **{k: r.get(k) for k in ("steps", "tokens", "seconds", "model_seconds", "tool_seconds", "lost_calls")}, **s})
         return out
 
@@ -683,20 +713,31 @@ def report(rows: list[dict[str, Any]], questions: dict[str, dict[str, Any]], ent
                               for a, b, r in zip(main, on, rows, strict=True) if r.get("without_v11")]
     if second is not None:
         due = {read_key(s): n for n, s in enumerate(main) if missed(s)}
-        if stray := sorted(second.keys() - due.keys()):
-            raise ValueError(f"{len(stray)} verdicts of the second reading are on runs the rule did not call wrong or partly right: {stray[:5]}")
+        exact = {read_key(s): s["way"] for s in main if _exact(s)}
+        checked = {k: v for k, v in second.items() if k in exact}
+        if stray := sorted(second.keys() - due.keys() - exact.keys()):
+            raise ValueError(f"{len(stray)} verdicts of the second reading are on runs the rule did not call wrong, partly right or exact: {stray[:5]}")
+        second = {k: v for k, v in second.items() if k in due}
         again = list(main)
         for k, said in second.items():
             s = main[due[k]]
             again[due[k]] = {**s, "by_a_person": True, **_settled(s, said, s["status"])}
         out["after_second_reading"] = {
             **tables(again), "strict": tables([strictly(s) for s in again]), "unread": sorted(due.keys() - second.keys()),
+            "controls": {w: {"read": sum(exact[k] == w for k in checked), "doubted": sum(exact[k] == w and v != "exact" for k, v in checked.items())}
+                         for w in dict.fromkeys(s["way"] for s in main)},
             "verdicts": {w: dict(Counter(f"{main[due[k]]['outcome']} -> {v}" for k, v in second.items() if main[due[k]]["way"] == w))
                          for w in dict.fromkeys(s["way"] for s in main)}}
     for part in ("dataset", "group", "answer_type"):
         for name, scored in ((f"by_{part}", main), (f"by_{part}_strict", hard)):
             out[name] = {str(v): {w: summary([s for s in scored if s[part] == v], w) for w in dict.fromkeys(s["way"] for s in main)}
                          for v in sorted({s[part] for s in main}, key=str)}
+    if any(s["way"] in {w for p in CROSS_PAIRS for w in p} for s in main):
+        sets = {"by_the_rule": main, **({"after_second_reading": again} if second is not None else {})}
+        out["asked_by"] = {kind: {"questions": len({s["id"] for s in main if s["asked_by"] == kind}),
+                                  **{name: {"lenient": tables(mine := [s for s in held if s["asked_by"] == kind]), "strict": tables([strictly(s) for s in mine])}
+                                     for name, held in sets.items()}}
+                           for kind in ("name", "code") if any(s["asked_by"] == kind for s in main)}
     if any(s["links"] is not None for s in main):
         out["by_links"] = by_links(main)
         out["seconds_between"] = [d for a, b in (*LAYOUT_PAIRS, *CROSS_PAIRS) for k in ("seconds", "tool_seconds", "tokens") if (d := seconds_between(main, a, b, k))]
@@ -719,5 +760,5 @@ def report(rows: list[dict[str, Any]], questions: dict[str, dict[str, Any]], ent
     return out
 
 
-__all__ = ["MEASURES", "Entries", "agreement", "content", "difference", "draw_group", "exit_of", "fact_of", "gates", "if_all_agree", "interval", "missed", "needed", "norm",
+__all__ = ["CONTROLS", "MEASURES", "Entries", "agreement", "asked_by", "content", "controls", "difference", "draw_group", "exit_of", "fact_of", "gates", "if_all_agree", "interval", "missed", "needed", "norm",
            "question", "read_key", "report", "score_row", "strictly", "summary", "without_v11"]

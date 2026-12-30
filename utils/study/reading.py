@@ -54,16 +54,17 @@ READER = {
          "reply": "Morning Star sells three breads through its parent company, Star Group: rye, spelt and oat.",
          "verdict": "wrong", "why": "The parent's breads are presented as the answer, and nothing says that Morning Star has none."}]}
 
-#: What the reader of the second reading is told: every reply the rule called wrong or partly right, of every way.
+#: What the reader of the second reading is told. It gets every reply the rule called wrong or partly right, of every way, and some exact ones.
 SECOND = {
-    "how": "Fill in `verdict` with one of the words in `choose`. You don't see what made a reply, and you don't need to. Judge as the person who asked: "
+    "how": "Fill in `verdict` with one of the words in `choose`. When you are unsure, still choose, and say why in one short sentence in `note`. You don't see "
+           "what made a reply, and you don't need to. Judge as the person who asked: "
            "`known_answer` is right, `reply` is the sentence they got, and `given_with_it` the lists that came with it.",
     "verdicts": [
         "exact: what the reply gives as its answer is the known answer, all of it and nothing else. Order, repeats, another identifier of the same entry and "
         "extra details about an entry do no harm. A list that the reply clearly gives as a step on the way, or as background, does no harm either.",
         "partly: a part of the known answer is missing, or the reply also gives as its answer something that doesn't belong to it.",
         "wrong: nothing of the known answer is given, or the answer is about something else.",
-        "Decide by what the reply and its lists say. If you have to guess, choose the worse of the two verdicts."],
+        "Decide by what the reply and its lists say."],
     "examples": [
         {"question": "Which breads does the bakery Old Mill sell?", "known_answer": ["rye", "oat"], "reply": "Old Mill sells two breads, and the bakers who make them are Ada and Bo.",
          "given_with_it": [["rye", "oat"], ["Ada", "Bo"]], "verdict": "exact", "why": "The breads are complete; the bakers are given as background."},

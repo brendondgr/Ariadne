@@ -611,19 +611,28 @@ def cmd_score(a: argparse.Namespace) -> int:
 def cmd_export(a: argparse.Namespace) -> int:
     """The runs that need reading, for a person who does not see what made them; the key goes into a second file."""
     from utils.study.reading import READER, SECOND, SHOWN, SHOWN_SECOND, for_a_reader
-    from utils.study.score import missed, question, read_key, score_row, without_v11
+    from utils.study.score import controls, missed, question, read_key, score_row, without_v11
 
-    out, _, asked, rows, graphs = _scored(a)
+    out, meta, asked, rows, graphs = _scored(a)
     shown = {d: entries_of(d, graphs, shown=True) for d in {asked[r["id"]]["dataset"] for r in rows}}
-    todo = []
+    todo, exact = [], {}
     for r in rows:
         q = asked[r["id"]]
         for v11, x in ((False, without_v11(r)), *(((True, r),) if r.get("without_v11") and not a.missed else ())):
             s = score_row(x, question(q), shown[q["dataset"]].entries)
             if missed(s) if a.missed else s["outcome"] == "needs_reading":
                 todo.append((read_key(r, v11), x))
+            elif a.missed and s["outcome"] == "exact":
+                exact[read_key(r)] = ({"way": r["way"], "repeat": r["repeat"], "id": r["id"], **s}, x)
+    if a.missed:                                            # exact replies among them, so that being here says nothing
+        drawn = controls([s for s, _ in exact.values()], meta["seed"])
+        todo += [(k, exact[k][1]) for k in sorted(drawn)]
+        print(f"{len(todo) - len(drawn)} replies the rule called wrong or partly right, and {len(drawn)} exact ones as controls")
+        for_reader = {"note": ""}
+    else:
+        for_reader = {}
     items, key = for_a_reader(todo, asked, shown, most=SHOWN_SECOND if a.missed else SHOWN)
-    a.to.write_text(json.dumps({**(SECOND if a.missed else READER), "items": items}, indent=1, ensure_ascii=False) + "\n")
+    a.to.write_text(json.dumps({**(SECOND if a.missed else READER), "items": [{**i, **for_reader} for i in items]}, indent=1, ensure_ascii=False) + "\n")
     a.key.write_text(json.dumps(key, indent=1) + "\n")
     print(f"{len(items)} items in {a.to}; the key, which the reader should not open, in {a.key}")
     return 0
@@ -635,7 +644,8 @@ def cmd_import(a: argparse.Namespace) -> int:
 
     got = verdicts(json.loads(a.read_file.read_text())["items"], json.loads(a.key.read_text()))
     a.to.write_text(json.dumps(got, indent=1) + "\n")
-    print(f"{len(got)} verdicts in {a.to}:", dict(Counter(got.values())))
+    notes = sum(bool(str(i.get("note") or "").strip()) for i in json.loads(a.read_file.read_text())["items"])
+    print(f"{len(got)} verdicts in {a.to}:", dict(Counter(got.values())), f"{notes} with a note" if notes else "")
     return 0
 
 
@@ -860,7 +870,7 @@ def main(argv: list[str] | None = None) -> int:
     x = sub.add_parser("export")
     x.add_argument("--to", type=Path, required=True, help="the file for the reader")
     x.add_argument("--key", type=Path, required=True, help="the file that says which run each item is")
-    x.add_argument("--missed", action="store_true", help="every run the rule called wrong or partly right, in place of those that need reading")
+    x.add_argument("--missed", action="store_true", help="every run the rule called wrong or partly right, and 10 exact ones of each way as controls, in place of those that need reading")
     x.set_defaults(fn=cmd_export)
     m = sub.add_parser("import")
     m.add_argument("--read-file", type=Path, required=True)

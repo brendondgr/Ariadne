@@ -169,8 +169,8 @@ def write(meta: dict[str, Any], scores: dict[str, Any], rows: list[dict[str, Any
         out += ["The same gates if every run that needs reading were settled at its worst, and at its best:", "",
                 *_table(["gate", "lenient, worst", "lenient, best", "strict, worst", "strict, best"],
                         [[k, *(_gate(g[r][e][k]) for r in ("lenient", "strict") for e in ("at_least", "at_most"))] for k in GATE])]
-        if scores["main"].get("needed"):
-            out += _needed(scores)
+    if scores["main"].get("needed"):
+        out += _needed(scores)
     out += ["## Paired differences", "\"Right in all\" is exact, or a right \"it isn't there\".", "", *_differences(scores["main"]["differences"], scores["strict"]["differences"])]
     out += ["## The same question in two layouts" if layouts else "## The same question on two databases", "", *_table(["ways", "lenient", "strict"], [
         [f"{a['a']}, {a['b']}", *(f"{x['same']} of {x['pairs']}" for x in (a, b))]
@@ -187,8 +187,17 @@ def write(meta: dict[str, Any], scores: dict[str, Any], rows: list[dict[str, Any
                 "their verdict stands in place of the rule's, under both rules. The tables above don't change.", "",
                 *([f"**{len(second['unread'])} of these replies have no verdict yet** and count as before.", ""] if second["unread"] else []),
                 *_table(["way", "the rule's word -> the reader's"], [[w, ", ".join(f"{k}: {n}" for k, n in sorted(v.items())) or "-"] for w, v in second["verdicts"].items()]),
+                "Exact replies went to the reader among the others, not marked. They change no table:", "",
+                *_table(["way", "exact replies read", "doubted by the reader"], [[w, c["read"], c["doubted"]] for w, c in second["controls"].items()]),
                 *_outcomes(second["ways"], second["strict"]["ways"]), *_shares(second["ways"], second["strict"]["ways"]),
                 *_differences(second["differences"], second["strict"]["differences"])]
+    for kind, of in (scores.get("asked_by") or {}).items():
+        out += [f"## Asked by {kind}: {of['questions']} questions", "", "The wording holds a code of an entry, or its identifier." if kind == "code" else
+                "The wording holds no code of an entry and no identifier.", ""]
+        for name, said in (("by_the_rule", "By the rule:"), ("after_second_reading", "After the second reading:")):
+            if name in of:
+                a, b = of[name]["lenient"], of[name]["strict"]
+                out += [said, "", *_outcomes(a["ways"], b["ways"]), *_shares(a["ways"], b["ways"]), *_differences(a["differences"], b["differences"])]
     for part in ("dataset", "group", "answer_type"):
         out += [f"## By {part}", "", *_table([part, "way", "runs", "exact", "confidently wrong", "needs reading"], [
             [v, w, s["runs"], *(f"{_n(s[k])} / {_n(scores[f'by_{part}_strict'][v][w][k])}" for k in ("exact", "confidently_wrong")), s["needs_reading"]]

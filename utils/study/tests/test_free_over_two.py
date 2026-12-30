@@ -188,7 +188,7 @@ def test_the_second_reading_stands_beside_and_only_on_what_the_rule_called_a_mis
     assert again["ways"][A]["exact"] == pytest.approx(2 / 3) == again["strict"]["ways"][A]["exact"] and again["ways"][B]["outcomes"] == {"exact": 2, "wrong": 1}
     assert again["unread"] == [f"{A}/1/q1"] and again["verdicts"] == {A: {"partly -> exact": 1}, B: {"partly -> wrong": 1}}
     with pytest.raises(ValueError, match="did not call"):
-        S.report(rows, asked, {"d": IX}, None, {f"{A}/1/q2": "wrong"})
+        S.report(rows, asked, {"d": IX}, None, {f"{A}/1/q9": "wrong"})
     text = "\n".join(analysis._needed({**got, "final": True}))
     assert "It does not hold" in text and "after the second reading" in text
 
@@ -196,16 +196,17 @@ def test_the_second_reading_stands_beside_and_only_on_what_the_rule_called_a_mis
 def test_every_miss_goes_to_the_second_reader_without_its_way(tmp_path, monkeypatch):
     rows, asked = runs({A: [PART, row(table(["id"], ["bread:3"]), text="From set3, with join(set:3), as run_gremlin said.")], B: [RIGHT, BAD]})
     raw = {i: {**q, "question": "Which breads?"} for i, q in asked.items()}
-    monkeypatch.setattr(R, "_scored", lambda a: (tmp_path, {}, raw, rows, {}))
+    monkeypatch.setattr(R, "_scored", lambda a: (tmp_path, {"seed": 15}, raw, rows, {}))
     monkeypatch.setattr(R, "entries_of", lambda d, graphs, shown=False: RD.Shown(NODES, []))
     to, key, back = tmp_path / "to.json", tmp_path / "key.json", tmp_path / "back.json"
     files = ["--questions", "x", "--graphs", "x", "--out", "x", "--cross"]
     R.main(["export", "--missed", "--to", str(to), "--key", str(key), *files])
     d = json.loads(to.read_text())
-    assert sorted(json.loads(key.read_text()).values()) == [f"{A}/1/q0", f"{A}/1/q1", f"{B}/1/q1"] and "examples" in d and "how" in d
+    assert sorted(json.loads(key.read_text()).values()) == [f"{A}/1/q0", f"{A}/1/q1", f"{B}/1/q0", f"{B}/1/q1"] and "examples" in d and "how" in d
     said = to.read_text().lower()
     assert not any(x in said for x in ("free", "engines", "gremlin", "cypher", "ariadne", "set3", "set:3", "join("))
-    assert all(i["choose"] == ["exact", "partly", "wrong"] for i in d["items"])
+    assert all(i["choose"] == ["exact", "partly", "wrong"] and i["note"] == "" for i in d["items"])
+    assert not any(x in said for x in ("control", "worse", "if you have to guess")) and len({frozenset(i) for i in d["items"]}) == 1      # nothing marks the exact one
     for i in d["items"]:
         i["verdict"] = "partly"
     to.write_text(json.dumps(d))
@@ -217,3 +218,43 @@ def test_a_long_result_is_shown_whole_to_the_second_reader():
     s = RD.Shown([{"id": f"n{i}", "label": "X", "name": f"N{i}"} for i in range(200)], [])
     r = {"ids": [f"n{i}" for i in range(200)]}
     assert len(s.result(r)["lines"]) == RD.SHOWN and len(s.result(r, RD.SHOWN_SECOND)["lines"]) == 200
+
+
+def test_ten_exact_replies_of_each_way_are_drawn_with_the_seed_and_only_counted():
+    rows, asked = runs({A: [RIGHT] * 25 + [PART] * 5, B: [RIGHT] * 4 + [BAD] * 26})
+    scored = S.report(rows, asked, {"d": IX})["scored"]
+    drawn = S.controls(scored, 15)
+    assert drawn == S.controls(list(reversed(scored)), 15) != S.controls(scored, 16)
+    assert sum(k.startswith(f"{A}/") for k in drawn) == 10 and sum(k.startswith(f"{B}/") for k in drawn) == 4      # what there is, up to ten
+    by = {S.read_key(s): s["outcome"] for s in scored}
+    assert {by[k] for k in drawn} == {"exact"}
+    doubt = dict.fromkeys(drawn, "exact") | {next(k for k in sorted(drawn) if k.startswith(f"{A}/")): "partly"}
+    with_, without = (S.report(rows, asked, {"d": IX}, None, x)["after_second_reading"] for x in (doubt, {}))
+    assert with_["controls"] == {A: {"read": 10, "doubted": 1}, B: {"read": 4, "doubted": 0}}
+    assert {k: v for k, v in with_.items() if k != "controls"} == {k: v for k, v in without.items() if k != "controls"}
+
+
+def test_by_name_and_by_code():
+    def kind(text: str, *own: str) -> str:
+        return S.asked_by({"question": text, "named_entries": [{"id": i} for i in own]})
+
+    assert kind("What mitigates T1059.001?") == kind("patterns for cwe-79") == kind("What is in shop:9?", "shop:9") == "code"
+    assert kind("Which breads does Old Mill sell?", "shop:9") == kind("Which breads are sold?") == "name"
+    rows, asked = runs({A: [PART, RIGHT, BAD], B: [RIGHT] * 3, C: [RIGHT] * 3, D: [RIGHT] * 3})
+    for n, q in enumerate(asked.values()):
+        q["asked_by"] = "code" if n == 0 else "name"
+    got = S.report(rows, asked, {"d": IX}, None, {f"{A}/1/q2": "exact"})["asked_by"]
+    assert (got["name"]["questions"], got["code"]["questions"]) == (2, 1)
+    assert got["name"]["by_the_rule"]["lenient"]["ways"][A]["exact"] == 0.5 and got["name"]["after_second_reading"]["lenient"]["ways"][A]["exact"] == 1
+    assert got["code"]["by_the_rule"]["lenient"]["needed"]["difference"] == 1 and "asked_by" not in S.report([{**r, "way": "free-cypher"} for r in rows[:3]], asked, {"d": IX})
+
+
+def test_the_whole_report_over_two_graphs_is_written():
+    rows, asked = runs({w: [RIGHT, PART, BAD] for w in Y.FOUR})
+    raw = {i: {**q, "question": "?"} for i, q in asked.items()}
+    got = S.report(rows, {i: {**q, "asked_by": "name"} for i, q in asked.items()}, {"d": IX}, None, {f"{A}/1/q1": "exact", f"{A}/1/q0": "wrong"})
+    meta = {"commit": "c", "seed": 15, "repeats": 1, "ways": list(Y.FOUR), "model": {"name": "m", "served": "m", "thinking": "high", "max_tokens": 1},
+            "budget": {"steps": 16, "seconds": 600}, "in_force": {"v11": False}}
+    text = analysis.write(meta, got, rows, {}, [{"seconds": 1, "workers": 1}], purpose="study", asked=raw)
+    for part in ("Is Ariadne needed", "After the second reading", "## Asked by name: 3 questions", "| free-two-engines | 1 | 1 |", "right in all"):
+        assert part in text, part

@@ -175,5 +175,8 @@ These four are what `run --cross` asks unless `--ways` says otherwise. Ariadne's
 - **The merged card** is the same for both ways, with the same reading of `SAME_AS`.
 - **Differences:** Ariadne minus the model on two databases and on one, and the model on two databases minus on one. "Right in all" is exact, or a right "it isn't there". Tokens and seconds are compared too.
 - **The mark,** fixed before the runs: `two-engines` minus `free-two-engines`, right in all, lenient rule, with the whole 95% interval above 0, before and after the second reading.
-- **The second reading:** `export --missed` gives every run the rule called wrong or partly right, of all ways, without the way, and with results of up to 1,000 lines. `score --second` puts the reader's verdict in place of the
+- **The second reading:** `export --missed` gives every run the rule called wrong or partly right, of all ways, without the way, and with results of up to 1,000 lines. Among them, not
+  marked, are 10 exact replies of each way as controls, drawn with the run's seed; the report counts how many of them the reader doubts, and they change no table. A reader who is unsure says so in a note. `score --second` puts the reader's verdict in place of the
   rule's in a second set of tables; the first set doesn't change. Runs that went to the first reader aren't read again. The instruction is `SECOND` in `utils/study/reading.py`.
+- **By name and by code:** the report gives the tables of the ways and their differences for each. A question is asked by code when its wording holds a code of the listed forms (`CODE` in `utils/study/score.py`) or
+  the identifier of an entry it names. The rule was fixed before the main run. It decides nothing.
