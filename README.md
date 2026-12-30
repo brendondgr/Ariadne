@@ -29,7 +29,7 @@ Ariadne answers a security analyst's question across live cybersecurity knowledg
 | [uv](https://docs.astral.sh/uv/) | latest | Python environment and dependencies (setup offers to install it) |
 | [Docker](https://docs.docker.com/get-docker/) | Engine + Compose v2 | The local Neo4j and Gremlin databases |
 | [Node.js](https://nodejs.org/) | 18.18+ | The web workbench |
-| OpenAI-compatible LLM server | optional | Not required — everything runs without a model |
+| OpenAI-compatible LLM server | optional | Only for asking the agent. The setup, `--query` and the workbench's other answers work without a model |
 
 ## Getting Started
 
@@ -48,6 +48,9 @@ After setup:
 | Start the graph databases | `uv run main.py --docker start` |
 | Open the web workbench | `uv run app.py` → `http://localhost:16500` |
 | Ask a question from the terminal | `uv run main.py --query "Which ATT&CK techniques does CAPEC-593 map to, and what mitigations apply to them?"` |
+| Ask the agent about one graph (needs a model) | `uv run main.py --ask "Which mitigations apply to the technique Domain Account?" --source attack` |
+
+The agent answers step by step: a model picks typed, read-only look-ups made from the graph's description and never writes a query itself. Other programs can call it [from Python or over MCP](docs/era-2-expansion/sub-agent-interface.md), and it can be pointed at [other graphs](docs/commands.md#other-graphs).
 
 Every command and flag is in [`docs/commands.md`](docs/commands.md).
 
@@ -55,7 +58,7 @@ Every command and flag is in [`docs/commands.md`](docs/commands.md).
 
 - How each stage works: [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md)
 - What we started with — the Innovation Challenge, finished at the October 2026 pitch: [`docs/era-1-challenge/`](docs/era-1-challenge/README.md); its research results and how to reproduce them: [`docs/RESULTS.md`](docs/RESULTS.md)
-- Where we're going — Ariadne as a retrieval agent other systems call: [`docs/era-2-expansion/`](docs/era-2-expansion/README.md)
+- What came next — Ariadne as an agent other systems call, what was built, what was measured and its known gaps: [`docs/era-2-expansion/`](docs/era-2-expansion/README.md)
 - All documentation, by era: [`docs/README.md`](docs/README.md)
 
 ## Team & Funding

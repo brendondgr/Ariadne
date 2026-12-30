@@ -3,8 +3,10 @@
 Source cards are JSON files agents read at runtime to locate, route to, and
 safely query a graph backend. One card per dataset lives in
 `data/source_cards/<dataset>.json`, written by the build pipeline
-(`uv run main.py --build attack|capec`). The planner routes **only** on what a
-card declares; the specialists bound every query by it. This document is the
+(`uv run main.py --build attack|capec`). For any other graph `utils/kg_builder/card.py`
+makes one from the graph's canonical files alone, as part of `scripts/new_graph.py`
+([`commands.md`](commands.md#other-graphs)). The planner routes **only** on what a
+card declares; the specialists bound every query by it; the agent's tools are made from it. This document is the
 card's format specification: every field, where it comes from, who consumes
 it, and what a new source's card must contain.
 
@@ -189,8 +191,8 @@ card contributes is the **structural prerequisite**: `resolve_join_key` binds
 a declared key across two cards only when each card's introspected structure
 carries its endpoint (the labels, and the `via_edge` when one is required).
 A card missing the endpoint's label or edge makes the join unsupported, not
-invented. The single declared bridge today is `attack-technique-id`
-(CAPEC `AttackPattern -[MAPS_TO]-> TaxonomyEntry(taxonomy=ATTACK).entry_id` ↔
+invented. Two keys are declared today: `identity-edge-technique`, for the identity
+experiment's schema, and, between CAPEC and ATT&CK, `attack-technique-id` (CAPEC `AttackPattern -[MAPS_TO]-> TaxonomyEntry(taxonomy=ATTACK).entry_id` ↔
 ATT&CK `Technique`/`SubTechnique.attack_id`).
 
 ## What the planner routes on
@@ -204,6 +206,10 @@ Routing truth is the introspected structure only:
 - `safety` numeric bounds (via `SourceCardView.limits()`) — the gate rejects
   missing or over-bound limits.
 - `allowed_edge_patterns` — the Gremlin validator's direction truth.
+
+The agent loop reads the same fields: `utils/agent/catalog.py` turns the labels, relationship
+types, edge patterns and property types into the tools' allowed values. Which properties can be
+filtered, and how, follows from their types in `node_properties`.
 
 `entity_descriptions`, `provenance`, and `connection` are context: consulted
 by humans and prompts, never by the gate's membership or bounds checks.
@@ -238,6 +244,10 @@ relationship types and node labels (`assert_card_consistency`,
 4. The enrichment numeric limits equal the specialist env defaults.
 
 ## Authoring a card for a new source
+
+For a graph on Neo4j or Gremlin no card has to be written: `scripts/new_graph.py` generates and
+checks one ([`commands.md`](commands.md#other-graphs)). Such a card has no written descriptions; a
+label or link is known by its name. The list below is for a source that gets a builder of its own.
 
 A new source's card needs no new mechanism — the format above is the whole
 contract. What must exist, in dependency order:
@@ -312,7 +322,7 @@ The procedure, for a dataset named `<dataset>`:
 
 1. Copy the export's contents into `data/` (`graphs/<dataset>/` and
    `source_cards/<dataset>.json`).
-2. Give it its own store: `docker compose --profile external up -d neo4j-external`
+2. Give it its own store: `docker compose -f docker/docker-compose.yml --profile external up -d neo4j-external`
    (bolt 5461 by default; see `.env.example`).
 3. Load and verify:
    `NEO4J_URI=bolt://localhost:5461 uv run main.py --dataset <dataset> --graph neo4j`,
@@ -320,7 +330,8 @@ The procedure, for a dataset named `<dataset>`:
 4. Route the planner to that store, not ATT&CK's:
    `ARIADNE_ENDPOINT_<DATASET>=bolt://localhost:5461` in `.env` (upper-case,
    hyphens as underscores).
-5. Ask. The graph answers through the generic `describe`/`expand` path;
+5. Ask, with `--query` or with `--ask "…" --source <dataset>`. The Python interface and the MCP server do not
+   read `ARIADNE_ENDPOINT_<DATASET>` yet, so they cannot reach a second store. In the pipeline the graph answers through the generic `describe`/`expand` path;
    anchors resolve by name, since an imported graph has no MITRE identifier
    scheme, and no cross-source join key is declared for it.
 
@@ -332,6 +343,8 @@ and remove `docker/neo4j-external/`.
 | Concern | Location |
 |---------|----------|
 | Card dataclass + build/write + overlay merge | `utils/kg_builder/registry.py` |
+| Card for any graph, from its canonical files | `utils/kg_builder/card.py` |
+| Tools made from the card | `utils/agent/catalog.py` |
 | Committed authored metadata (enrichment) | `utils/planner/card_enrichment.py` |
 | Load-time view + consistency check | `utils/planner/cards.py` |
 | Canonical join-key declarations | `utils/planner/join_keys.py` |

@@ -19,7 +19,13 @@ grades**: every stage runs deterministically by default, every LLM seam is
 opt-in and backstopped by the deterministic path, and no LLM sits on the
 critical path of any safety check.
 
-This document describes the pipeline stage by stage and carries **no
+Questions are answered in one of two ways. The **pipeline** (§1 to §8) plans the whole
+question, queries every source it needs and composes the answer; `--query` and the
+workbench use it. The **agent loop** (§9, era 2) lets a model work step by step with typed,
+read-only tools; `--ask`, the workbench's Agent switch, the Python interface and the MCP
+server use it. Here a model is needed, and code checks its answer before it goes out.
+
+This document describes both and carries **no
 performance numbers**: for anything quantitative read
 [`research/CURRENT.md`](research/CURRENT.md). Wire shapes: [`agent-interfaces.md`](agent-interfaces.md);
 safety model: [`query-safety.md`](query-safety.md); card format: [`source_cards.md`](source_cards.md).
@@ -51,10 +57,10 @@ unreachable, unauthorized, empty or timed out is reported *down with a reason*
 so the planner marks the dependent part unsupported instead of failing.
 
 Cross-source joins are only ever proposed on a **declared canonical key present
-in both cards** (`utils/planner/join_keys.py`). The one declared bridge is the
+in both cards** (`utils/planner/join_keys.py`). Between ATT&CK and CAPEC the declared bridge is the
 ATT&CK technique id: CAPEC `AttackPattern -[MAPS_TO]-> TaxonomyEntry` (taxonomy
-`ATTACK`) ↔ ATT&CK `Technique`/`SubTechnique.attack_id`. Anything else is
-marked unsupported rather than invented. A third source (the identity schema
+`ATTACK`) ↔ ATT&CK `Technique`/`SubTechnique.attack_id`. Whatever is not
+declared is marked unsupported rather than invented. A third source (the identity schema
 of EXP-2026-08-011 and EXP-2026-08-013) was added the same way: a card, a
 declared bridge, and one registration line in `build_specialist`.
 
@@ -118,16 +124,19 @@ finished form against the same closed world. The model may also decline
 (`ambiguous`), which abstains. Picks are cached by (prompt version, served
 model, question) so evaluation re-runs are free and repeatable.
 
-Both flags are **off by default** (DECISIONS D-032, from EXP-2026-09-014): the
-stage missed its pre-registered ship rule. With both off the node is a
-pass-through and the pipeline is byte-identical to the captured reference.
+The flags are off in the code and **on in `.env.example`** since 2026-09-15. Ungated, the
+stage missed its ship rule (D-032). It ships with two gates (D-034, D-035): it acts only on a
+question that writes no identifier, and the model may never choose the entity. With the
+flags off the node is a pass-through. If no model answers, the deterministic half stands.
 
 **Configuration**
 
 | Variable | Default | Controls |
 |---|---|---|
-| `ARIADNE_REWRITE` | off | Deterministic fill + canonical renderer |
-| `ARIADNE_REWRITE_MODEL` | off | Model fill of unbound slots (requires `ARIADNE_REWRITE`) |
+| `ARIADNE_REWRITE` | code off, `.env.example` on | Deterministic fill + canonical renderer |
+| `ARIADNE_REWRITE_MODEL` | code off, `.env.example` on | Model fill of unbound slots (requires `ARIADNE_REWRITE`) |
+| `ARIADNE_REWRITE_ONLY_WITHOUT_ID` / `ARIADNE_REWRITE_REQUIRE_RESOLVED_ANCHOR` | code off, `.env.example` on | The two gates |
+| `ARIADNE_EXACT_NAME_DISTINCT` / `ARIADNE_UNANCHORED_RELATION_ABSTAINS` / `ARIADNE_ANCHOR_BEFORE_ROUTING` / `ARIADNE_FORM_EXECUTE` | code off, `.env.example` on | The four mechanisms of D-037 around the stage |
 | `ARIADNE_REWRITE_CACHE_DIR` | unset (process default) | Where model picks are cached |
 
 **Code:** `utils/planner/canonical.py`, `utils/planner/rewrite_llm.py`, `utils/planner/rewrite_cache.py`, `utils/orchestration/agents/planner/nodes.py` (the `canonicalize` node).
@@ -189,7 +198,7 @@ card. The pre-run gate validates every draft deterministically *before* any
 database call (read-only, card labels and edges, edge direction, bounded depth,
 row cap injected), with the draft → gate loop capped at `SPECIALIST_MAX_RETRIES`.
 Execution runs under a per-query timeout and row cap, Neo4j in `READ_ACCESS`
-mode. Every `EvidenceRecord` carries full `Provenance` (source, dataset,
+mode. A result cut at the row cap says so: it gets a `ceiling` trace and is `partial`. Every `EvidenceRecord` carries full `Provenance` (source, dataset,
 backend, executed query, record id, timestamp) and passes a contract check
 before it ships. If a resolved task names an entity the card does not model, no
 query is drafted: the specialist returns an honest empty with the boundary named.
@@ -212,8 +221,8 @@ All read `utils/specialists/schema/`, not catalogue knowledge.
 The distribution is measured rather than asserted. Over the 282-question sealed
 set of `EXP-2026-09-018`, the generic arm emitted `generic_walk` 138 times,
 `generic_chain` 105, `generic_bridge` 40, `describe` 28 and `generic_neighbors`
-4 — five identifiers covering every question, against the 29 shape-specific
-templates the cascade carries. The **LLM query builder** (`utils/specialists/llm_builder.py`)
+4 — five identifiers covering every question. The two builders declare 30
+distinct template identifiers in all (`EXP-2026-07-011`). The **LLM query builder** (`utils/specialists/llm_builder.py`)
 hands a model the schema, seeds and gate constraints and lets it write the query
 string; the gate validates it exactly as a template, and it never falls back to
 templates. It is **kept as a measured baseline only** and is off by default.
@@ -253,12 +262,10 @@ The loop changes the *set* of queries, not the safety model.
 
 Two caveats, both stated in `.env.example`:
 
-* **The code default for `ORCH_MAX_HOPS` is 5, but `.env.example` pins it to
-  1**, which makes the loop **inert on a default run**: the assess node
-  force-terminates on the first pass (`hop >= max_hops` short-circuits the
-  verdict to sufficient) and the graph collapses to bundle → synthesize. Every
-  recorded arm not marked "+ loop" was run at 1; set the value explicitly so
-  what you ran is recorded.
+* **`ORCH_MAX_HOPS=1` makes the loop inert:** the assess node force-terminates
+  on the first pass (`hop >= max_hops` short-circuits the verdict to
+  sufficient) and the graph collapses to bundle → synthesize. The code default
+  and `.env.example` are both 5. A `.env` copied before 2026-09-14 still pins 1.
 * **`ORCH_ASSESS_MODE=llm` currently degrades to the deterministic judge no
   matter what.** The LLM critic is an injected dependency and nothing injects
   it — `utils/orchestration/main.py` builds the assess node without a `critic`
@@ -271,9 +278,10 @@ deadline (past-deadline specialists are skipped honestly), and the recursion lim
 
 | Variable | Default | Controls |
 |---|---|---|
-| `ORCH_MAX_HOPS` | code `5`, `.env.example` `1` | Hard cap on assess → replan → specialists iterations; `1` = single pass |
+| `ORCH_MAX_HOPS` | `5` | Hard cap on assess → replan → specialists iterations; `1` = single pass |
 | `ORCH_ASSESS_MODE` | `deterministic` | `llm` is accepted but degrades (see above) |
-| `ORCH_CHASE_FACETS` / `ORCH_MAX_FACET_EXPANSIONS` | off / `4` | Facet-frontier chasing and its per-hop cap |
+| `ORCH_CHASE_FACETS` / `ORCH_MAX_FACET_EXPANSIONS` | code off, `.env.example` on / `4` | Facet-frontier chasing and its per-hop cap |
+| `ORCH_EXPAND_UNBOUND` / `ORCH_EXPAND_UNBOUND_MAX_MEMBERS` | off / `50` | Expand the anchor's smallest facets when no word of the question matches one |
 | `PIPELINE_TIMEOUT_S` | `120` | Total pipeline deadline in seconds |
 
 **Code:** `utils/orchestration/agents/assess/policy.py`, `utils/orchestration/agents/assess/frontier.py`, `utils/orchestration/agents/assess/facets.py`, `utils/orchestration/config.py`, `utils/planner/agent.py` (`replan`).
@@ -358,3 +366,53 @@ workbench's chat pane and reuses `iter_pipeline` verbatim.
 **Code:** `utils/orchestration/main.py`, `utils/orchestration/state.py`,
 `utils/orchestration/agents/specialists/graph.py`,
 `utils/specialists/pipeline.py` (shim), `utils/conversation/graph.py`.
+
+## 9. The agent loop
+
+`utils/agent/` holds the second way of answering, built in era 2. A model gets a question,
+a prompt made from the source card, and a list of tools. It never writes a query.
+
+```
+question ─▶ model ─▶ tool calls ─▶ checked and coerced ─▶ the store (read only)
+              ▲                                             │ exact set, kept under a handle
+              └──────────── a bounded view ◀────────────────┘
+              │
+              └─ finish ─▶ answer checks ─▶ shared names ─▶ answer envelope
+```
+
+- **Tools come from the card** (`utils/agent/catalog.py`): `find_schema`, `resolve_entity`, `describe`, `expand`,
+  `filter`, `count` and `set_op`, and `join` when a request names several graphs. A call that cannot be repaired is
+  refused, with the valid options named.
+- **Sets are exact** (`utils/agent/exact.py`, `utils/agent/handles.py`). The model sees the total and a sample; the answer lists every member.
+- **The answer is checked** (`utils/agent/validator.py`): cited sets exist and hold something, identifiers and values were
+  read in this run, and the kind asked for is a kind returned. A refused answer goes back to the model.
+- **A shared name** gets one list for each entry that carries it, up to four; above that the caller is asked (`utils/agent/readings.py`).
+- **Every run is a log** (`utils/agent/log.py`), so a stopped or paused run can be carried on by another process.
+- **Limits:** 16 model calls and 600 seconds, unless the request says otherwise.
+
+The caller always gets the same envelope, with one of six statuses: `answered`, `partial`, `insufficient`,
+`not_expressible`, `needs_clarification`, `error`.
+
+The rules, each with its test, are in [`era-2-expansion/agent-loop.md`](era-2-expansion/agent-loop.md); how a name finds its
+entry is in [`era-2-expansion/grounding-and-routing.md`](era-2-expansion/grounding-and-routing.md); how to call it is in
+[`era-2-expansion/sub-agent-interface.md`](era-2-expansion/sub-agent-interface.md); its known gaps are in the
+[era-2 README](era-2-expansion/README.md#known-gaps).
+
+**Configuration.** The model is the default of the registry `utils/llm/models.yaml`, not `ARIADNE_LLM_*`. The registry
+entry says how to recognise the model, and a server that answers with another one is refused.
+
+| Variable | Default | Controls |
+|---|---|---|
+| `ARIADNE_AGENT_CLARIFY` | on | The rules for shared names |
+| `ARIADNE_GROUND_LADDER` | unset | Unset: the ladder looks up names in the loop, the older look-up in the pipeline. On: the ladder in both. Off: the older one in both |
+| `ARIADNE_AGENT_V11` | off | The check that a link is not answered the wrong way round; only the value `on` switches it on |
+| `ARIADNE_UNTRUSTED_WRAP` | off | Marks the graph's text as data for the model, and refuses identifiers met only inside a text |
+| `ARIADNE_AGENT_V9` | on | Rule V9; `off` exists for a measurement only |
+| `ARIADNE_AGENT_RUNS` | `agent_runs.sqlite3` in the data directory | The run log of the command line and the workbench |
+| `ARIADNE_AGENT_LOOP` | on | Only for callers of `answer_request` (`utils/orchestration/main.py`): off means the pipeline, `fallback` the pipeline first. `--ask`, the workbench's agent, Python and MCP do not read it |
+
+Off, measured and not shipped: `ARIADNE_FAST_ROUTER`, `ARIADNE_LINK_BY_MEANING` and `ARIADNE_READING_CHECK` (EXP-2026-11-024), and
+`ARIADNE_ALGEBRA_CORE` and `ARIADNE_ALGEBRA_EXTENDED` (D-040).
+
+**Code:** `utils/agent/agent.py` (one question), `utils/agent/loop.py`, `utils/agent/tools.py`, `utils/agent/service.py` (command line and
+workbench), `utils/agent/api.py` (Python), `utils/mcp_server/`.

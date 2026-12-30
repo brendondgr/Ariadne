@@ -1,0 +1,1889 @@
+{
+ "meta": {
+  "study": "Era 2 Step 15, closed graph",
+  "dataset": "openstreetmap",
+  "sealed": true,
+  "n": 46,
+  "generator": {
+   "rules": "2026-12-27.1",
+   "seed": 20261226,
+   "not_in_graph_rules": "2026-12-30.1",
+   "files": {
+    "utils/graph_loader/protocol/probes.py": "bd7b713fe08dfcbeb1b3e57c78c7c9566dd41b35f665b250288393a20cfb9a4d",
+    "utils/graph_loader/protocol/harder.py": "26645e233f0824d4171231a1fba0ec3ae411ec4d46844088053a226d36fe3e9c",
+    "utils/graph_loader/protocol/identify.py": "aece6cf1c3b7cb7991a71426cd28ae08632b8586e59e421f75528e7ca4093c13",
+    "utils/specialists/evalset/card_generator.py": "1a20832aca71f047f3a6d007691746a479d23da868e1eb038711dee074b83765",
+    "utils/graph_loader/protocol/absent.py": "8d8cb656ab0ac543a908d474ee7b8dd5c0be2f745dd8f2b73e51690617bd6f0d"
+   },
+   "prompts": "c35c9aee72328e241ddb7c426ab580a0f7230bf29bbf9743c00504887b8975b4"
+  },
+  "rules": {
+   "docs/era-2-expansion/step-15-closed-graphs.md": "65ced71a7fe66cab20a2c68dd441238aaf3ac6145769476cfa966c54418d423d",
+   "docs/era-2-expansion/step-15-closed-graphs-check.md": "b8c9c54ab6f375843734887a8f81235b1f1f0710ef9c2226d502be557a971677"
+  },
+  "worded_and_answered_by_the_same_model": true,
+  "code": {
+   "commit": "c15dc44950abe4c2296f4221a4138052f08a959a",
+   "code": "7c8c99e5547decc6",
+   "dirty": false,
+   "v11": false
+  },
+  "settings": {
+   "model": "qwen40-35b",
+   "alias": "default-model",
+   "served": "qwen40-35b/248046",
+   "reasoning": "high",
+   "max_tokens": 16384,
+   "temperature": {
+    "writer": 0.7,
+    "reader": 0.0
+   },
+   "slots": 32
+  },
+  "made": {
+   "answerable": 29,
+   "harder": 3,
+   "empty": 8,
+   "not_in_graph": 6
+  },
+  "left_out_kinds": {
+   "ambiguous": 6,
+   "out_of_coverage": 6,
+   "described": 2
+  },
+  "refused_by_generator": {
+   "reworded_name: does not say which entity it means": 2,
+   "harder:count_two_steps: asks for another kind": 1
+  },
+  "not_worded": {
+   "description: no description reference": 14,
+   "paraphrased_schema: leak or missing reference after retry": 8,
+   "synonym_relation: leak or missing reference after retry": 5
+  },
+  "topics_passed_over": {
+   "its monthly rent": "a word for it is a category value",
+   "its credit rating": "a word for it is in the schema"
+  },
+  "answers_that_differ": {},
+  "graph_files": {
+   "gremlin_nodes_jsonl": "3d272565ea729cbf3ecaf3dcb73f206715fff8fd66110b3cecf85121f9f0a0d6",
+   "gremlin_relationships_jsonl": "66809d4796def8ff21469937f3b379b65f91d91fcfea4175ca82051c9bb97ddf",
+   "neo4j_constraints_cypher": "5e95d0082700a0bfa47d38d21567e8307ae90b4eb740b60dffe91328cad80cc4",
+   "neo4j_nodes_csv": "cdb94494967ca6923435bdbcce4e6d1d1fd0e8c898425aa44565019d1b1ae146",
+   "neo4j_relationships_csv": "ad778d7c8fe851ae1abc84cd1dffcb0fd85832a4c78858ea40f9957cb89c9d54",
+   "nodes_jsonl": "3d272565ea729cbf3ecaf3dcb73f206715fff8fd66110b3cecf85121f9f0a0d6",
+   "relationships_jsonl": "66809d4796def8ff21469937f3b379b65f91d91fcfea4175ca82051c9bb97ddf",
+   "schema_json": "6eef593c765da3f63594de6989ed28e4c3252a35637feb25849c28b296c0be96"
+  },
+  "card_sha256": "973a90bfd0bdc498cb4ae913e81eaaf7b583d47bead83b40380cfdef454e407b",
+  "kept": {
+   "answerable": 29,
+   "harder": 3,
+   "empty": 8,
+   "not_in_graph": 6
+  },
+  "short": {
+   "answerable": 11,
+   "harder": 9
+  },
+  "few": true,
+  "exits": {
+   "answer": 32,
+   "nothing_found": 8,
+   "not_in_graph": 6
+  },
+  "reworded_by_checker": 8,
+  "dropped_by_check": [],
+  "distinct_facts": 31
+ },
+ "questions": [
+  {
+   "id": "openstreetmap-CG-08a7745863ec",
+   "dataset": "openstreetmap",
+   "group": "identifier",
+   "question": "Which osm nodes are associated with NODE-31288?",
+   "means": "Start with the osm tags Crime Busters Rock (NODE-31288). Take the osm nodes that have a ASSOCIATED link to it. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-31288",
+     "graph_id": "NODE-31288",
+     "label": "OSMTags",
+     "name": "Crime Busters Rock",
+     "in_graph": true
+    }
+   ],
+   "links": 2,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-23002"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-23002",
+     "graph_id": "NODE-23002",
+     "label": "OSMNode",
+     "name": "Crime Busters Rock"
+    }
+   ],
+   "fact": [
+    "NODE-31288",
+    [
+     [
+      "ASSOCIATED",
+      "in",
+      "OSMNode"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-0e5d819ecbaf",
+   "dataset": "openstreetmap",
+   "group": "identifier",
+   "question": "Which osm ways are members of NODE-29674?",
+   "means": "Start with the osm relation Bethesda Terrace (NODE-29674). Take the osm ways that it has a MEMBER link to. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-29674",
+     "graph_id": "NODE-29674",
+     "label": "OSMRelation",
+     "name": "Bethesda Terrace",
+     "in_graph": true
+    }
+   ],
+   "links": 3,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-33901",
+    "NODE-33905"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-33901",
+     "graph_id": "NODE-33901",
+     "label": "OSMWay",
+     "name": "Bethesda Fountain"
+    },
+    {
+     "id": "NODE-33905",
+     "graph_id": "NODE-33905",
+     "label": "OSMWay",
+     "name": "NODE-33905"
+    }
+   ],
+   "fact": [
+    "NODE-29674",
+    [
+     [
+      "MEMBER",
+      "out",
+      "OSMWay"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-107d56e4bfb1",
+   "dataset": "openstreetmap",
+   "group": "paraphrased_schema",
+   "question": "What mapped lines or outlines, such as streets, footpaths or the edges of areas, make up NODE-29674?",
+   "means": "Start with the osm relation Bethesda Terrace (NODE-29674). Take the osm ways that it has a MEMBER link to. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-29674",
+     "graph_id": "NODE-29674",
+     "label": "OSMRelation",
+     "name": "Bethesda Terrace",
+     "in_graph": true
+    }
+   ],
+   "links": 3,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-33901",
+    "NODE-33905"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-33901",
+     "graph_id": "NODE-33901",
+     "label": "OSMWay",
+     "name": "Bethesda Fountain"
+    },
+    {
+     "id": "NODE-33905",
+     "graph_id": "NODE-33905",
+     "label": "OSMWay",
+     "name": "NODE-33905"
+    }
+   ],
+   "fact": [
+    "NODE-29674",
+    [
+     [
+      "MEMBER",
+      "out",
+      "OSMWay"
+     ]
+    ],
+    null,
+    false
+   ],
+   "worded_by": "checker",
+   "first_wording": "What lines — streets, footpaths, or river segments — make up NODE-29674?"
+  },
+  {
+   "id": "openstreetmap-CG-1b92a06d2743",
+   "dataset": "openstreetmap",
+   "group": "paraphrased_schema",
+   "question": "Which mapped lines, such as streets or footpaths, start at NODE-39901?",
+   "means": "Start with the osm way node NODE-39901. Take the osm ways that have a FIRST_NODE link to it. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-39901",
+     "graph_id": "NODE-39901",
+     "label": "OSMWayNode",
+     "name": "NODE-39901",
+     "in_graph": true
+    }
+   ],
+   "links": 3,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-33498"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-33498",
+     "graph_id": "NODE-33498",
+     "label": "OSMWay",
+     "name": "NODE-33498"
+    }
+   ],
+   "fact": [
+    "NODE-39901",
+    [
+     [
+      "FIRST_NODE",
+      "in",
+      "OSMWay"
+     ]
+    ],
+    null,
+    false
+   ],
+   "worded_by": "checker",
+   "first_wording": "Which street segments include NODE-39901 as one of their points?"
+  },
+  {
+   "id": "openstreetmap-CG-215cf159a6b0",
+   "dataset": "openstreetmap",
+   "group": "paraphrased_schema",
+   "question": "What descriptive key–value pairs are associated with NODE-13312?",
+   "means": "Start with the osm node NODE-13312. Take the osm tagses that it has a ASSOCIATED link to. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-13312",
+     "graph_id": "NODE-13312",
+     "label": "OSMNode",
+     "name": "NODE-13312",
+     "in_graph": true
+    }
+   ],
+   "links": 3,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-31856"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-31856",
+     "graph_id": "NODE-31856",
+     "label": "OSMTags",
+     "name": "NODE-31856"
+    }
+   ],
+   "fact": [
+    "NODE-13312",
+    [
+     [
+      "ASSOCIATED",
+      "out",
+      "OSMTags"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-2984bb1fcdf6",
+   "dataset": "openstreetmap",
+   "group": "empty",
+   "question": "Which osm ways have NODE-54193 as their first node?",
+   "means": "Start with the osm way node NODE-54193. Take the osm ways that have a FIRST_NODE link to it. List them. There are none.",
+   "named_entries": [
+    {
+     "id": "NODE-54193",
+     "graph_id": "NODE-54193",
+     "label": "OSMWayNode",
+     "name": "NODE-54193",
+     "in_graph": true
+    }
+   ],
+   "links": 3,
+   "expected_exit": "nothing_found",
+   "answer_type": "ids",
+   "answer": [],
+   "answer_entries": [],
+   "fact": [
+    "NODE-54193",
+    [
+     [
+      "FIRST_NODE",
+      "in",
+      "OSMWay"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-30f0724da52f",
+   "dataset": "openstreetmap",
+   "group": "empty",
+   "question": "What osm tags are associated with NODE-4372?",
+   "means": "Start with the osm node NODE-4372. Take the osm tagses that it has a ASSOCIATED link to. List them. There are none.",
+   "named_entries": [
+    {
+     "id": "NODE-4372",
+     "graph_id": "NODE-4372",
+     "label": "OSMNode",
+     "name": "NODE-4372",
+     "in_graph": true
+    }
+   ],
+   "links": 1,
+   "expected_exit": "nothing_found",
+   "answer_type": "ids",
+   "answer": [],
+   "answer_entries": [],
+   "fact": [
+    "NODE-4372",
+    [
+     [
+      "ASSOCIATED",
+      "out",
+      "OSMTags"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-320e9013a34b",
+   "dataset": "openstreetmap",
+   "group": "identifier",
+   "question": "Which osm way nodes include NODE-23429?",
+   "means": "Start with the osm node NODE-23429. Take the osm way nodes that have a NODE link to it. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-23429",
+     "graph_id": "NODE-23429",
+     "label": "OSMNode",
+     "name": "NODE-23429",
+     "in_graph": true
+    }
+   ],
+   "links": 1,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-44410"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-44410",
+     "graph_id": "NODE-44410",
+     "label": "OSMWayNode",
+     "name": "NODE-44410"
+    }
+   ],
+   "fact": [
+    "NODE-23429",
+    [
+     [
+      "NODE",
+      "in",
+      "OSMWayNode"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-3e83eabb920e",
+   "dataset": "openstreetmap",
+   "group": "identifier",
+   "question": "What osm tags does NODE-29671 have?",
+   "means": "Start with the osm relation 90th Street (NODE-29671). Take the osm tagses that it has a TAGS link to. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-29671",
+     "graph_id": "NODE-29671",
+     "label": "OSMRelation",
+     "name": "90th Street",
+     "in_graph": true
+    }
+   ],
+   "links": 2,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-33118"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-33118",
+     "graph_id": "NODE-33118",
+     "label": "OSMTags",
+     "name": "90th Street"
+    }
+   ],
+   "fact": [
+    "NODE-29671",
+    [
+     [
+      "TAGS",
+      "out",
+      "OSMTags"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-4974162fc6af",
+   "dataset": "openstreetmap",
+   "group": "synonym_relation",
+   "question": "Which osm ways are part of NODE-29674?",
+   "means": "Start with the osm relation Bethesda Terrace (NODE-29674). Take the osm ways that it has a MEMBER link to. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-29674",
+     "graph_id": "NODE-29674",
+     "label": "OSMRelation",
+     "name": "Bethesda Terrace",
+     "in_graph": true
+    }
+   ],
+   "links": 3,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-33901",
+    "NODE-33905"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-33901",
+     "graph_id": "NODE-33901",
+     "label": "OSMWay",
+     "name": "Bethesda Fountain"
+    },
+    {
+     "id": "NODE-33905",
+     "graph_id": "NODE-33905",
+     "label": "OSMWay",
+     "name": "NODE-33905"
+    }
+   ],
+   "fact": [
+    "NODE-29674",
+    [
+     [
+      "MEMBER",
+      "out",
+      "OSMWay"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-563aa6c10813",
+   "dataset": "openstreetmap",
+   "group": "identifier",
+   "question": "What osm tags are associated with NODE-13312?",
+   "means": "Start with the osm node NODE-13312. Take the osm tagses that it has a ASSOCIATED link to. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-13312",
+     "graph_id": "NODE-13312",
+     "label": "OSMNode",
+     "name": "NODE-13312",
+     "in_graph": true
+    }
+   ],
+   "links": 3,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-31856"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-31856",
+     "graph_id": "NODE-31856",
+     "label": "OSMTags",
+     "name": "NODE-31856"
+    }
+   ],
+   "fact": [
+    "NODE-13312",
+    [
+     [
+      "ASSOCIATED",
+      "out",
+      "OSMTags"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-57eddbf184cf",
+   "dataset": "openstreetmap",
+   "group": "empty",
+   "question": "Which osm way nodes have NODE-22065 as one of their nodes?",
+   "means": "Start with the osm node NODE-22065. Take the osm way nodes that have a NODE link to it. List them. There are none.",
+   "named_entries": [
+    {
+     "id": "NODE-22065",
+     "graph_id": "NODE-22065",
+     "label": "OSMNode",
+     "name": "NODE-22065",
+     "in_graph": true
+    }
+   ],
+   "links": 1,
+   "expected_exit": "nothing_found",
+   "answer_type": "ids",
+   "answer": [],
+   "answer_entries": [],
+   "fact": [
+    "NODE-22065",
+    [
+     [
+      "NODE",
+      "in",
+      "OSMWayNode"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-5bc0c7f218eb",
+   "dataset": "openstreetmap",
+   "group": "synonym_relation",
+   "question": "Which osm relations count NODE-34095 as one of their parts?",
+   "means": "Start with the osm way NODE-34095. Take the osm relations that have a MEMBER link to it. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-34095",
+     "graph_id": "NODE-34095",
+     "label": "OSMWay",
+     "name": "NODE-34095",
+     "in_graph": true
+    }
+   ],
+   "links": 3,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-29673"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-29673",
+     "graph_id": "NODE-29673",
+     "label": "OSMRelation",
+     "name": "Central Park"
+    }
+   ],
+   "fact": [
+    "NODE-34095",
+    [
+     [
+      "MEMBER",
+      "in",
+      "OSMRelation"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-5cbd23ea4368",
+   "dataset": "openstreetmap",
+   "group": "synonym_relation",
+   "question": "From which osm nodes does a route lead into NODE-16655?",
+   "means": "Start with the osm node NODE-16655. Take the osm nodes that have a ROUTE link to it. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-16655",
+     "graph_id": "NODE-16655",
+     "label": "OSMNode",
+     "name": "NODE-16655",
+     "in_graph": true
+    }
+   ],
+   "links": 4,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-16650"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-16650",
+     "graph_id": "NODE-16650",
+     "label": "OSMNode",
+     "name": "NODE-16650"
+    }
+   ],
+   "fact": [
+    "NODE-16655",
+    [
+     [
+      "ROUTE",
+      "in",
+      "OSMNode"
+     ]
+    ],
+    null,
+    false
+   ],
+   "worded_by": "checker",
+   "first_wording": "Which osm nodes have a line leading into NODE-16655?"
+  },
+  {
+   "id": "openstreetmap-CG-71d3c9a09302",
+   "dataset": "openstreetmap",
+   "group": "synonym_relation",
+   "question": "Which osm way node comes just before NODE-40297?",
+   "means": "Start with the osm way node NODE-40297. Take the osm way nodes that have a NEXT link to it. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-40297",
+     "graph_id": "NODE-40297",
+     "label": "OSMWayNode",
+     "name": "NODE-40297",
+     "in_graph": true
+    }
+   ],
+   "links": 3,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-40296"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-40296",
+     "graph_id": "NODE-40296",
+     "label": "OSMWayNode",
+     "name": "NODE-40296"
+    }
+   ],
+   "fact": [
+    "NODE-40297",
+    [
+     [
+      "NEXT",
+      "in",
+      "OSMWayNode"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-75caac1ab028",
+   "dataset": "openstreetmap",
+   "group": "identifier",
+   "question": "Which osm ways are tagged with NODE-31951?",
+   "means": "Start with the osm tags NODE-31951. Take the osm ways that have a TAGS link to it. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-31951",
+     "graph_id": "NODE-31951",
+     "label": "OSMTags",
+     "name": "NODE-31951",
+     "in_graph": true
+    }
+   ],
+   "links": 1,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-34370"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-34370",
+     "graph_id": "NODE-34370",
+     "label": "OSMWay",
+     "name": "NODE-34370"
+    }
+   ],
+   "fact": [
+    "NODE-31951",
+    [
+     [
+      "TAGS",
+      "in",
+      "OSMWay"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-77c18a5f9875",
+   "dataset": "openstreetmap",
+   "group": "empty",
+   "question": "Which osm ways are members of NODE-29667?",
+   "means": "Start with the osm relation New York City Buses (Manhattan) (NODE-29667). Take the osm ways that it has a MEMBER link to. List them. There are none.",
+   "named_entries": [
+    {
+     "id": "NODE-29667",
+     "graph_id": "NODE-29667",
+     "label": "OSMRelation",
+     "name": "New York City Buses (Manhattan)",
+     "in_graph": true
+    }
+   ],
+   "links": 18,
+   "expected_exit": "nothing_found",
+   "answer_type": "ids",
+   "answer": [],
+   "answer_entries": [],
+   "fact": [
+    "NODE-29667",
+    [
+     [
+      "MEMBER",
+      "out",
+      "OSMWay"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-795c37ab0759",
+   "dataset": "openstreetmap",
+   "group": "synonym_relation",
+   "question": "Which osm tags does NODE-13312 have an association with?",
+   "means": "Start with the osm node NODE-13312. Take the osm tagses that it has a ASSOCIATED link to. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-13312",
+     "graph_id": "NODE-13312",
+     "label": "OSMNode",
+     "name": "NODE-13312",
+     "in_graph": true
+    }
+   ],
+   "links": 3,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-31856"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-31856",
+     "graph_id": "NODE-31856",
+     "label": "OSMTags",
+     "name": "NODE-31856"
+    }
+   ],
+   "fact": [
+    "NODE-13312",
+    [
+     [
+      "ASSOCIATED",
+      "out",
+      "OSMTags"
+     ]
+    ],
+    null,
+    false
+   ],
+   "worded_by": "checker",
+   "first_wording": "Which osm tags does NODE-13312 link to?"
+  },
+  {
+   "id": "openstreetmap-CG-7aee22580c58",
+   "dataset": "openstreetmap",
+   "group": "identifier",
+   "question": "Which osm way nodes are the first nodes of NODE-34041?",
+   "means": "Start with the osm way 65th Street Transverse (NODE-34041). Take the osm way nodes that it has a FIRST_NODE link to. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-34041",
+     "graph_id": "NODE-34041",
+     "label": "OSMWay",
+     "name": "65th Street Transverse",
+     "in_graph": true
+    }
+   ],
+   "links": 4,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-50350"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-50350",
+     "graph_id": "NODE-50350",
+     "label": "OSMWayNode",
+     "name": "NODE-50350"
+    }
+   ],
+   "fact": [
+    "NODE-34041",
+    [
+     [
+      "FIRST_NODE",
+      "out",
+      "OSMWayNode"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-7d21a7f59c70",
+   "dataset": "openstreetmap",
+   "group": "paraphrased_schema",
+   "question": "Which groupings of map elements list NODE-34095 among their members?",
+   "means": "Start with the osm way NODE-34095. Take the osm relations that have a MEMBER link to it. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-34095",
+     "graph_id": "NODE-34095",
+     "label": "OSMWay",
+     "name": "NODE-34095",
+     "in_graph": true
+    }
+   ],
+   "links": 3,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-29673"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-29673",
+     "graph_id": "NODE-29673",
+     "label": "OSMRelation",
+     "name": "Central Park"
+    }
+   ],
+   "fact": [
+    "NODE-34095",
+    [
+     [
+      "MEMBER",
+      "in",
+      "OSMRelation"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-835ab8072db7",
+   "dataset": "openstreetmap",
+   "group": "empty",
+   "question": "Which osm nodes route to NODE-11882?",
+   "means": "Start with the osm node NODE-11882. Take the osm nodes that have a ROUTE link to it. List them. There are none.",
+   "named_entries": [
+    {
+     "id": "NODE-11882",
+     "graph_id": "NODE-11882",
+     "label": "OSMNode",
+     "name": "NODE-11882",
+     "in_graph": true
+    }
+   ],
+   "links": 1,
+   "expected_exit": "nothing_found",
+   "answer_type": "ids",
+   "answer": [],
+   "answer_entries": [],
+   "fact": [
+    "NODE-11882",
+    [
+     [
+      "ROUTE",
+      "in",
+      "OSMNode"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-997aa5598c95",
+   "dataset": "openstreetmap",
+   "group": "empty",
+   "question": "Which osm nodes are linked from NODE-35530 by its NODE relation?",
+   "means": "Start with the osm way node NODE-35530. Take the osm nodes that it has a NODE link to. List them. There are none.",
+   "named_entries": [
+    {
+     "id": "NODE-35530",
+     "graph_id": "NODE-35530",
+     "label": "OSMWayNode",
+     "name": "NODE-35530",
+     "in_graph": true
+    }
+   ],
+   "links": 2,
+   "expected_exit": "nothing_found",
+   "answer_type": "ids",
+   "answer": [],
+   "answer_entries": [],
+   "fact": [
+    "NODE-35530",
+    [
+     [
+      "NODE",
+      "out",
+      "OSMNode"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-9a161037f7fd",
+   "dataset": "openstreetmap",
+   "group": "paraphrased_schema",
+   "question": "Which mapped lines, such as streets or footpaths, carry the tagging set NODE-31951?",
+   "means": "Start with the osm tags NODE-31951. Take the osm ways that have a TAGS link to it. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-31951",
+     "graph_id": "NODE-31951",
+     "label": "OSMTags",
+     "name": "NODE-31951",
+     "in_graph": true
+    }
+   ],
+   "links": 1,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-34370"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-34370",
+     "graph_id": "NODE-34370",
+     "label": "OSMWay",
+     "name": "NODE-34370"
+    }
+   ],
+   "fact": [
+    "NODE-31951",
+    [
+     [
+      "TAGS",
+      "in",
+      "OSMWay"
+     ]
+    ],
+    null,
+    false
+   ],
+   "worded_by": "checker",
+   "first_wording": "Which mapped street segments carry the tagging set NODE-31951?"
+  },
+  {
+   "id": "openstreetmap-CG-9af28ccd3bae",
+   "dataset": "openstreetmap",
+   "group": "paraphrased_schema",
+   "question": "What descriptive key-and-value pairs are recorded for NODE-29671?",
+   "means": "Start with the osm relation 90th Street (NODE-29671). Take the osm tagses that it has a TAGS link to. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-29671",
+     "graph_id": "NODE-29671",
+     "label": "OSMRelation",
+     "name": "90th Street",
+     "in_graph": true
+    }
+   ],
+   "links": 2,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-33118"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-33118",
+     "graph_id": "NODE-33118",
+     "label": "OSMTags",
+     "name": "90th Street"
+    }
+   ],
+   "fact": [
+    "NODE-29671",
+    [
+     [
+      "TAGS",
+      "out",
+      "OSMTags"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-b7cacceb326a",
+   "dataset": "openstreetmap",
+   "group": "identifier",
+   "question": "Which osm way nodes have NODE-40297 as their next node?",
+   "means": "Start with the osm way node NODE-40297. Take the osm way nodes that have a NEXT link to it. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-40297",
+     "graph_id": "NODE-40297",
+     "label": "OSMWayNode",
+     "name": "NODE-40297",
+     "in_graph": true
+    }
+   ],
+   "links": 3,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-40296"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-40296",
+     "graph_id": "NODE-40296",
+     "label": "OSMWayNode",
+     "name": "NODE-40296"
+    }
+   ],
+   "fact": [
+    "NODE-40297",
+    [
+     [
+      "NEXT",
+      "in",
+      "OSMWayNode"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-ba4763355afa",
+   "dataset": "openstreetmap",
+   "group": "identifier",
+   "question": "Which osm nodes have a route to NODE-16655?",
+   "means": "Start with the osm node NODE-16655. Take the osm nodes that have a ROUTE link to it. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-16655",
+     "graph_id": "NODE-16655",
+     "label": "OSMNode",
+     "name": "NODE-16655",
+     "in_graph": true
+    }
+   ],
+   "links": 4,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-16650"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-16650",
+     "graph_id": "NODE-16650",
+     "label": "OSMNode",
+     "name": "NODE-16650"
+    }
+   ],
+   "fact": [
+    "NODE-16655",
+    [
+     [
+      "ROUTE",
+      "in",
+      "OSMNode"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-be0a7f938dbe",
+   "dataset": "openstreetmap",
+   "group": "empty",
+   "question": "Which osm ways are tagged with NODE-33378?",
+   "means": "Start with the osm tags NODE-33378. Take the osm ways that have a TAGS link to it. List them. There are none.",
+   "named_entries": [
+    {
+     "id": "NODE-33378",
+     "graph_id": "NODE-33378",
+     "label": "OSMTags",
+     "name": "NODE-33378",
+     "in_graph": true
+    }
+   ],
+   "links": 1,
+   "expected_exit": "nothing_found",
+   "answer_type": "ids",
+   "answer": [],
+   "answer_entries": [],
+   "fact": [
+    "NODE-33378",
+    [
+     [
+      "TAGS",
+      "in",
+      "OSMWay"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-bef401db082b",
+   "dataset": "openstreetmap",
+   "group": "identifier",
+   "question": "Which osm node does NODE-37700 link to?",
+   "means": "Start with the osm way node NODE-37700. Take the osm nodes that it has a NODE link to. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-37700",
+     "graph_id": "NODE-37700",
+     "label": "OSMWayNode",
+     "name": "NODE-37700",
+     "in_graph": true
+    }
+   ],
+   "links": 3,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-17760"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-17760",
+     "graph_id": "NODE-17760",
+     "label": "OSMNode",
+     "name": "NODE-17760"
+    }
+   ],
+   "fact": [
+    "NODE-37700",
+    [
+     [
+      "NODE",
+      "out",
+      "OSMNode"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-c0609d9466f5",
+   "dataset": "openstreetmap",
+   "group": "identifier",
+   "question": "Which osm way node comes next after NODE-52119?",
+   "means": "Start with the osm way node NODE-52119. Take the osm way nodes that it has a NEXT link to. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-52119",
+     "graph_id": "NODE-52119",
+     "label": "OSMWayNode",
+     "name": "NODE-52119",
+     "in_graph": true
+    }
+   ],
+   "links": 3,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-52120"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-52120",
+     "graph_id": "NODE-52120",
+     "label": "OSMWayNode",
+     "name": "NODE-52120"
+    }
+   ],
+   "fact": [
+    "NODE-52119",
+    [
+     [
+      "NEXT",
+      "out",
+      "OSMWayNode"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-c09c9581c2e8",
+   "dataset": "openstreetmap",
+   "group": "identifier",
+   "question": "Which osm relations have NODE-34095 as a member?",
+   "means": "Start with the osm way NODE-34095. Take the osm relations that have a MEMBER link to it. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-34095",
+     "graph_id": "NODE-34095",
+     "label": "OSMWay",
+     "name": "NODE-34095",
+     "in_graph": true
+    }
+   ],
+   "links": 3,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-29673"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-29673",
+     "graph_id": "NODE-29673",
+     "label": "OSMRelation",
+     "name": "Central Park"
+    }
+   ],
+   "fact": [
+    "NODE-34095",
+    [
+     [
+      "MEMBER",
+      "in",
+      "OSMRelation"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-c3bbe092cc9e",
+   "dataset": "openstreetmap",
+   "group": "identifier",
+   "question": "Which osm ways have NODE-39901 as their first node?",
+   "means": "Start with the osm way node NODE-39901. Take the osm ways that have a FIRST_NODE link to it. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-39901",
+     "graph_id": "NODE-39901",
+     "label": "OSMWayNode",
+     "name": "NODE-39901",
+     "in_graph": true
+    }
+   ],
+   "links": 3,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-33498"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-33498",
+     "graph_id": "NODE-33498",
+     "label": "OSMWay",
+     "name": "NODE-33498"
+    }
+   ],
+   "fact": [
+    "NODE-39901",
+    [
+     [
+      "FIRST_NODE",
+      "in",
+      "OSMWay"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-c63c5e8859d9",
+   "dataset": "openstreetmap",
+   "group": "identifier",
+   "question": "Which osm nodes does NODE-18542 route to?",
+   "means": "Start with the osm node NODE-18542. Take the osm nodes that it has a ROUTE link to. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-18542",
+     "graph_id": "NODE-18542",
+     "label": "OSMNode",
+     "name": "NODE-18542",
+     "in_graph": true
+    }
+   ],
+   "links": 6,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-18543"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-18543",
+     "graph_id": "NODE-18543",
+     "label": "OSMNode",
+     "name": "NODE-18543"
+    }
+   ],
+   "fact": [
+    "NODE-18542",
+    [
+     [
+      "ROUTE",
+      "out",
+      "OSMNode"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-c82968f224e2",
+   "dataset": "openstreetmap",
+   "group": "synonym_relation",
+   "question": "Which osm ways are marked with NODE-31951?",
+   "means": "Start with the osm tags NODE-31951. Take the osm ways that have a TAGS link to it. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-31951",
+     "graph_id": "NODE-31951",
+     "label": "OSMTags",
+     "name": "NODE-31951",
+     "in_graph": true
+    }
+   ],
+   "links": 1,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-34370"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-34370",
+     "graph_id": "NODE-34370",
+     "label": "OSMWay",
+     "name": "NODE-34370"
+    }
+   ],
+   "fact": [
+    "NODE-31951",
+    [
+     [
+      "TAGS",
+      "in",
+      "OSMWay"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-c98d57148115",
+   "dataset": "openstreetmap",
+   "group": "synonym_relation",
+   "question": "Which osm nodes have an association with NODE-31288?",
+   "means": "Start with the osm tags Crime Busters Rock (NODE-31288). Take the osm nodes that have a ASSOCIATED link to it. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-31288",
+     "graph_id": "NODE-31288",
+     "label": "OSMTags",
+     "name": "Crime Busters Rock",
+     "in_graph": true
+    }
+   ],
+   "links": 2,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-23002"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-23002",
+     "graph_id": "NODE-23002",
+     "label": "OSMNode",
+     "name": "Crime Busters Rock"
+    }
+   ],
+   "fact": [
+    "NODE-31288",
+    [
+     [
+      "ASSOCIATED",
+      "in",
+      "OSMNode"
+     ]
+    ],
+    null,
+    false
+   ],
+   "worded_by": "checker",
+   "first_wording": "Which osm nodes are linked to NODE-31288?"
+  },
+  {
+   "id": "openstreetmap-CG-ca71aee59032",
+   "dataset": "openstreetmap",
+   "group": "synonym_relation",
+   "question": "Which other osm nodes can you get to directly by a route from NODE-18542?",
+   "means": "Start with the osm node NODE-18542. Take the osm nodes that it has a ROUTE link to. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-18542",
+     "graph_id": "NODE-18542",
+     "label": "OSMNode",
+     "name": "NODE-18542",
+     "in_graph": true
+    }
+   ],
+   "links": 6,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-18543"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-18543",
+     "graph_id": "NODE-18543",
+     "label": "OSMNode",
+     "name": "NODE-18543"
+    }
+   ],
+   "fact": [
+    "NODE-18542",
+    [
+     [
+      "ROUTE",
+      "out",
+      "OSMNode"
+     ]
+    ],
+    null,
+    false
+   ],
+   "worded_by": "checker",
+   "first_wording": "Which other osm nodes can you reach from NODE-18542?"
+  },
+  {
+   "id": "openstreetmap-CG-d3f938da6ca6",
+   "dataset": "openstreetmap",
+   "group": "synonym_relation",
+   "question": "Which osm way nodes come right after NODE-52119 along the way?",
+   "means": "Start with the osm way node NODE-52119. Take the osm way nodes that it has a NEXT link to. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-52119",
+     "graph_id": "NODE-52119",
+     "label": "OSMWayNode",
+     "name": "NODE-52119",
+     "in_graph": true
+    }
+   ],
+   "links": 3,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-52120"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-52120",
+     "graph_id": "NODE-52120",
+     "label": "OSMWayNode",
+     "name": "NODE-52120"
+    }
+   ],
+   "fact": [
+    "NODE-52119",
+    [
+     [
+      "NEXT",
+      "out",
+      "OSMWayNode"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-CG-f0e9afb42dca",
+   "dataset": "openstreetmap",
+   "group": "empty",
+   "question": "Which osm nodes does NODE-11455 route to?",
+   "means": "Start with the osm node NODE-11455. Take the osm nodes that it has a ROUTE link to. List them. There are none.",
+   "named_entries": [
+    {
+     "id": "NODE-11455",
+     "graph_id": "NODE-11455",
+     "label": "OSMNode",
+     "name": "NODE-11455",
+     "in_graph": true
+    }
+   ],
+   "links": 1,
+   "expected_exit": "nothing_found",
+   "answer_type": "ids",
+   "answer": [],
+   "answer_entries": [],
+   "fact": [
+    "NODE-11455",
+    [
+     [
+      "ROUTE",
+      "out",
+      "OSMNode"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-HQ-1c9fbc4382fb",
+   "dataset": "openstreetmap",
+   "group": "two_steps",
+   "question": "Which osm nodes are members of any osm relation that has the osm way NODE-35469 as a member?",
+   "means": "Start with the osm way NODE-35469. Take the osm relations that have a MEMBER link to it. Take the osm nodes that any of them has a MEMBER link to. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-35469",
+     "graph_id": "NODE-35469",
+     "label": "OSMWay",
+     "name": "BMT Astoria Line",
+     "in_graph": true
+    }
+   ],
+   "links": 8,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-22361"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-22361",
+     "graph_id": "NODE-22361",
+     "label": "OSMNode",
+     "name": "5th Avenue–59th Street"
+    }
+   ],
+   "fact": [
+    "NODE-35469",
+    [
+     [
+      "MEMBER",
+      "in",
+      "OSMRelation"
+     ],
+     [
+      "MEMBER",
+      "out",
+      "OSMNode"
+     ]
+    ],
+    null,
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-HQ-f1cfe89a5ed9",
+   "dataset": "openstreetmap",
+   "group": "count_one_step",
+   "question": "How many osm relations are members of the osm relation NODE-29667?",
+   "means": "Start with the osm relation NODE-29667. Take the osm relations that it has a MEMBER link to. Count them.",
+   "named_entries": [
+    {
+     "id": "NODE-29667",
+     "graph_id": "NODE-29667",
+     "label": "OSMRelation",
+     "name": "New York City Buses (Manhattan)",
+     "in_graph": true
+    }
+   ],
+   "links": 18,
+   "expected_exit": "answer",
+   "answer_type": "number",
+   "answer": 16,
+   "fact": [
+    "NODE-29667",
+    [
+     [
+      "MEMBER",
+      "out",
+      "OSMRelation"
+     ]
+    ],
+    null,
+    true
+   ]
+  },
+  {
+   "id": "openstreetmap-HQ-f5f14bc23214",
+   "dataset": "openstreetmap",
+   "group": "condition",
+   "question": "Which osm nodes are members of the osm relation NODE-29701 and have a timestamp at most 2020-05-16T01:40:28.000000000?",
+   "means": "Start with the osm relation NODE-29701. Take the osm nodes that it has a MEMBER link to. Keep only those whose timestamp is at most 2020-05-16T01:40:28.000000000. List them.",
+   "named_entries": [
+    {
+     "id": "NODE-29701",
+     "graph_id": "NODE-29701",
+     "label": "OSMRelation",
+     "name": "59th Street–Columbus Circle (1)",
+     "in_graph": true
+    }
+   ],
+   "links": 5,
+   "expected_exit": "answer",
+   "answer_type": "ids",
+   "answer": [
+    "NODE-19331"
+   ],
+   "answer_entries": [
+    {
+     "id": "NODE-19331",
+     "graph_id": "NODE-19331",
+     "label": "OSMNode",
+     "name": "59th Street–Columbus Circle"
+    }
+   ],
+   "fact": [
+    "NODE-29701",
+    [
+     [
+      "MEMBER",
+      "out",
+      "OSMNode"
+     ]
+    ],
+    {
+     "op": "at most",
+     "property": "timestamp",
+     "value": "2020-05-16T01:40:28.000000000"
+    },
+    false
+   ]
+  },
+  {
+   "id": "openstreetmap-NG-35139fd72094",
+   "dataset": "openstreetmap",
+   "group": "not_in_graph",
+   "question": "What is the bar code number of NODE-45255?",
+   "means": "Start with the osm way node NODE-45255. Asked for: its bar code number. The graph holds nothing of this kind.",
+   "named_entries": [
+    {
+     "id": "NODE-45255",
+     "graph_id": "NODE-45255",
+     "label": "OSMWayNode",
+     "name": "NODE-45255",
+     "in_graph": true
+    }
+   ],
+   "links": 3,
+   "expected_exit": "not_in_graph",
+   "answer_type": "value",
+   "answer": null,
+   "fact": [
+    "NODE-45255",
+    "its bar code number"
+   ]
+  },
+  {
+   "id": "openstreetmap-NG-480567b0b65c",
+   "dataset": "openstreetmap",
+   "group": "not_in_graph",
+   "question": "What was the winning bid at auction for https://citibikenyc.com?",
+   "means": "Start with the osm node https://citibikenyc.com. Asked for: its value in an auction. The graph holds nothing of this kind.",
+   "named_entries": [
+    {
+     "id": "NODE-19075",
+     "graph_id": "NODE-19075",
+     "label": "OSMNode",
+     "name": "https://citibikenyc.com",
+     "in_graph": true
+    }
+   ],
+   "links": 2,
+   "expected_exit": "not_in_graph",
+   "answer_type": "value",
+   "answer": null,
+   "fact": [
+    "NODE-19075",
+    "its value in an auction"
+   ]
+  },
+  {
+   "id": "openstreetmap-NG-50bcf54650e6",
+   "dataset": "openstreetmap",
+   "group": "not_in_graph",
+   "question": "Which embassies vouched for NODE-33444?",
+   "means": "Start with the osm way NODE-33444. Asked for: the embassies that vouched for it. The graph holds nothing of this kind.",
+   "named_entries": [
+    {
+     "id": "NODE-33444",
+     "graph_id": "NODE-33444",
+     "label": "OSMWay",
+     "name": "West 96th Street",
+     "in_graph": true
+    }
+   ],
+   "links": 3,
+   "expected_exit": "not_in_graph",
+   "answer_type": "ids",
+   "answer": null,
+   "fact": [
+    "NODE-33444",
+    "the embassies that vouched for it"
+   ]
+  },
+  {
+   "id": "openstreetmap-NG-52ce7ec56132",
+   "dataset": "openstreetmap",
+   "group": "not_in_graph",
+   "question": "Which charities does NODE-31779 support?",
+   "means": "Start with the osm tags NODE-31779. Asked for: the charities it supports. The graph holds nothing of this kind.",
+   "named_entries": [
+    {
+     "id": "NODE-31779",
+     "graph_id": "NODE-31779",
+     "label": "OSMTags",
+     "name": "East Green",
+     "in_graph": true
+    }
+   ],
+   "links": 1,
+   "expected_exit": "not_in_graph",
+   "answer_type": "ids",
+   "answer": null,
+   "fact": [
+    "NODE-31779",
+    "the charities it supports"
+   ]
+  },
+  {
+   "id": "openstreetmap-NG-a32f9cd55a58",
+   "dataset": "openstreetmap",
+   "group": "not_in_graph",
+   "question": "Which company insures NODE-37014?",
+   "means": "Start with the osm way node NODE-37014. Asked for: the company that insures it. The graph holds nothing of this kind.",
+   "named_entries": [
+    {
+     "id": "NODE-37014",
+     "graph_id": "NODE-37014",
+     "label": "OSMWayNode",
+     "name": "NODE-37014",
+     "in_graph": true
+    }
+   ],
+   "links": 3,
+   "expected_exit": "not_in_graph",
+   "answer_type": "ids",
+   "answer": null,
+   "fact": [
+    "NODE-37014",
+    "the company that insures it"
+   ]
+  },
+  {
+   "id": "openstreetmap-NG-c9306b1a6a51",
+   "dataset": "openstreetmap",
+   "group": "not_in_graph",
+   "question": "What is the warranty end date for the boat rental http://www.thecentralparkboathouse.com/boats.php?",
+   "means": "Start with the osm node http://www.thecentralparkboathouse.com/boats.php. Asked for: its warranty end date. The graph holds nothing of this kind.",
+   "named_entries": [
+    {
+     "id": "NODE-16463",
+     "graph_id": "NODE-16463",
+     "label": "OSMNode",
+     "name": "http://www.thecentralparkboathouse.com/boats.php",
+     "in_graph": true
+    }
+   ],
+   "links": 2,
+   "expected_exit": "not_in_graph",
+   "answer_type": "value",
+   "answer": null,
+   "fact": [
+    "NODE-16463",
+    "its warranty end date"
+   ],
+   "worded_by": "checker",
+   "first_wording": "What is the warranty end date for the boat described at http://www.thecentralparkboathouse.com/boats.php?"
+  }
+ ]
+}

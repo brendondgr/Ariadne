@@ -1,0 +1,100 @@
+id: EXP-2026-12-028
+slug: era2-study-main-run
+title: "Era 2 Step 15: is Ariadne confidently wrong less often than the same model writing its own queries, and can one question use two databases?"
+status: complete
+date_started: 2026-12-30
+date_completed: 2026-12-30
+authors: ["brendondgr", "Claude Opus 5.6"]
+
+purpose: >
+  Compares Ariadne with the same model writing Cypher or Gremlin with the same chances, on sealed questions and two graphs closed until
+  the run, and asks one question over ATT&CK and CAPEC in three layouts of databases.
+
+hypothesis: >
+  Ariadne on Neo4j is confidently wrong less often than free Cypher at a cost of at most 5 points of exact answers, on Gremlin it is
+  exact at least 10 points more often than free Gremlin, and both databases score the same in 99% of pairs. None for the layouts.
+
+# --- Reproducibility block (all fields mandatory) ---
+code:
+  commit: a40fd3eed1fa64367b6d7386102e4ac798ee0cfc
+  branch: claude/era2-step-15-arms
+  entrypoint: "scripts/era2_step15.py run --questions BANKS --graphs GRAPHS --out logs/step15/main --repeats 3 --seed 15 --v11 on"
+  dirty: false
+config:
+  path: null
+  hash: null
+data:
+  name: "sealed study questions: ATT&CK 150, CAPEC 100, openstreetmap 46, twitter-trolls 66; ATT&CK and CAPEC together 60"
+  version: "docs/evaluation/banks/study-2026-12-29-* and study-closed-* at the commit above"
+  split: "sealed, never asked before; 362 in the main run, 60 in the two-database test"
+  n_examples: 422
+  dvc_path: null
+  hash: null
+seeds: [15, 20261229]
+n_runs: 3
+environment:
+  python: "3.13"
+  lockfile: uv.lock
+  container: "neo4j and tinkerpop/gremlin-server:3.8.0, own stores per graph"
+compute:
+  hardware: "32-core x86_64 host, 121 GB RAM; one model on a local relay, at most 36 requests at a time"
+  wall_clock_hours: 3.2
+  estimated_cost_usd: 0.0
+
+llm:
+  model: "local relay :9090 default-model = Qwen 4.0 35B (registry entry qwen40-35b), thinking high"
+  temperature: null
+  top_p: null
+  max_tokens: 16384
+  prompt_files: ["utils/agent/prompt.py", "utils/study/ways.py"]
+  prompt_hash: null
+  tool_schema_hash: null
+  total_input_tokens: null
+  total_output_tokens: null
+  nondeterminism_note: >
+    Three repeats per question and way. Two repeats of one way have the same outcome in 94% to 96% of pairs.
+
+# --- Results block ---
+metrics:
+  primary: g1_difference
+  values:
+    confidently_wrong_free_cypher: {mean: 0.048803, std: null, n: 1}
+    confidently_wrong_ariadne_neo4j: {mean: 0.04512, std: null, n: 1}
+    confidently_wrong_free_gremlin: {mean: 0.067219, std: null, n: 1}
+    confidently_wrong_ariadne_gremlin: {mean: 0.052486, std: null, n: 1}
+    confidently_wrong_ariadne_cypher: {mean: 0.055249, std: null, n: 1}
+    exact_free_cypher: {mean: 0.760589, std: null, n: 1}
+    exact_free_gremlin: {mean: 0.743094, std: null, n: 1}
+    exact_ariadne_neo4j: {mean: 0.740331, std: null, n: 1}
+    exact_ariadne_gremlin: {mean: 0.735727, std: null, n: 1}
+    exact_ariadne_cypher: {mean: 0.755064, std: null, n: 1}
+    g1_difference: {mean: -0.003683, std: null, n: 1}
+    g2_difference: {mean: -0.020258, std: null, n: 1}
+    g3_difference: {mean: -0.007366, std: null, n: 1}
+    g4_share: {mean: 0.953039, std: null, n: 1}
+    g5_share_ariadne_neo4j: {mean: 0.942556, std: null, n: 1}
+    g5_share_ariadne_gremlin: {mean: 0.933411, std: null, n: 1}
+    g1_difference_strict: {mean: 0.051565, std: null, n: 1}
+    g2_difference_strict: {mean: -0.075506, std: null, n: 1}
+    g3_difference_strict: {mean: -0.025783, std: null, n: 1}
+    g4_share_strict: {mean: 0.900552, std: null, n: 1}
+    g5_share_ariadne_neo4j_strict: {mean: 0.801876, std: null, n: 1}
+    g5_share_ariadne_gremlin_strict: {mean: 0.800234, std: null, n: 1}
+    g1_difference_by_name: {mean: -0.026455, std: null, n: 1}
+    g1_difference_by_code: {mean: 0.021195, std: null, n: 1}
+    runs: {mean: 5430, std: null, n: 1}
+    runs_repeated_after_network_drop: {mean: 2206, std: null, n: 1}
+    cross_exact_two_engines: {mean: 0.855556, std: null, n: 1}
+    cross_exact_two_databases: {mean: 0.838889, std: null, n: 1}
+    cross_exact_one_database: {mean: 0.822222, std: null, n: 1}
+    cross_runs: {mean: 540, std: null, n: 1}
+  withdrawn: {}
+baselines_compared: [free-cypher, free-gremlin, one merged database]
+statistical_test: "95% intervals, paired by question, 10,000 draws over facts: G1 -0.0037 [-0.0196, +0.0121], G2 -0.0203 [-0.0387, -0.0027], G3 -0.0074 [-0.0295, +0.0145]"
+
+# --- Linkage ---
+supports_claims: []        # every ID here must exist in ../../CLAIMS.md
+figures: []                # every name here must have a file in figures/ and vice versa
+supersedes: null           # set in BOTH manifests or in neither; the validator checks symmetry
+superseded_by: null
+related: ["EXP-2026-12-025", "EXP-2026-12-027", "EXP-2026-12-029"]

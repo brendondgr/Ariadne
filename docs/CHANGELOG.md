@@ -8,12 +8,12 @@ explains how to read and extend it.
 
 | Entries | Shape | Period |
 |---|---|---|
-| 1 – ~450 | `{"timestamp": ISO-8601, "summary": …, "why": …}` | 11 June – 20 August 2026 |
-| ~450 – present | `{"date": YYYY-MM-DD, "kind": …, "summary": …, "detail": …, "files": […], "tests": …}` | 20 August 2026 onward |
+| 1 – 451, and some later ones up to 16 September | `{"timestamp": ISO-8601, "summary": …, "why": …}` | 11 June – 16 September 2026 |
+| 452 – present | `{"date": YYYY-MM-DD, "kind": …, "summary": …, "detail": …, "files": […], "tests": …}` | 20 August 2026 onward |
 
-Both are valid. `kind` is one of `experiment`, `fix`, `feature`, `plan`,
-`docs`, `tooling`, `research`, `code`, `protocol`, `report`, `dataset`,
-`decision`, `test`, `refactor`, `correction`.
+Both are valid, but new entries use the second: `date`, `kind` and `summary`, the rest only when useful. 32 entries write `ts` for
+`date`. Common values of `kind` are `experiment`, `fix`, `feature`, `research`, `docs`, `plan`, `evaluation`, `merge`, `report`, `tooling`,
+`code`, `protocol`, `decision` and `correction`; nothing checks the list. Era-2 entries name their step, as in "Era 2 (15 / 16)".
 
 ## Writing an entry
 
@@ -30,5 +30,5 @@ Read the last twenty lines before starting work; it is the fastest way to learn
 what moved recently:
 
 ```bash
-tail -n 20 docs/changelog.jsonl | python3 -c 'import sys,json; [print(json.loads(l).get("date") or json.loads(l)["timestamp"][:10], "-", json.loads(l)["summary"][:160]) for l in sys.stdin]'
+tail -n 20 docs/changelog.jsonl | python3 -c 'import sys,json; [print((d := json.loads(l)).get("date") or d.get("ts", d.get("timestamp"))[:10], "-", json.loads(l)["summary"][:160]) for l in sys.stdin]'
 ```

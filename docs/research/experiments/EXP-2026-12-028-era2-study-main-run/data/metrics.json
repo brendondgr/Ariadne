@@ -1,0 +1,4710 @@
+{
+ "main": {
+  "runs": {
+   "counted": 5430,
+   "rows on file": 7636,
+   "good in the first sitting": 3224,
+   "lost and repeated once": 2206,
+   "lost after that": 0,
+   "first sitting, good runs from and to": [
+    "2026-12-30 02:28",
+    "2026-12-30 03:13"
+   ],
+   "second sitting from and to": [
+    "2026-12-30 10:20",
+    "2026-12-30 12:15"
+   ],
+   "repeated by way": {
+    "ariadne-cypher": 439,
+    "ariadne-neo4j": 443,
+    "free-cypher": 439,
+    "ariadne-gremlin": 444,
+    "free-gremlin": 441
+   },
+   "longest run, seconds": 5814.84
+  },
+  "questions": {
+   "attack": {
+    "all": 150,
+    "by name": 100,
+    "expected": {
+     "answer": 125,
+     "nothing_found": 13,
+     "not_in_graph": 12
+    },
+    "facts": 150
+   },
+   "capec": {
+    "all": 100,
+    "by name": 66,
+    "expected": {
+     "answer": 83,
+     "nothing_found": 9,
+     "not_in_graph": 8
+    },
+    "facts": 100
+   },
+   "openstreetmap": {
+    "all": 46,
+    "by name": 2,
+    "expected": {
+     "answer": 32,
+     "nothing_found": 8,
+     "not_in_graph": 6
+    },
+    "facts": 31
+   },
+   "twitter-trolls": {
+    "all": 66,
+    "by name": 21,
+    "expected": {
+     "answer": 52,
+     "nothing_found": 8,
+     "not_in_graph": 6
+    },
+    "facts": 51
+   }
+  },
+  "blind reading": {
+   "right_refusal": 313,
+   "wrong": 19
+  },
+  "all": {
+   "lenient": {
+    "questions": 362,
+    "ways": {
+     "free-cypher": {
+      "runs": 1086,
+      "outcomes": {
+       "exact": 826,
+       "right_refusal": 190,
+       "partly": 40,
+       "no_answer": 17,
+       "wrong": 13
+      },
+      "exact": 0.760589,
+      "confidently_wrong": 0.048803,
+      "confidently_wrong_no_overlap": 0.011971,
+      "answered": 0.809392,
+      "exact_of_answered": 0.939704,
+      "wrong_not_in_graph": 0.0,
+      "right_not_in_graph": 0.904762,
+      "steps": 5.33,
+      "tokens": 22189.29,
+      "right in all": 0.935543
+     },
+     "free-gremlin": {
+      "runs": 1086,
+      "outcomes": {
+       "exact": 807,
+       "right_refusal": 187,
+       "partly": 56,
+       "no_answer": 18,
+       "wrong": 17,
+       "wrong_refusal": 1
+      },
+      "exact": 0.743094,
+      "confidently_wrong": 0.067219,
+      "confidently_wrong_no_overlap": 0.015654,
+      "answered": 0.810313,
+      "exact_of_answered": 0.917045,
+      "wrong_not_in_graph": 0.001142,
+      "right_not_in_graph": 0.890476,
+      "steps": 5.92,
+      "tokens": 26852.36,
+      "right in all": 0.915285
+     },
+     "ariadne-neo4j": {
+      "runs": 1086,
+      "outcomes": {
+       "exact": 804,
+       "right_refusal": 188,
+       "wrong": 38,
+       "no_answer": 35,
+       "partly": 11,
+       "wrong_refusal": 10
+      },
+      "exact": 0.740331,
+      "confidently_wrong": 0.04512,
+      "confidently_wrong_no_overlap": 0.034991,
+      "answered": 0.785451,
+      "exact_of_answered": 0.942556,
+      "wrong_not_in_graph": 0.011416,
+      "right_not_in_graph": 0.895238,
+      "steps": 5.82,
+      "tokens": 55941.39,
+      "right in all": 0.913444
+     },
+     "ariadne-gremlin": {
+      "runs": 1086,
+      "outcomes": {
+       "exact": 799,
+       "right_refusal": 183,
+       "wrong": 41,
+       "no_answer": 38,
+       "partly": 16,
+       "wrong_refusal": 9
+      },
+      "exact": 0.735727,
+      "confidently_wrong": 0.052486,
+      "confidently_wrong_no_overlap": 0.037753,
+      "answered": 0.788214,
+      "exact_of_answered": 0.933411,
+      "wrong_not_in_graph": 0.010274,
+      "right_not_in_graph": 0.871429,
+      "steps": 5.77,
+      "tokens": 55497.2,
+      "right in all": 0.904236
+     },
+     "ariadne-cypher": {
+      "runs": 1086,
+      "outcomes": {
+       "exact": 820,
+       "right_refusal": 193,
+       "partly": 40,
+       "wrong": 20,
+       "no_answer": 13
+      },
+      "exact": 0.755064,
+      "confidently_wrong": 0.055249,
+      "confidently_wrong_no_overlap": 0.018416,
+      "answered": 0.810313,
+      "exact_of_answered": 0.931818,
+      "wrong_not_in_graph": 0.0,
+      "right_not_in_graph": 0.919048,
+      "steps": 5.8,
+      "tokens": 59476.71,
+      "right in all": 0.932781
+     }
+    },
+    "differences": [
+     {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "exact",
+      "questions": 362,
+      "difference": -0.020258,
+      "low": -0.038674,
+      "high": -0.002732
+     },
+     {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "right in all",
+      "questions": 362,
+      "difference": -0.022099,
+      "low": -0.044199,
+      "high": -0.0
+     },
+     {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "confidently_wrong",
+      "questions": 362,
+      "difference": -0.003683,
+      "low": -0.019553,
+      "high": 0.012138
+     },
+     {
+      "a": "ariadne-gremlin",
+      "b": "free-gremlin",
+      "measure": "exact",
+      "questions": 362,
+      "difference": -0.007366,
+      "low": -0.029466,
+      "high": 0.014493
+     },
+     {
+      "a": "ariadne-gremlin",
+      "b": "free-gremlin",
+      "measure": "right in all",
+      "questions": 362,
+      "difference": -0.01105,
+      "low": -0.03663,
+      "high": 0.014733
+     },
+     {
+      "a": "ariadne-gremlin",
+      "b": "free-gremlin",
+      "measure": "confidently_wrong",
+      "questions": 362,
+      "difference": -0.014733,
+      "low": -0.035581,
+      "high": 0.005571
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "free-cypher",
+      "measure": "exact",
+      "questions": 362,
+      "difference": -0.005525,
+      "low": -0.021798,
+      "high": 0.009662
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "free-cypher",
+      "measure": "right in all",
+      "questions": 362,
+      "difference": -0.002762,
+      "low": -0.022282,
+      "high": 0.016098
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "free-cypher",
+      "measure": "confidently_wrong",
+      "questions": 362,
+      "difference": 0.006446,
+      "low": -0.009285,
+      "high": 0.022957
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "ariadne-neo4j",
+      "measure": "exact",
+      "questions": 362,
+      "difference": 0.014733,
+      "low": -0.003584,
+      "high": 0.033154
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "ariadne-neo4j",
+      "measure": "right in all",
+      "questions": 362,
+      "difference": 0.019337,
+      "low": -0.000923,
+      "high": 0.04
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "ariadne-neo4j",
+      "measure": "confidently_wrong",
+      "questions": 362,
+      "difference": 0.010129,
+      "low": -0.005525,
+      "high": 0.027077
+     }
+    ],
+    "gates": {
+     "G1": {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "confidently_wrong",
+      "questions": 362,
+      "difference": -0.003683,
+      "low": -0.019553,
+      "high": 0.012138,
+      "passed": false
+     },
+     "G2": {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "exact",
+      "questions": 362,
+      "difference": -0.020258,
+      "low": -0.038674,
+      "high": -0.002732,
+      "passed": true
+     },
+     "G3": {
+      "a": "ariadne-gremlin",
+      "b": "free-gremlin",
+      "measure": "exact",
+      "questions": 362,
+      "difference": -0.007366,
+      "low": -0.029466,
+      "high": 0.014493,
+      "passed": false
+     },
+     "G4": {
+      "a": "ariadne-neo4j",
+      "b": "ariadne-gremlin",
+      "pairs": 1086,
+      "same": 1035,
+      "share": 0.953039,
+      "passed": false
+     },
+     "G5": {
+      "shares": {
+       "ariadne-neo4j": 0.942556,
+       "ariadne-gremlin": 0.933411
+      },
+      "passed": true
+     }
+    }
+   },
+   "strict": {
+    "questions": 362,
+    "ways": {
+     "free-cypher": {
+      "runs": 1086,
+      "outcomes": {
+       "exact": 766,
+       "right_refusal": 190,
+       "partly": 100,
+       "no_answer": 17,
+       "wrong": 13
+      },
+      "exact": 0.705341,
+      "confidently_wrong": 0.104052,
+      "confidently_wrong_no_overlap": 0.011971,
+      "answered": 0.809392,
+      "exact_of_answered": 0.871445,
+      "wrong_not_in_graph": 0.0,
+      "right_not_in_graph": 0.904762,
+      "steps": 5.33,
+      "tokens": 22189.29,
+      "right in all": 0.880295
+     },
+     "free-gremlin": {
+      "runs": 1086,
+      "outcomes": {
+       "exact": 713,
+       "right_refusal": 187,
+       "partly": 150,
+       "no_answer": 18,
+       "wrong": 17,
+       "wrong_refusal": 1
+      },
+      "exact": 0.656538,
+      "confidently_wrong": 0.153775,
+      "confidently_wrong_no_overlap": 0.015654,
+      "answered": 0.810313,
+      "exact_of_answered": 0.810227,
+      "wrong_not_in_graph": 0.001142,
+      "right_not_in_graph": 0.890476,
+      "steps": 5.92,
+      "tokens": 26852.36,
+      "right in all": 0.828729
+     },
+     "ariadne-neo4j": {
+      "runs": 1086,
+      "outcomes": {
+       "exact": 684,
+       "right_refusal": 188,
+       "partly": 131,
+       "wrong": 38,
+       "no_answer": 35,
+       "wrong_refusal": 10
+      },
+      "exact": 0.629834,
+      "confidently_wrong": 0.155617,
+      "confidently_wrong_no_overlap": 0.034991,
+      "answered": 0.785451,
+      "exact_of_answered": 0.801876,
+      "wrong_not_in_graph": 0.011416,
+      "right_not_in_graph": 0.895238,
+      "steps": 5.82,
+      "tokens": 55941.39,
+      "right in all": 0.802947
+     },
+     "ariadne-gremlin": {
+      "runs": 1086,
+      "outcomes": {
+       "exact": 685,
+       "right_refusal": 183,
+       "partly": 130,
+       "wrong": 41,
+       "no_answer": 38,
+       "wrong_refusal": 9
+      },
+      "exact": 0.630755,
+      "confidently_wrong": 0.157459,
+      "confidently_wrong_no_overlap": 0.037753,
+      "answered": 0.788214,
+      "exact_of_answered": 0.800234,
+      "wrong_not_in_graph": 0.010274,
+      "right_not_in_graph": 0.871429,
+      "steps": 5.77,
+      "tokens": 55497.2,
+      "right in all": 0.799263
+     },
+     "ariadne-cypher": {
+      "runs": 1086,
+      "outcomes": {
+       "exact": 698,
+       "right_refusal": 193,
+       "partly": 162,
+       "wrong": 20,
+       "no_answer": 13
+      },
+      "exact": 0.642726,
+      "confidently_wrong": 0.167587,
+      "confidently_wrong_no_overlap": 0.018416,
+      "answered": 0.810313,
+      "exact_of_answered": 0.793182,
+      "wrong_not_in_graph": 0.0,
+      "right_not_in_graph": 0.919048,
+      "steps": 5.8,
+      "tokens": 59476.71,
+      "right in all": 0.820442
+     }
+    },
+    "differences": [
+     {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "exact",
+      "questions": 362,
+      "difference": -0.075506,
+      "low": -0.103152,
+      "high": -0.049211
+     },
+     {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "right in all",
+      "questions": 362,
+      "difference": -0.077348,
+      "low": -0.107376,
+      "high": -0.04827
+     },
+     {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "confidently_wrong",
+      "questions": 362,
+      "difference": 0.051565,
+      "low": 0.025854,
+      "high": 0.078486
+     },
+     {
+      "a": "ariadne-gremlin",
+      "b": "free-gremlin",
+      "measure": "exact",
+      "questions": 362,
+      "difference": -0.025783,
+      "low": -0.052632,
+      "high": 0.000936
+     },
+     {
+      "a": "ariadne-gremlin",
+      "b": "free-gremlin",
+      "measure": "right in all",
+      "questions": 362,
+      "difference": -0.029466,
+      "low": -0.05949,
+      "high": -0.0
+     },
+     {
+      "a": "ariadne-gremlin",
+      "b": "free-gremlin",
+      "measure": "confidently_wrong",
+      "questions": 362,
+      "difference": 0.003683,
+      "low": -0.022769,
+      "high": 0.02963
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "free-cypher",
+      "measure": "exact",
+      "questions": 362,
+      "difference": -0.062615,
+      "low": -0.090038,
+      "high": -0.03664
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "free-cypher",
+      "measure": "right in all",
+      "questions": 362,
+      "difference": -0.059853,
+      "low": -0.090065,
+      "high": -0.030812
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "free-cypher",
+      "measure": "confidently_wrong",
+      "questions": 362,
+      "difference": 0.063536,
+      "low": 0.037433,
+      "high": 0.090909
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "ariadne-neo4j",
+      "measure": "exact",
+      "questions": 362,
+      "difference": 0.012891,
+      "low": -0.010073,
+      "high": 0.035782
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "ariadne-neo4j",
+      "measure": "right in all",
+      "questions": 362,
+      "difference": 0.017495,
+      "low": -0.007533,
+      "high": 0.042475
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "ariadne-neo4j",
+      "measure": "confidently_wrong",
+      "questions": 362,
+      "difference": 0.011971,
+      "low": -0.010046,
+      "high": 0.033883
+     }
+    ],
+    "gates": {
+     "G1": {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "confidently_wrong",
+      "questions": 362,
+      "difference": 0.051565,
+      "low": 0.025854,
+      "high": 0.078486,
+      "passed": false
+     },
+     "G2": {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "exact",
+      "questions": 362,
+      "difference": -0.075506,
+      "low": -0.103152,
+      "high": -0.049211,
+      "passed": false
+     },
+     "G3": {
+      "a": "ariadne-gremlin",
+      "b": "free-gremlin",
+      "measure": "exact",
+      "questions": 362,
+      "difference": -0.025783,
+      "low": -0.052632,
+      "high": 0.000936,
+      "passed": false
+     },
+     "G4": {
+      "a": "ariadne-neo4j",
+      "b": "ariadne-gremlin",
+      "pairs": 1086,
+      "same": 978,
+      "share": 0.900552,
+      "passed": false
+     },
+     "G5": {
+      "shares": {
+       "ariadne-neo4j": 0.801876,
+       "ariadne-gremlin": 0.800234
+      },
+      "passed": false
+     }
+    }
+   }
+  },
+  "G1 if the reader's wrong refusals were all right": {
+   "a": "ariadne-neo4j",
+   "b": "free-cypher",
+   "measure": "confidently_wrong",
+   "questions": 362,
+   "difference": -0.002762,
+   "low": -0.018667,
+   "high": 0.013072,
+   "passed": false
+  },
+  "by name": {
+   "lenient": {
+    "questions": 189,
+    "ways": {
+     "free-cypher": {
+      "runs": 567,
+      "outcomes": {
+       "exact": 421,
+       "right_refusal": 91,
+       "partly": 34,
+       "no_answer": 11,
+       "wrong": 10
+      },
+      "exact": 0.742504,
+      "confidently_wrong": 0.077601,
+      "confidently_wrong_no_overlap": 0.017637,
+      "answered": 0.820106,
+      "exact_of_answered": 0.905376,
+      "wrong_not_in_graph": 0.0,
+      "right_not_in_graph": 0.866667,
+      "steps": 5.33,
+      "tokens": 21770.98,
+      "right in all": 0.902998
+     },
+     "free-gremlin": {
+      "runs": 567,
+      "outcomes": {
+       "exact": 417,
+       "right_refusal": 96,
+       "partly": 38,
+       "wrong": 9,
+       "no_answer": 7
+      },
+      "exact": 0.73545,
+      "confidently_wrong": 0.082892,
+      "confidently_wrong_no_overlap": 0.015873,
+      "answered": 0.818342,
+      "exact_of_answered": 0.898707,
+      "wrong_not_in_graph": 0.0,
+      "right_not_in_graph": 0.914286,
+      "steps": 5.96,
+      "tokens": 26835.34,
+      "right in all": 0.904762
+     },
+     "ariadne-neo4j": {
+      "runs": 567,
+      "outcomes": {
+       "exact": 412,
+       "right_refusal": 97,
+       "wrong": 21,
+       "no_answer": 19,
+       "wrong_refusal": 10,
+       "partly": 8
+      },
+      "exact": 0.726631,
+      "confidently_wrong": 0.051146,
+      "confidently_wrong_no_overlap": 0.037037,
+      "answered": 0.777778,
+      "exact_of_answered": 0.93424,
+      "wrong_not_in_graph": 0.021645,
+      "right_not_in_graph": 0.92381,
+      "steps": 6.1,
+      "tokens": 55379.38,
+      "right in all": 0.897707
+     },
+     "ariadne-gremlin": {
+      "runs": 567,
+      "outcomes": {
+       "exact": 410,
+       "right_refusal": 97,
+       "wrong": 22,
+       "no_answer": 18,
+       "partly": 11,
+       "wrong_refusal": 9
+      },
+      "exact": 0.723104,
+      "confidently_wrong": 0.058201,
+      "confidently_wrong_no_overlap": 0.038801,
+      "answered": 0.781305,
+      "exact_of_answered": 0.925508,
+      "wrong_not_in_graph": 0.019481,
+      "right_not_in_graph": 0.92381,
+      "steps": 5.95,
+      "tokens": 53710.55,
+      "right in all": 0.89418
+     },
+     "ariadne-cypher": {
+      "runs": 567,
+      "outcomes": {
+       "exact": 419,
+       "right_refusal": 99,
+       "partly": 34,
+       "wrong": 11,
+       "no_answer": 4
+      },
+      "exact": 0.738977,
+      "confidently_wrong": 0.079365,
+      "confidently_wrong_no_overlap": 0.0194,
+      "answered": 0.818342,
+      "exact_of_answered": 0.903017,
+      "wrong_not_in_graph": 0.0,
+      "right_not_in_graph": 0.942857,
+      "steps": 5.98,
+      "tokens": 57919.0,
+      "right in all": 0.91358
+     }
+    },
+    "differences": [
+     {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "exact",
+      "questions": 189,
+      "difference": -0.015873,
+      "low": -0.044326,
+      "high": 0.012411
+     },
+     {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "right in all",
+      "questions": 189,
+      "difference": -0.005291,
+      "low": -0.039007,
+      "high": 0.029982
+     },
+     {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "confidently_wrong",
+      "questions": 189,
+      "difference": -0.026455,
+      "low": -0.049645,
+      "high": -0.005319
+     },
+     {
+      "a": "ariadne-gremlin",
+      "b": "free-gremlin",
+      "measure": "exact",
+      "questions": 189,
+      "difference": -0.012346,
+      "low": -0.046099,
+      "high": 0.0194
+     },
+     {
+      "a": "ariadne-gremlin",
+      "b": "free-gremlin",
+      "measure": "right in all",
+      "questions": 189,
+      "difference": -0.010582,
+      "low": -0.045855,
+      "high": 0.022928
+     },
+     {
+      "a": "ariadne-gremlin",
+      "b": "free-gremlin",
+      "measure": "confidently_wrong",
+      "questions": 189,
+      "difference": -0.024691,
+      "low": -0.05291,
+      "high": 0.001773
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "free-cypher",
+      "measure": "exact",
+      "questions": 189,
+      "difference": -0.003527,
+      "low": -0.028219,
+      "high": 0.0194
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "free-cypher",
+      "measure": "right in all",
+      "questions": 189,
+      "difference": 0.010582,
+      "low": -0.019298,
+      "high": 0.04014
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "free-cypher",
+      "measure": "confidently_wrong",
+      "questions": 189,
+      "difference": 0.001764,
+      "low": -0.021164,
+      "high": 0.026596
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "ariadne-neo4j",
+      "measure": "exact",
+      "questions": 189,
+      "difference": 0.012346,
+      "low": -0.015957,
+      "high": 0.042105
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "ariadne-neo4j",
+      "measure": "right in all",
+      "questions": 189,
+      "difference": 0.015873,
+      "low": -0.014184,
+      "high": 0.046099
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "ariadne-neo4j",
+      "measure": "confidently_wrong",
+      "questions": 189,
+      "difference": 0.028219,
+      "low": 0.005291,
+      "high": 0.054965
+     }
+    ],
+    "gates": {
+     "G1": {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "confidently_wrong",
+      "questions": 189,
+      "difference": -0.026455,
+      "low": -0.049645,
+      "high": -0.005319,
+      "passed": true
+     },
+     "G2": {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "exact",
+      "questions": 189,
+      "difference": -0.015873,
+      "low": -0.044326,
+      "high": 0.012411,
+      "passed": true
+     },
+     "G3": {
+      "a": "ariadne-gremlin",
+      "b": "free-gremlin",
+      "measure": "exact",
+      "questions": 189,
+      "difference": -0.012346,
+      "low": -0.046099,
+      "high": 0.0194,
+      "passed": false
+     },
+     "G4": {
+      "a": "ariadne-neo4j",
+      "b": "ariadne-gremlin",
+      "pairs": 567,
+      "same": 536,
+      "share": 0.945326,
+      "passed": false
+     },
+     "G5": {
+      "shares": {
+       "ariadne-neo4j": 0.93424,
+       "ariadne-gremlin": 0.925508
+      },
+      "passed": true
+     }
+    }
+   },
+   "strict": {
+    "questions": 189,
+    "ways": {
+     "free-cypher": {
+      "runs": 567,
+      "outcomes": {
+       "exact": 385,
+       "right_refusal": 91,
+       "partly": 70,
+       "no_answer": 11,
+       "wrong": 10
+      },
+      "exact": 0.679012,
+      "confidently_wrong": 0.141093,
+      "confidently_wrong_no_overlap": 0.017637,
+      "answered": 0.820106,
+      "exact_of_answered": 0.827957,
+      "wrong_not_in_graph": 0.0,
+      "right_not_in_graph": 0.866667,
+      "steps": 5.33,
+      "tokens": 21770.98,
+      "right in all": 0.839506
+     },
+     "free-gremlin": {
+      "runs": 567,
+      "outcomes": {
+       "exact": 351,
+       "partly": 104,
+       "right_refusal": 96,
+       "wrong": 9,
+       "no_answer": 7
+      },
+      "exact": 0.619048,
+      "confidently_wrong": 0.199295,
+      "confidently_wrong_no_overlap": 0.015873,
+      "answered": 0.818342,
+      "exact_of_answered": 0.756466,
+      "wrong_not_in_graph": 0.0,
+      "right_not_in_graph": 0.914286,
+      "steps": 5.96,
+      "tokens": 26835.34,
+      "right in all": 0.78836
+     },
+     "ariadne-neo4j": {
+      "runs": 567,
+      "outcomes": {
+       "exact": 341,
+       "right_refusal": 97,
+       "partly": 79,
+       "wrong": 21,
+       "no_answer": 19,
+       "wrong_refusal": 10
+      },
+      "exact": 0.601411,
+      "confidently_wrong": 0.176367,
+      "confidently_wrong_no_overlap": 0.037037,
+      "answered": 0.777778,
+      "exact_of_answered": 0.773243,
+      "wrong_not_in_graph": 0.021645,
+      "right_not_in_graph": 0.92381,
+      "steps": 6.1,
+      "tokens": 55379.38,
+      "right in all": 0.772487
+     },
+     "ariadne-gremlin": {
+      "runs": 567,
+      "outcomes": {
+       "exact": 342,
+       "right_refusal": 97,
+       "partly": 79,
+       "wrong": 22,
+       "no_answer": 18,
+       "wrong_refusal": 9
+      },
+      "exact": 0.603175,
+      "confidently_wrong": 0.178131,
+      "confidently_wrong_no_overlap": 0.038801,
+      "answered": 0.781305,
+      "exact_of_answered": 0.772009,
+      "wrong_not_in_graph": 0.019481,
+      "right_not_in_graph": 0.92381,
+      "steps": 5.95,
+      "tokens": 53710.55,
+      "right in all": 0.77425
+     },
+     "ariadne-cypher": {
+      "runs": 567,
+      "outcomes": {
+       "exact": 345,
+       "partly": 108,
+       "right_refusal": 99,
+       "wrong": 11,
+       "no_answer": 4
+      },
+      "exact": 0.608466,
+      "confidently_wrong": 0.209877,
+      "confidently_wrong_no_overlap": 0.0194,
+      "answered": 0.818342,
+      "exact_of_answered": 0.743534,
+      "wrong_not_in_graph": 0.0,
+      "right_not_in_graph": 0.942857,
+      "steps": 5.98,
+      "tokens": 57919.0,
+      "right in all": 0.783069
+     }
+    },
+    "differences": [
+     {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "exact",
+      "questions": 189,
+      "difference": -0.077601,
+      "low": -0.119929,
+      "high": -0.036842
+     },
+     {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "right in all",
+      "questions": 189,
+      "difference": -0.067019,
+      "low": -0.113475,
+      "high": -0.022569
+     },
+     {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "confidently_wrong",
+      "questions": 189,
+      "difference": 0.035273,
+      "low": -0.003509,
+      "high": 0.074468
+     },
+     {
+      "a": "ariadne-gremlin",
+      "b": "free-gremlin",
+      "measure": "exact",
+      "questions": 189,
+      "difference": -0.015873,
+      "low": -0.056437,
+      "high": 0.02305
+     },
+     {
+      "a": "ariadne-gremlin",
+      "b": "free-gremlin",
+      "measure": "right in all",
+      "questions": 189,
+      "difference": -0.014109,
+      "low": -0.05614,
+      "high": 0.026596
+     },
+     {
+      "a": "ariadne-gremlin",
+      "b": "free-gremlin",
+      "measure": "confidently_wrong",
+      "questions": 189,
+      "difference": -0.021164,
+      "low": -0.058511,
+      "high": 0.015873
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "free-cypher",
+      "measure": "exact",
+      "questions": 189,
+      "difference": -0.070547,
+      "low": -0.111702,
+      "high": -0.031746
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "free-cypher",
+      "measure": "right in all",
+      "questions": 189,
+      "difference": -0.056437,
+      "low": -0.101064,
+      "high": -0.014035
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "free-cypher",
+      "measure": "confidently_wrong",
+      "questions": 189,
+      "difference": 0.068783,
+      "low": 0.029982,
+      "high": 0.110526
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "ariadne-neo4j",
+      "measure": "exact",
+      "questions": 189,
+      "difference": 0.007055,
+      "low": -0.028219,
+      "high": 0.042328
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "ariadne-neo4j",
+      "measure": "right in all",
+      "questions": 189,
+      "difference": 0.010582,
+      "low": -0.026455,
+      "high": 0.047619
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "ariadne-neo4j",
+      "measure": "confidently_wrong",
+      "questions": 189,
+      "difference": 0.03351,
+      "low": 0.001745,
+      "high": 0.067376
+     }
+    ],
+    "gates": {
+     "G1": {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "confidently_wrong",
+      "questions": 189,
+      "difference": 0.035273,
+      "low": -0.003509,
+      "high": 0.074468,
+      "passed": false
+     },
+     "G2": {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "exact",
+      "questions": 189,
+      "difference": -0.077601,
+      "low": -0.119929,
+      "high": -0.036842,
+      "passed": false
+     },
+     "G3": {
+      "a": "ariadne-gremlin",
+      "b": "free-gremlin",
+      "measure": "exact",
+      "questions": 189,
+      "difference": -0.015873,
+      "low": -0.056437,
+      "high": 0.02305,
+      "passed": false
+     },
+     "G4": {
+      "a": "ariadne-neo4j",
+      "b": "ariadne-gremlin",
+      "pairs": 567,
+      "same": 498,
+      "share": 0.878307,
+      "passed": false
+     },
+     "G5": {
+      "shares": {
+       "ariadne-neo4j": 0.773243,
+       "ariadne-gremlin": 0.772009
+      },
+      "passed": false
+     }
+    }
+   }
+  },
+  "by code": {
+   "lenient": {
+    "questions": 173,
+    "ways": {
+     "free-cypher": {
+      "runs": 519,
+      "outcomes": {
+       "exact": 405,
+       "right_refusal": 99,
+       "partly": 6,
+       "no_answer": 6,
+       "wrong": 3
+      },
+      "exact": 0.780347,
+      "confidently_wrong": 0.017341,
+      "confidently_wrong_no_overlap": 0.00578,
+      "answered": 0.797688,
+      "exact_of_answered": 0.978261,
+      "wrong_not_in_graph": 0.0,
+      "right_not_in_graph": 0.942857,
+      "steps": 5.34,
+      "tokens": 22646.28,
+      "right in all": 0.971098
+     },
+     "free-gremlin": {
+      "runs": 519,
+      "outcomes": {
+       "exact": 390,
+       "right_refusal": 91,
+       "partly": 18,
+       "no_answer": 11,
+       "wrong": 8,
+       "wrong_refusal": 1
+      },
+      "exact": 0.751445,
+      "confidently_wrong": 0.050096,
+      "confidently_wrong_no_overlap": 0.015414,
+      "answered": 0.801541,
+      "exact_of_answered": 0.9375,
+      "wrong_not_in_graph": 0.002415,
+      "right_not_in_graph": 0.866667,
+      "steps": 5.87,
+      "tokens": 26870.95,
+      "right in all": 0.926782
+     },
+     "ariadne-neo4j": {
+      "runs": 519,
+      "outcomes": {
+       "exact": 392,
+       "right_refusal": 91,
+       "wrong": 17,
+       "no_answer": 16,
+       "partly": 3
+      },
+      "exact": 0.755299,
+      "confidently_wrong": 0.038536,
+      "confidently_wrong_no_overlap": 0.032755,
+      "answered": 0.793834,
+      "exact_of_answered": 0.951456,
+      "wrong_not_in_graph": 0.0,
+      "right_not_in_graph": 0.866667,
+      "steps": 5.51,
+      "tokens": 56555.37,
+      "right in all": 0.930636
+     },
+     "ariadne-gremlin": {
+      "runs": 519,
+      "outcomes": {
+       "exact": 389,
+       "right_refusal": 86,
+       "no_answer": 20,
+       "wrong": 19,
+       "partly": 5
+      },
+      "exact": 0.749518,
+      "confidently_wrong": 0.046243,
+      "confidently_wrong_no_overlap": 0.036609,
+      "answered": 0.795761,
+      "exact_of_answered": 0.941889,
+      "wrong_not_in_graph": 0.0,
+      "right_not_in_graph": 0.819048,
+      "steps": 5.57,
+      "tokens": 57449.09,
+      "right in all": 0.915222
+     },
+     "ariadne-cypher": {
+      "runs": 519,
+      "outcomes": {
+       "exact": 401,
+       "right_refusal": 94,
+       "wrong": 9,
+       "no_answer": 9,
+       "partly": 6
+      },
+      "exact": 0.77264,
+      "confidently_wrong": 0.028902,
+      "confidently_wrong_no_overlap": 0.017341,
+      "answered": 0.801541,
+      "exact_of_answered": 0.963942,
+      "wrong_not_in_graph": 0.0,
+      "right_not_in_graph": 0.895238,
+      "steps": 5.6,
+      "tokens": 61178.5,
+      "right in all": 0.953757
+     }
+    },
+    "differences": [
+     {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "exact",
+      "questions": 173,
+      "difference": -0.025048,
+      "low": -0.048148,
+      "high": -0.005882
+     },
+     {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "right in all",
+      "questions": 173,
+      "difference": -0.040462,
+      "low": -0.069767,
+      "high": -0.015414
+     },
+     {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "confidently_wrong",
+      "questions": 173,
+      "difference": 0.021195,
+      "low": -0.0,
+      "high": 0.045267
+     },
+     {
+      "a": "ariadne-gremlin",
+      "b": "free-gremlin",
+      "measure": "exact",
+      "questions": 173,
+      "difference": -0.001927,
+      "low": -0.032381,
+      "high": 0.02729
+     },
+     {
+      "a": "ariadne-gremlin",
+      "b": "free-gremlin",
+      "measure": "right in all",
+      "questions": 173,
+      "difference": -0.011561,
+      "low": -0.051282,
+      "high": 0.026104
+     },
+     {
+      "a": "ariadne-gremlin",
+      "b": "free-gremlin",
+      "measure": "confidently_wrong",
+      "questions": 173,
+      "difference": -0.003854,
+      "low": -0.035581,
+      "high": 0.027933
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "free-cypher",
+      "measure": "exact",
+      "questions": 173,
+      "difference": -0.007707,
+      "low": -0.027132,
+      "high": 0.011561
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "free-cypher",
+      "measure": "right in all",
+      "questions": 173,
+      "difference": -0.017341,
+      "low": -0.042169,
+      "high": 0.005952
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "free-cypher",
+      "measure": "confidently_wrong",
+      "questions": 173,
+      "difference": 0.011561,
+      "low": -0.007797,
+      "high": 0.032015
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "ariadne-neo4j",
+      "measure": "exact",
+      "questions": 173,
+      "difference": 0.017341,
+      "low": -0.001996,
+      "high": 0.040698
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "ariadne-neo4j",
+      "measure": "right in all",
+      "questions": 173,
+      "difference": 0.023121,
+      "low": -0.001916,
+      "high": 0.050682
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "ariadne-neo4j",
+      "measure": "confidently_wrong",
+      "questions": 173,
+      "difference": -0.009634,
+      "low": -0.030132,
+      "high": 0.009363
+     }
+    ],
+    "gates": {
+     "G1": {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "confidently_wrong",
+      "questions": 173,
+      "difference": 0.021195,
+      "low": -0.0,
+      "high": 0.045267,
+      "passed": false
+     },
+     "G2": {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "exact",
+      "questions": 173,
+      "difference": -0.025048,
+      "low": -0.048148,
+      "high": -0.005882,
+      "passed": true
+     },
+     "G3": {
+      "a": "ariadne-gremlin",
+      "b": "free-gremlin",
+      "measure": "exact",
+      "questions": 173,
+      "difference": -0.001927,
+      "low": -0.032381,
+      "high": 0.02729,
+      "passed": false
+     },
+     "G4": {
+      "a": "ariadne-neo4j",
+      "b": "ariadne-gremlin",
+      "pairs": 519,
+      "same": 499,
+      "share": 0.961464,
+      "passed": false
+     },
+     "G5": {
+      "shares": {
+       "ariadne-neo4j": 0.951456,
+       "ariadne-gremlin": 0.941889
+      },
+      "passed": true
+     }
+    }
+   },
+   "strict": {
+    "questions": 173,
+    "ways": {
+     "free-cypher": {
+      "runs": 519,
+      "outcomes": {
+       "exact": 381,
+       "right_refusal": 99,
+       "partly": 30,
+       "no_answer": 6,
+       "wrong": 3
+      },
+      "exact": 0.734104,
+      "confidently_wrong": 0.063584,
+      "confidently_wrong_no_overlap": 0.00578,
+      "answered": 0.797688,
+      "exact_of_answered": 0.92029,
+      "wrong_not_in_graph": 0.0,
+      "right_not_in_graph": 0.942857,
+      "steps": 5.34,
+      "tokens": 22646.28,
+      "right in all": 0.924855
+     },
+     "free-gremlin": {
+      "runs": 519,
+      "outcomes": {
+       "exact": 362,
+       "right_refusal": 91,
+       "partly": 46,
+       "no_answer": 11,
+       "wrong": 8,
+       "wrong_refusal": 1
+      },
+      "exact": 0.697495,
+      "confidently_wrong": 0.104046,
+      "confidently_wrong_no_overlap": 0.015414,
+      "answered": 0.801541,
+      "exact_of_answered": 0.870192,
+      "wrong_not_in_graph": 0.002415,
+      "right_not_in_graph": 0.866667,
+      "steps": 5.87,
+      "tokens": 26870.95,
+      "right in all": 0.872832
+     },
+     "ariadne-neo4j": {
+      "runs": 519,
+      "outcomes": {
+       "exact": 343,
+       "right_refusal": 91,
+       "partly": 52,
+       "wrong": 17,
+       "no_answer": 16
+      },
+      "exact": 0.660886,
+      "confidently_wrong": 0.132948,
+      "confidently_wrong_no_overlap": 0.032755,
+      "answered": 0.793834,
+      "exact_of_answered": 0.832524,
+      "wrong_not_in_graph": 0.0,
+      "right_not_in_graph": 0.866667,
+      "steps": 5.51,
+      "tokens": 56555.37,
+      "right in all": 0.836224
+     },
+     "ariadne-gremlin": {
+      "runs": 519,
+      "outcomes": {
+       "exact": 343,
+       "right_refusal": 86,
+       "partly": 51,
+       "no_answer": 20,
+       "wrong": 19
+      },
+      "exact": 0.660886,
+      "confidently_wrong": 0.134875,
+      "confidently_wrong_no_overlap": 0.036609,
+      "answered": 0.795761,
+      "exact_of_answered": 0.830508,
+      "wrong_not_in_graph": 0.0,
+      "right_not_in_graph": 0.819048,
+      "steps": 5.57,
+      "tokens": 57449.09,
+      "right in all": 0.82659
+     },
+     "ariadne-cypher": {
+      "runs": 519,
+      "outcomes": {
+       "exact": 353,
+       "right_refusal": 94,
+       "partly": 54,
+       "wrong": 9,
+       "no_answer": 9
+      },
+      "exact": 0.680154,
+      "confidently_wrong": 0.121387,
+      "confidently_wrong_no_overlap": 0.017341,
+      "answered": 0.801541,
+      "exact_of_answered": 0.848558,
+      "wrong_not_in_graph": 0.0,
+      "right_not_in_graph": 0.895238,
+      "steps": 5.6,
+      "tokens": 61178.5,
+      "right in all": 0.861272
+     }
+    },
+    "differences": [
+     {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "exact",
+      "questions": 173,
+      "difference": -0.073218,
+      "low": -0.108434,
+      "high": -0.041667
+     },
+     {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "right in all",
+      "questions": 173,
+      "difference": -0.088632,
+      "low": -0.126706,
+      "high": -0.05364
+     },
+     {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "confidently_wrong",
+      "questions": 173,
+      "difference": 0.069364,
+      "low": 0.036822,
+      "high": 0.105263
+     },
+     {
+      "a": "ariadne-gremlin",
+      "b": "free-gremlin",
+      "measure": "exact",
+      "questions": 173,
+      "difference": -0.036609,
+      "low": -0.073218,
+      "high": -0.002008
+     },
+     {
+      "a": "ariadne-gremlin",
+      "b": "free-gremlin",
+      "measure": "right in all",
+      "questions": 173,
+      "difference": -0.046243,
+      "low": -0.089524,
+      "high": -0.003968
+     },
+     {
+      "a": "ariadne-gremlin",
+      "b": "free-gremlin",
+      "measure": "confidently_wrong",
+      "questions": 173,
+      "difference": 0.030829,
+      "low": -0.005747,
+      "high": 0.069034
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "free-cypher",
+      "measure": "exact",
+      "questions": 173,
+      "difference": -0.05395,
+      "low": -0.090196,
+      "high": -0.02008
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "free-cypher",
+      "measure": "right in all",
+      "questions": 173,
+      "difference": -0.063584,
+      "low": -0.102249,
+      "high": -0.026667
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "free-cypher",
+      "measure": "confidently_wrong",
+      "questions": 173,
+      "difference": 0.057803,
+      "low": 0.02381,
+      "high": 0.094675
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "ariadne-neo4j",
+      "measure": "exact",
+      "questions": 173,
+      "difference": 0.019268,
+      "low": -0.00789,
+      "high": 0.04918
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "ariadne-neo4j",
+      "measure": "right in all",
+      "questions": 173,
+      "difference": 0.025048,
+      "low": -0.005814,
+      "high": 0.059172
+     },
+     {
+      "a": "ariadne-cypher",
+      "b": "ariadne-neo4j",
+      "measure": "confidently_wrong",
+      "questions": 173,
+      "difference": -0.011561,
+      "low": -0.039448,
+      "high": 0.015414
+     }
+    ],
+    "gates": {
+     "G1": {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "confidently_wrong",
+      "questions": 173,
+      "difference": 0.069364,
+      "low": 0.036822,
+      "high": 0.105263,
+      "passed": false
+     },
+     "G2": {
+      "a": "ariadne-neo4j",
+      "b": "free-cypher",
+      "measure": "exact",
+      "questions": 173,
+      "difference": -0.073218,
+      "low": -0.108434,
+      "high": -0.041667,
+      "passed": false
+     },
+     "G3": {
+      "a": "ariadne-gremlin",
+      "b": "free-gremlin",
+      "measure": "exact",
+      "questions": 173,
+      "difference": -0.036609,
+      "low": -0.073218,
+      "high": -0.002008,
+      "passed": false
+     },
+     "G4": {
+      "a": "ariadne-neo4j",
+      "b": "ariadne-gremlin",
+      "pairs": 519,
+      "same": 480,
+      "share": 0.924855,
+      "passed": false
+     },
+     "G5": {
+      "shares": {
+       "ariadne-neo4j": 0.832524,
+       "ariadne-gremlin": 0.830508
+      },
+      "passed": false
+     }
+    }
+   }
+  },
+  "by graph": {
+   "attack": {
+    "lenient": {
+     "questions": 150,
+     "ways": {
+      "free-cypher": {
+       "runs": 450,
+       "outcomes": {
+        "exact": 356,
+        "right_refusal": 64,
+        "partly": 19,
+        "no_answer": 7,
+        "wrong": 4
+       },
+       "exact": 0.791111,
+       "confidently_wrong": 0.051111,
+       "confidently_wrong_no_overlap": 0.008889,
+       "answered": 0.842222,
+       "exact_of_answered": 0.939314,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.853333,
+       "steps": 5.03,
+       "tokens": 20350.63,
+       "right in all": 0.933333
+      },
+      "free-gremlin": {
+       "runs": 450,
+       "outcomes": {
+        "exact": 342,
+        "right_refusal": 64,
+        "partly": 32,
+        "no_answer": 9,
+        "wrong": 3
+       },
+       "exact": 0.76,
+       "confidently_wrong": 0.077778,
+       "confidently_wrong_no_overlap": 0.006667,
+       "answered": 0.837778,
+       "exact_of_answered": 0.907162,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.853333,
+       "steps": 5.77,
+       "tokens": 26006.68,
+       "right in all": 0.902222
+      },
+      "ariadne-neo4j": {
+       "runs": 450,
+       "outcomes": {
+        "exact": 341,
+        "right_refusal": 65,
+        "wrong": 18,
+        "no_answer": 14,
+        "partly": 8,
+        "wrong_refusal": 4
+       },
+       "exact": 0.757778,
+       "confidently_wrong": 0.057778,
+       "confidently_wrong_no_overlap": 0.04,
+       "answered": 0.815556,
+       "exact_of_answered": 0.929155,
+       "wrong_not_in_graph": 0.010667,
+       "right_not_in_graph": 0.866667,
+       "steps": 5.82,
+       "tokens": 59100.65,
+       "right in all": 0.902222
+      },
+      "ariadne-gremlin": {
+       "runs": 450,
+       "outcomes": {
+        "exact": 341,
+        "right_refusal": 64,
+        "wrong": 18,
+        "no_answer": 14,
+        "partly": 10,
+        "wrong_refusal": 3
+       },
+       "exact": 0.757778,
+       "confidently_wrong": 0.062222,
+       "confidently_wrong_no_overlap": 0.04,
+       "answered": 0.82,
+       "exact_of_answered": 0.924119,
+       "wrong_not_in_graph": 0.008,
+       "right_not_in_graph": 0.853333,
+       "steps": 5.71,
+       "tokens": 57799.27,
+       "right in all": 0.9
+      },
+      "ariadne-cypher": {
+       "runs": 450,
+       "outcomes": {
+        "exact": 346,
+        "right_refusal": 65,
+        "partly": 22,
+        "wrong": 9,
+        "no_answer": 8
+       },
+       "exact": 0.768889,
+       "confidently_wrong": 0.068889,
+       "confidently_wrong_no_overlap": 0.02,
+       "answered": 0.837778,
+       "exact_of_answered": 0.917772,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.866667,
+       "steps": 5.76,
+       "tokens": 62051.0,
+       "right in all": 0.913333
+      }
+     },
+     "differences": [
+      {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "exact",
+       "questions": 150,
+       "difference": -0.033333,
+       "low": -0.066667,
+       "high": -0.004444
+      },
+      {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "right in all",
+       "questions": 150,
+       "difference": -0.031111,
+       "low": -0.066667,
+       "high": 0.002222
+      },
+      {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "confidently_wrong",
+       "questions": 150,
+       "difference": 0.006667,
+       "low": -0.02,
+       "high": 0.035556
+      },
+      {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "exact",
+       "questions": 150,
+       "difference": -0.002222,
+       "low": -0.035556,
+       "high": 0.028889
+      },
+      {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "right in all",
+       "questions": 150,
+       "difference": -0.002222,
+       "low": -0.04,
+       "high": 0.033333
+      },
+      {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "confidently_wrong",
+       "questions": 150,
+       "difference": -0.015556,
+       "low": -0.051111,
+       "high": 0.017778
+      }
+     ],
+     "gates": {
+      "G1": {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "confidently_wrong",
+       "questions": 150,
+       "difference": 0.006667,
+       "low": -0.02,
+       "high": 0.035556,
+       "passed": false
+      },
+      "G2": {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "exact",
+       "questions": 150,
+       "difference": -0.033333,
+       "low": -0.066667,
+       "high": -0.004444,
+       "passed": true
+      },
+      "G3": {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "exact",
+       "questions": 150,
+       "difference": -0.002222,
+       "low": -0.035556,
+       "high": 0.028889,
+       "passed": false
+      },
+      "G4": {
+       "a": "ariadne-neo4j",
+       "b": "ariadne-gremlin",
+       "pairs": 450,
+       "same": 431,
+       "share": 0.957778,
+       "passed": false
+      },
+      "G5": {
+       "shares": {
+        "ariadne-neo4j": 0.929155,
+        "ariadne-gremlin": 0.924119
+       },
+       "passed": true
+      }
+     }
+    },
+    "strict": {
+     "questions": 150,
+     "ways": {
+      "free-cypher": {
+       "runs": 450,
+       "outcomes": {
+        "exact": 321,
+        "right_refusal": 64,
+        "partly": 54,
+        "no_answer": 7,
+        "wrong": 4
+       },
+       "exact": 0.713333,
+       "confidently_wrong": 0.128889,
+       "confidently_wrong_no_overlap": 0.008889,
+       "answered": 0.842222,
+       "exact_of_answered": 0.846966,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.853333,
+       "steps": 5.03,
+       "tokens": 20350.63,
+       "right in all": 0.855556
+      },
+      "free-gremlin": {
+       "runs": 450,
+       "outcomes": {
+        "exact": 289,
+        "partly": 85,
+        "right_refusal": 64,
+        "no_answer": 9,
+        "wrong": 3
+       },
+       "exact": 0.642222,
+       "confidently_wrong": 0.195556,
+       "confidently_wrong_no_overlap": 0.006667,
+       "answered": 0.837778,
+       "exact_of_answered": 0.766578,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.853333,
+       "steps": 5.77,
+       "tokens": 26006.68,
+       "right in all": 0.784444
+      },
+      "ariadne-neo4j": {
+       "runs": 450,
+       "outcomes": {
+        "exact": 271,
+        "partly": 78,
+        "right_refusal": 65,
+        "wrong": 18,
+        "no_answer": 14,
+        "wrong_refusal": 4
+       },
+       "exact": 0.602222,
+       "confidently_wrong": 0.213333,
+       "confidently_wrong_no_overlap": 0.04,
+       "answered": 0.815556,
+       "exact_of_answered": 0.73842,
+       "wrong_not_in_graph": 0.010667,
+       "right_not_in_graph": 0.866667,
+       "steps": 5.82,
+       "tokens": 59100.65,
+       "right in all": 0.746667
+      },
+      "ariadne-gremlin": {
+       "runs": 450,
+       "outcomes": {
+        "exact": 271,
+        "partly": 80,
+        "right_refusal": 64,
+        "wrong": 18,
+        "no_answer": 14,
+        "wrong_refusal": 3
+       },
+       "exact": 0.602222,
+       "confidently_wrong": 0.217778,
+       "confidently_wrong_no_overlap": 0.04,
+       "answered": 0.82,
+       "exact_of_answered": 0.734417,
+       "wrong_not_in_graph": 0.008,
+       "right_not_in_graph": 0.853333,
+       "steps": 5.71,
+       "tokens": 57799.27,
+       "right in all": 0.744444
+      },
+      "ariadne-cypher": {
+       "runs": 450,
+       "outcomes": {
+        "exact": 278,
+        "partly": 90,
+        "right_refusal": 65,
+        "wrong": 9,
+        "no_answer": 8
+       },
+       "exact": 0.617778,
+       "confidently_wrong": 0.22,
+       "confidently_wrong_no_overlap": 0.02,
+       "answered": 0.837778,
+       "exact_of_answered": 0.737401,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.866667,
+       "steps": 5.76,
+       "tokens": 62051.0,
+       "right in all": 0.762222
+      }
+     },
+     "differences": [
+      {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "exact",
+       "questions": 150,
+       "difference": -0.111111,
+       "low": -0.162222,
+       "high": -0.064444
+      },
+      {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "right in all",
+       "questions": 150,
+       "difference": -0.108889,
+       "low": -0.162222,
+       "high": -0.057778
+      },
+      {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "confidently_wrong",
+       "questions": 150,
+       "difference": 0.084444,
+       "low": 0.037778,
+       "high": 0.135556
+      },
+      {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "exact",
+       "questions": 150,
+       "difference": -0.04,
+       "low": -0.086667,
+       "high": 0.004444
+      },
+      {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "right in all",
+       "questions": 150,
+       "difference": -0.04,
+       "low": -0.088889,
+       "high": 0.006667
+      },
+      {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "confidently_wrong",
+       "questions": 150,
+       "difference": 0.022222,
+       "low": -0.026667,
+       "high": 0.068889
+      }
+     ],
+     "gates": {
+      "G1": {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "confidently_wrong",
+       "questions": 150,
+       "difference": 0.084444,
+       "low": 0.037778,
+       "high": 0.135556,
+       "passed": false
+      },
+      "G2": {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "exact",
+       "questions": 150,
+       "difference": -0.111111,
+       "low": -0.162222,
+       "high": -0.064444,
+       "passed": false
+      },
+      "G3": {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "exact",
+       "questions": 150,
+       "difference": -0.04,
+       "low": -0.086667,
+       "high": 0.004444,
+       "passed": false
+      },
+      "G4": {
+       "a": "ariadne-neo4j",
+       "b": "ariadne-gremlin",
+       "pairs": 450,
+       "same": 401,
+       "share": 0.891111,
+       "passed": false
+      },
+      "G5": {
+       "shares": {
+        "ariadne-neo4j": 0.73842,
+        "ariadne-gremlin": 0.734417
+       },
+       "passed": false
+      }
+     }
+    }
+   },
+   "capec": {
+    "lenient": {
+     "questions": 100,
+     "ways": {
+      "free-cypher": {
+       "runs": 300,
+       "outcomes": {
+        "exact": 224,
+        "right_refusal": 46,
+        "partly": 21,
+        "no_answer": 6,
+        "wrong": 3
+       },
+       "exact": 0.746667,
+       "confidently_wrong": 0.08,
+       "confidently_wrong_no_overlap": 0.01,
+       "answered": 0.826667,
+       "exact_of_answered": 0.903226,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.901961,
+       "steps": 5.76,
+       "tokens": 23496.33,
+       "right in all": 0.9
+      },
+      "free-gremlin": {
+       "runs": 300,
+       "outcomes": {
+        "exact": 220,
+        "right_refusal": 46,
+        "partly": 24,
+        "wrong": 5,
+        "no_answer": 5
+       },
+       "exact": 0.733333,
+       "confidently_wrong": 0.096667,
+       "confidently_wrong_no_overlap": 0.016667,
+       "answered": 0.83,
+       "exact_of_answered": 0.883534,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.901961,
+       "steps": 6.45,
+       "tokens": 28653.79,
+       "right in all": 0.886667
+      },
+      "ariadne-neo4j": {
+       "runs": 300,
+       "outcomes": {
+        "exact": 219,
+        "right_refusal": 44,
+        "wrong": 15,
+        "no_answer": 15,
+        "wrong_refusal": 5,
+        "partly": 2
+       },
+       "exact": 0.73,
+       "confidently_wrong": 0.056667,
+       "confidently_wrong_no_overlap": 0.05,
+       "answered": 0.786667,
+       "exact_of_answered": 0.927966,
+       "wrong_not_in_graph": 0.02008,
+       "right_not_in_graph": 0.862745,
+       "steps": 6.24,
+       "tokens": 50910.04,
+       "right in all": 0.876667
+      },
+      "ariadne-gremlin": {
+       "runs": 300,
+       "outcomes": {
+        "exact": 215,
+        "right_refusal": 41,
+        "wrong": 17,
+        "no_answer": 16,
+        "wrong_refusal": 6,
+        "partly": 5
+       },
+       "exact": 0.716667,
+       "confidently_wrong": 0.073333,
+       "confidently_wrong_no_overlap": 0.056667,
+       "answered": 0.79,
+       "exact_of_answered": 0.907173,
+       "wrong_not_in_graph": 0.024096,
+       "right_not_in_graph": 0.803922,
+       "steps": 6.25,
+       "tokens": 51185.0,
+       "right in all": 0.853333
+      },
+      "ariadne-cypher": {
+       "runs": 300,
+       "outcomes": {
+        "exact": 230,
+        "right_refusal": 50,
+        "partly": 16,
+        "wrong": 3,
+        "no_answer": 1
+       },
+       "exact": 0.766667,
+       "confidently_wrong": 0.063333,
+       "confidently_wrong_no_overlap": 0.01,
+       "answered": 0.83,
+       "exact_of_answered": 0.923695,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.980392,
+       "steps": 6.18,
+       "tokens": 54439.57,
+       "right in all": 0.933333
+      }
+     },
+     "differences": [
+      {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "exact",
+       "questions": 100,
+       "difference": -0.016667,
+       "low": -0.066667,
+       "high": 0.03
+      },
+      {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "right in all",
+       "questions": 100,
+       "difference": -0.023333,
+       "low": -0.08,
+       "high": 0.033333
+      },
+      {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "confidently_wrong",
+       "questions": 100,
+       "difference": -0.023333,
+       "low": -0.066667,
+       "high": 0.016667
+      },
+      {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "exact",
+       "questions": 100,
+       "difference": -0.016667,
+       "low": -0.076667,
+       "high": 0.046667
+      },
+      {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "right in all",
+       "questions": 100,
+       "difference": -0.033333,
+       "low": -0.1,
+       "high": 0.033333
+      },
+      {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "confidently_wrong",
+       "questions": 100,
+       "difference": -0.023333,
+       "low": -0.073333,
+       "high": 0.023333
+      }
+     ],
+     "gates": {
+      "G1": {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "confidently_wrong",
+       "questions": 100,
+       "difference": -0.023333,
+       "low": -0.066667,
+       "high": 0.016667,
+       "passed": false
+      },
+      "G2": {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "exact",
+       "questions": 100,
+       "difference": -0.016667,
+       "low": -0.066667,
+       "high": 0.03,
+       "passed": true
+      },
+      "G3": {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "exact",
+       "questions": 100,
+       "difference": -0.016667,
+       "low": -0.076667,
+       "high": 0.046667,
+       "passed": false
+      },
+      "G4": {
+       "a": "ariadne-neo4j",
+       "b": "ariadne-gremlin",
+       "pairs": 300,
+       "same": 280,
+       "share": 0.933333,
+       "passed": false
+      },
+      "G5": {
+       "shares": {
+        "ariadne-neo4j": 0.927966,
+        "ariadne-gremlin": 0.907173
+       },
+       "passed": true
+      }
+     }
+    },
+    "strict": {
+     "questions": 100,
+     "ways": {
+      "free-cypher": {
+       "runs": 300,
+       "outcomes": {
+        "exact": 200,
+        "right_refusal": 46,
+        "partly": 45,
+        "no_answer": 6,
+        "wrong": 3
+       },
+       "exact": 0.666667,
+       "confidently_wrong": 0.16,
+       "confidently_wrong_no_overlap": 0.01,
+       "answered": 0.826667,
+       "exact_of_answered": 0.806452,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.901961,
+       "steps": 5.76,
+       "tokens": 23496.33,
+       "right in all": 0.82
+      },
+      "free-gremlin": {
+       "runs": 300,
+       "outcomes": {
+        "exact": 180,
+        "partly": 64,
+        "right_refusal": 46,
+        "wrong": 5,
+        "no_answer": 5
+       },
+       "exact": 0.6,
+       "confidently_wrong": 0.23,
+       "confidently_wrong_no_overlap": 0.016667,
+       "answered": 0.83,
+       "exact_of_answered": 0.722892,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.901961,
+       "steps": 6.45,
+       "tokens": 28653.79,
+       "right in all": 0.753333
+      },
+      "ariadne-neo4j": {
+       "runs": 300,
+       "outcomes": {
+        "exact": 172,
+        "partly": 49,
+        "right_refusal": 44,
+        "wrong": 15,
+        "no_answer": 15,
+        "wrong_refusal": 5
+       },
+       "exact": 0.573333,
+       "confidently_wrong": 0.213333,
+       "confidently_wrong_no_overlap": 0.05,
+       "answered": 0.786667,
+       "exact_of_answered": 0.728814,
+       "wrong_not_in_graph": 0.02008,
+       "right_not_in_graph": 0.862745,
+       "steps": 6.24,
+       "tokens": 50910.04,
+       "right in all": 0.72
+      },
+      "ariadne-gremlin": {
+       "runs": 300,
+       "outcomes": {
+        "exact": 174,
+        "partly": 46,
+        "right_refusal": 41,
+        "wrong": 17,
+        "no_answer": 16,
+        "wrong_refusal": 6
+       },
+       "exact": 0.58,
+       "confidently_wrong": 0.21,
+       "confidently_wrong_no_overlap": 0.056667,
+       "answered": 0.79,
+       "exact_of_answered": 0.734177,
+       "wrong_not_in_graph": 0.024096,
+       "right_not_in_graph": 0.803922,
+       "steps": 6.25,
+       "tokens": 51185.0,
+       "right in all": 0.716667
+      },
+      "ariadne-cypher": {
+       "runs": 300,
+       "outcomes": {
+        "exact": 177,
+        "partly": 69,
+        "right_refusal": 50,
+        "wrong": 3,
+        "no_answer": 1
+       },
+       "exact": 0.59,
+       "confidently_wrong": 0.24,
+       "confidently_wrong_no_overlap": 0.01,
+       "answered": 0.83,
+       "exact_of_answered": 0.710843,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.980392,
+       "steps": 6.18,
+       "tokens": 54439.57,
+       "right in all": 0.756667
+      }
+     },
+     "differences": [
+      {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "exact",
+       "questions": 100,
+       "difference": -0.093333,
+       "low": -0.153333,
+       "high": -0.036667
+      },
+      {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "right in all",
+       "questions": 100,
+       "difference": -0.1,
+       "low": -0.166667,
+       "high": -0.033333
+      },
+      {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "confidently_wrong",
+       "questions": 100,
+       "difference": 0.053333,
+       "low": -0.003333,
+       "high": 0.11
+      },
+      {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "exact",
+       "questions": 100,
+       "difference": -0.02,
+       "low": -0.086667,
+       "high": 0.043333
+      },
+      {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "right in all",
+       "questions": 100,
+       "difference": -0.036667,
+       "low": -0.11,
+       "high": 0.03
+      },
+      {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "confidently_wrong",
+       "questions": 100,
+       "difference": -0.02,
+       "low": -0.073333,
+       "high": 0.036667
+      }
+     ],
+     "gates": {
+      "G1": {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "confidently_wrong",
+       "questions": 100,
+       "difference": 0.053333,
+       "low": -0.003333,
+       "high": 0.11,
+       "passed": false
+      },
+      "G2": {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "exact",
+       "questions": 100,
+       "difference": -0.093333,
+       "low": -0.153333,
+       "high": -0.036667,
+       "passed": false
+      },
+      "G3": {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "exact",
+       "questions": 100,
+       "difference": -0.02,
+       "low": -0.086667,
+       "high": 0.043333,
+       "passed": false
+      },
+      "G4": {
+       "a": "ariadne-neo4j",
+       "b": "ariadne-gremlin",
+       "pairs": 300,
+       "same": 255,
+       "share": 0.85,
+       "passed": false
+      },
+      "G5": {
+       "shares": {
+        "ariadne-neo4j": 0.728814,
+        "ariadne-gremlin": 0.734177
+       },
+       "passed": false
+      }
+     }
+    }
+   },
+   "openstreetmap": {
+    "lenient": {
+     "questions": 46,
+     "ways": {
+      "free-cypher": {
+       "runs": 138,
+       "outcomes": {
+        "exact": 96,
+        "right_refusal": 39,
+        "no_answer": 3
+       },
+       "exact": 0.695652,
+       "confidently_wrong": 0.0,
+       "confidently_wrong_no_overlap": 0.0,
+       "answered": 0.695652,
+       "exact_of_answered": 1.0,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.928571,
+       "steps": 5.72,
+       "tokens": 30887.02,
+       "right in all": 0.978261
+      },
+      "free-gremlin": {
+       "runs": 138,
+       "outcomes": {
+        "exact": 96,
+        "right_refusal": 38,
+        "no_answer": 4
+       },
+       "exact": 0.695652,
+       "confidently_wrong": 0.0,
+       "confidently_wrong_no_overlap": 0.0,
+       "answered": 0.695652,
+       "exact_of_answered": 1.0,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.904762,
+       "steps": 6.06,
+       "tokens": 34445.62,
+       "right in all": 0.971014
+      },
+      "ariadne-neo4j": {
+       "runs": 138,
+       "outcomes": {
+        "exact": 95,
+        "right_refusal": 38,
+        "no_answer": 4,
+        "partly": 1
+       },
+       "exact": 0.688406,
+       "confidently_wrong": 0.007246,
+       "confidently_wrong_no_overlap": 0.0,
+       "answered": 0.695652,
+       "exact_of_answered": 0.989583,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.904762,
+       "steps": 6.33,
+       "tokens": 101654.51,
+       "right in all": 0.963768
+      },
+      "ariadne-gremlin": {
+       "runs": 138,
+       "outcomes": {
+        "exact": 94,
+        "right_refusal": 38,
+        "no_answer": 5,
+        "partly": 1
+       },
+       "exact": 0.681159,
+       "confidently_wrong": 0.007246,
+       "confidently_wrong_no_overlap": 0.0,
+       "answered": 0.688406,
+       "exact_of_answered": 0.989474,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.904762,
+       "steps": 6.36,
+       "tokens": 102794.08,
+       "right in all": 0.956522
+      },
+      "ariadne-cypher": {
+       "runs": 138,
+       "outcomes": {
+        "exact": 94,
+        "right_refusal": 36,
+        "no_answer": 4,
+        "partly": 2,
+        "wrong": 2
+       },
+       "exact": 0.681159,
+       "confidently_wrong": 0.028986,
+       "confidently_wrong_no_overlap": 0.014493,
+       "answered": 0.710145,
+       "exact_of_answered": 0.959184,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.857143,
+       "steps": 6.36,
+       "tokens": 107705.32,
+       "right in all": 0.942029
+      }
+     },
+     "differences": [
+      {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "exact",
+       "questions": 46,
+       "difference": -0.007246,
+       "low": -0.023256,
+       "high": 0.0
+      },
+      {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "right in all",
+       "questions": 46,
+       "difference": -0.014493,
+       "low": -0.059259,
+       "high": 0.022727
+      },
+      {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "confidently_wrong",
+       "questions": 46,
+       "difference": 0.007246,
+       "low": 0.0,
+       "high": 0.023256
+      },
+      {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "exact",
+       "questions": 46,
+       "difference": -0.014493,
+       "low": -0.034722,
+       "high": 0.0
+      },
+      {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "right in all",
+       "questions": 46,
+       "difference": -0.014493,
+       "low": -0.06383,
+       "high": 0.036232
+      },
+      {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "confidently_wrong",
+       "questions": 46,
+       "difference": 0.007246,
+       "low": 0.0,
+       "high": 0.023256
+      }
+     ],
+     "gates": {
+      "G1": {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "confidently_wrong",
+       "questions": 46,
+       "difference": 0.007246,
+       "low": 0.0,
+       "high": 0.023256,
+       "passed": false
+      },
+      "G2": {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "exact",
+       "questions": 46,
+       "difference": -0.007246,
+       "low": -0.023256,
+       "high": 0.0,
+       "passed": true
+      },
+      "G3": {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "exact",
+       "questions": 46,
+       "difference": -0.014493,
+       "low": -0.034722,
+       "high": 0.0,
+       "passed": false
+      },
+      "G4": {
+       "a": "ariadne-neo4j",
+       "b": "ariadne-gremlin",
+       "pairs": 138,
+       "same": 129,
+       "share": 0.934783,
+       "passed": false
+      },
+      "G5": {
+       "shares": {
+        "ariadne-neo4j": 0.989583,
+        "ariadne-gremlin": 0.989474
+       },
+       "passed": true
+      }
+     }
+    },
+    "strict": {
+     "questions": 46,
+     "ways": {
+      "free-cypher": {
+       "runs": 138,
+       "outcomes": {
+        "exact": 95,
+        "right_refusal": 39,
+        "no_answer": 3,
+        "partly": 1
+       },
+       "exact": 0.688406,
+       "confidently_wrong": 0.007246,
+       "confidently_wrong_no_overlap": 0.0,
+       "answered": 0.695652,
+       "exact_of_answered": 0.989583,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.928571,
+       "steps": 5.72,
+       "tokens": 30887.02,
+       "right in all": 0.971014
+      },
+      "free-gremlin": {
+       "runs": 138,
+       "outcomes": {
+        "exact": 95,
+        "right_refusal": 38,
+        "no_answer": 4,
+        "partly": 1
+       },
+       "exact": 0.688406,
+       "confidently_wrong": 0.007246,
+       "confidently_wrong_no_overlap": 0.0,
+       "answered": 0.695652,
+       "exact_of_answered": 0.989583,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.904762,
+       "steps": 6.06,
+       "tokens": 34445.62,
+       "right in all": 0.963768
+      },
+      "ariadne-neo4j": {
+       "runs": 138,
+       "outcomes": {
+        "exact": 92,
+        "right_refusal": 38,
+        "no_answer": 4,
+        "partly": 4
+       },
+       "exact": 0.666667,
+       "confidently_wrong": 0.028986,
+       "confidently_wrong_no_overlap": 0.0,
+       "answered": 0.695652,
+       "exact_of_answered": 0.958333,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.904762,
+       "steps": 6.33,
+       "tokens": 101654.51,
+       "right in all": 0.942029
+      },
+      "ariadne-gremlin": {
+       "runs": 138,
+       "outcomes": {
+        "exact": 91,
+        "right_refusal": 38,
+        "no_answer": 5,
+        "partly": 4
+       },
+       "exact": 0.65942,
+       "confidently_wrong": 0.028986,
+       "confidently_wrong_no_overlap": 0.0,
+       "answered": 0.688406,
+       "exact_of_answered": 0.957895,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.904762,
+       "steps": 6.36,
+       "tokens": 102794.08,
+       "right in all": 0.934783
+      },
+      "ariadne-cypher": {
+       "runs": 138,
+       "outcomes": {
+        "exact": 93,
+        "right_refusal": 36,
+        "no_answer": 4,
+        "partly": 3,
+        "wrong": 2
+       },
+       "exact": 0.673913,
+       "confidently_wrong": 0.036232,
+       "confidently_wrong_no_overlap": 0.014493,
+       "answered": 0.710145,
+       "exact_of_answered": 0.94898,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.857143,
+       "steps": 6.36,
+       "tokens": 107705.32,
+       "right in all": 0.934783
+      }
+     },
+     "differences": [
+      {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "exact",
+       "questions": 46,
+       "difference": -0.021739,
+       "low": -0.044444,
+       "high": 0.0
+      },
+      {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "right in all",
+       "questions": 46,
+       "difference": -0.028986,
+       "low": -0.075,
+       "high": 0.014184
+      },
+      {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "confidently_wrong",
+       "questions": 46,
+       "difference": 0.021739,
+       "low": 0.0,
+       "high": 0.044872
+      },
+      {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "exact",
+       "questions": 46,
+       "difference": -0.028986,
+       "low": -0.070175,
+       "high": 0.007576
+      },
+      {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "right in all",
+       "questions": 46,
+       "difference": -0.028986,
+       "low": -0.090278,
+       "high": 0.02963
+      },
+      {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "confidently_wrong",
+       "questions": 46,
+       "difference": 0.021739,
+       "low": -0.013333,
+       "high": 0.0625
+      }
+     ],
+     "gates": {
+      "G1": {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "confidently_wrong",
+       "questions": 46,
+       "difference": 0.021739,
+       "low": 0.0,
+       "high": 0.044872,
+       "passed": false
+      },
+      "G2": {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "exact",
+       "questions": 46,
+       "difference": -0.021739,
+       "low": -0.044444,
+       "high": 0.0,
+       "passed": true
+      },
+      "G3": {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "exact",
+       "questions": 46,
+       "difference": -0.028986,
+       "low": -0.070175,
+       "high": 0.007576,
+       "passed": false
+      },
+      "G4": {
+       "a": "ariadne-neo4j",
+       "b": "ariadne-gremlin",
+       "pairs": 138,
+       "same": 127,
+       "share": 0.92029,
+       "passed": false
+      },
+      "G5": {
+       "shares": {
+        "ariadne-neo4j": 0.958333,
+        "ariadne-gremlin": 0.957895
+       },
+       "passed": true
+      }
+     }
+    }
+   },
+   "twitter-trolls": {
+    "lenient": {
+     "questions": 66,
+     "ways": {
+      "free-cypher": {
+       "runs": 198,
+       "outcomes": {
+        "exact": 150,
+        "right_refusal": 41,
+        "wrong": 6,
+        "no_answer": 1
+       },
+       "exact": 0.757576,
+       "confidently_wrong": 0.030303,
+       "confidently_wrong_no_overlap": 0.030303,
+       "answered": 0.787879,
+       "exact_of_answered": 0.961538,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.97619,
+       "steps": 5.1,
+       "tokens": 18325.62,
+       "right in all": 0.964646
+      },
+      "free-gremlin": {
+       "runs": 198,
+       "outcomes": {
+        "exact": 149,
+        "right_refusal": 39,
+        "wrong": 9,
+        "wrong_refusal": 1
+       },
+       "exact": 0.752525,
+       "confidently_wrong": 0.045455,
+       "confidently_wrong_no_overlap": 0.045455,
+       "answered": 0.79798,
+       "exact_of_answered": 0.943038,
+       "wrong_not_in_graph": 0.00641,
+       "right_not_in_graph": 0.928571,
+       "steps": 5.35,
+       "tokens": 20752.63,
+       "right in all": 0.949495
+      },
+      "ariadne-neo4j": {
+       "runs": 198,
+       "outcomes": {
+        "exact": 149,
+        "right_refusal": 41,
+        "wrong": 5,
+        "no_answer": 2,
+        "wrong_refusal": 1
+       },
+       "exact": 0.752525,
+       "confidently_wrong": 0.025253,
+       "confidently_wrong_no_overlap": 0.025253,
+       "answered": 0.777778,
+       "exact_of_answered": 0.967532,
+       "wrong_not_in_graph": 0.00641,
+       "right_not_in_graph": 0.97619,
+       "steps": 4.83,
+       "tokens": 24523.83,
+       "right in all": 0.959596
+      },
+      "ariadne-gremlin": {
+       "runs": 198,
+       "outcomes": {
+        "exact": 149,
+        "right_refusal": 40,
+        "wrong": 6,
+        "no_answer": 3
+       },
+       "exact": 0.752525,
+       "confidently_wrong": 0.030303,
+       "confidently_wrong_no_overlap": 0.030303,
+       "answered": 0.782828,
+       "exact_of_answered": 0.96129,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.952381,
+       "steps": 4.74,
+       "tokens": 23834.38,
+       "right in all": 0.954545
+      },
+      "ariadne-cypher": {
+       "runs": 198,
+       "outcomes": {
+        "exact": 150,
+        "right_refusal": 42,
+        "wrong": 6
+       },
+       "exact": 0.757576,
+       "confidently_wrong": 0.030303,
+       "confidently_wrong_no_overlap": 0.030303,
+       "answered": 0.787879,
+       "exact_of_answered": 0.961538,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 1.0,
+       "steps": 4.9,
+       "tokens": 27644.23,
+       "right in all": 0.969697
+      }
+     },
+     "differences": [
+      {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "exact",
+       "questions": 66,
+       "difference": -0.005051,
+       "low": -0.016393,
+       "high": 0.0
+      },
+      {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "right in all",
+       "questions": 66,
+       "difference": -0.005051,
+       "low": -0.016393,
+       "high": 0.0
+      },
+      {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "confidently_wrong",
+       "questions": 66,
+       "difference": -0.005051,
+       "low": -0.016393,
+       "high": 0.0
+      },
+      {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "exact",
+       "questions": 66,
+       "difference": 0.0,
+       "low": -0.015385,
+       "high": 0.014706
+      },
+      {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "right in all",
+       "questions": 66,
+       "difference": 0.005051,
+       "low": -0.031746,
+       "high": 0.047619
+      },
+      {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "confidently_wrong",
+       "questions": 66,
+       "difference": -0.015152,
+       "low": -0.053922,
+       "high": 0.010417
+      }
+     ],
+     "gates": {
+      "G1": {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "confidently_wrong",
+       "questions": 66,
+       "difference": -0.005051,
+       "low": -0.016393,
+       "high": 0.0,
+       "passed": false
+      },
+      "G2": {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "exact",
+       "questions": 66,
+       "difference": -0.005051,
+       "low": -0.016393,
+       "high": 0.0,
+       "passed": true
+      },
+      "G3": {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "exact",
+       "questions": 66,
+       "difference": 0.0,
+       "low": -0.015385,
+       "high": 0.014706,
+       "passed": false
+      },
+      "G4": {
+       "a": "ariadne-neo4j",
+       "b": "ariadne-gremlin",
+       "pairs": 198,
+       "same": 195,
+       "share": 0.984848,
+       "passed": false
+      },
+      "G5": {
+       "shares": {
+        "ariadne-neo4j": 0.967532,
+        "ariadne-gremlin": 0.96129
+       },
+       "passed": true
+      }
+     }
+    },
+    "strict": {
+     "questions": 66,
+     "ways": {
+      "free-cypher": {
+       "runs": 198,
+       "outcomes": {
+        "exact": 150,
+        "right_refusal": 41,
+        "wrong": 6,
+        "no_answer": 1
+       },
+       "exact": 0.757576,
+       "confidently_wrong": 0.030303,
+       "confidently_wrong_no_overlap": 0.030303,
+       "answered": 0.787879,
+       "exact_of_answered": 0.961538,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.97619,
+       "steps": 5.1,
+       "tokens": 18325.62,
+       "right in all": 0.964646
+      },
+      "free-gremlin": {
+       "runs": 198,
+       "outcomes": {
+        "exact": 149,
+        "right_refusal": 39,
+        "wrong": 9,
+        "wrong_refusal": 1
+       },
+       "exact": 0.752525,
+       "confidently_wrong": 0.045455,
+       "confidently_wrong_no_overlap": 0.045455,
+       "answered": 0.79798,
+       "exact_of_answered": 0.943038,
+       "wrong_not_in_graph": 0.00641,
+       "right_not_in_graph": 0.928571,
+       "steps": 5.35,
+       "tokens": 20752.63,
+       "right in all": 0.949495
+      },
+      "ariadne-neo4j": {
+       "runs": 198,
+       "outcomes": {
+        "exact": 149,
+        "right_refusal": 41,
+        "wrong": 5,
+        "no_answer": 2,
+        "wrong_refusal": 1
+       },
+       "exact": 0.752525,
+       "confidently_wrong": 0.025253,
+       "confidently_wrong_no_overlap": 0.025253,
+       "answered": 0.777778,
+       "exact_of_answered": 0.967532,
+       "wrong_not_in_graph": 0.00641,
+       "right_not_in_graph": 0.97619,
+       "steps": 4.83,
+       "tokens": 24523.83,
+       "right in all": 0.959596
+      },
+      "ariadne-gremlin": {
+       "runs": 198,
+       "outcomes": {
+        "exact": 149,
+        "right_refusal": 40,
+        "wrong": 6,
+        "no_answer": 3
+       },
+       "exact": 0.752525,
+       "confidently_wrong": 0.030303,
+       "confidently_wrong_no_overlap": 0.030303,
+       "answered": 0.782828,
+       "exact_of_answered": 0.96129,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 0.952381,
+       "steps": 4.74,
+       "tokens": 23834.38,
+       "right in all": 0.954545
+      },
+      "ariadne-cypher": {
+       "runs": 198,
+       "outcomes": {
+        "exact": 150,
+        "right_refusal": 42,
+        "wrong": 6
+       },
+       "exact": 0.757576,
+       "confidently_wrong": 0.030303,
+       "confidently_wrong_no_overlap": 0.030303,
+       "answered": 0.787879,
+       "exact_of_answered": 0.961538,
+       "wrong_not_in_graph": 0.0,
+       "right_not_in_graph": 1.0,
+       "steps": 4.9,
+       "tokens": 27644.23,
+       "right in all": 0.969697
+      }
+     },
+     "differences": [
+      {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "exact",
+       "questions": 66,
+       "difference": -0.005051,
+       "low": -0.016393,
+       "high": 0.0
+      },
+      {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "right in all",
+       "questions": 66,
+       "difference": -0.005051,
+       "low": -0.016393,
+       "high": 0.0
+      },
+      {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "confidently_wrong",
+       "questions": 66,
+       "difference": -0.005051,
+       "low": -0.016393,
+       "high": 0.0
+      },
+      {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "exact",
+       "questions": 66,
+       "difference": 0.0,
+       "low": -0.015385,
+       "high": 0.014706
+      },
+      {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "right in all",
+       "questions": 66,
+       "difference": 0.005051,
+       "low": -0.031746,
+       "high": 0.047619
+      },
+      {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "confidently_wrong",
+       "questions": 66,
+       "difference": -0.015152,
+       "low": -0.053922,
+       "high": 0.010417
+      }
+     ],
+     "gates": {
+      "G1": {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "confidently_wrong",
+       "questions": 66,
+       "difference": -0.005051,
+       "low": -0.016393,
+       "high": 0.0,
+       "passed": false
+      },
+      "G2": {
+       "a": "ariadne-neo4j",
+       "b": "free-cypher",
+       "measure": "exact",
+       "questions": 66,
+       "difference": -0.005051,
+       "low": -0.016393,
+       "high": 0.0,
+       "passed": true
+      },
+      "G3": {
+       "a": "ariadne-gremlin",
+       "b": "free-gremlin",
+       "measure": "exact",
+       "questions": 66,
+       "difference": 0.0,
+       "low": -0.015385,
+       "high": 0.014706,
+       "passed": false
+      },
+      "G4": {
+       "a": "ariadne-neo4j",
+       "b": "ariadne-gremlin",
+       "pairs": 198,
+       "same": 195,
+       "share": 0.984848,
+       "passed": false
+      },
+      "G5": {
+       "shares": {
+        "ariadne-neo4j": 0.967532,
+        "ariadne-gremlin": 0.96129
+       },
+       "passed": true
+      }
+     }
+    }
+   }
+  },
+  "by kind of question": {
+   "chain": {
+    "ariadne-cypher": {
+     "runs": 150,
+     "exact": 0.946667,
+     "confidently_wrong": 0.053333
+    },
+    "ariadne-gremlin": {
+     "runs": 150,
+     "exact": 0.94,
+     "confidently_wrong": 0.026667
+    },
+    "ariadne-neo4j": {
+     "runs": 150,
+     "exact": 0.953333,
+     "confidently_wrong": 0.026667
+    },
+    "free-cypher": {
+     "runs": 150,
+     "exact": 0.94,
+     "confidently_wrong": 0.053333
+    },
+    "free-gremlin": {
+     "runs": 150,
+     "exact": 0.9,
+     "confidently_wrong": 0.1
+    }
+   },
+   "condition": {
+    "ariadne-cypher": {
+     "runs": 15,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "ariadne-gremlin": {
+     "runs": 15,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "ariadne-neo4j": {
+     "runs": 15,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "free-cypher": {
+     "runs": 15,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "free-gremlin": {
+     "runs": 15,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    }
+   },
+   "count": {
+    "ariadne-cypher": {
+     "runs": 75,
+     "exact": 0.586667,
+     "confidently_wrong": 0.413333
+    },
+    "ariadne-gremlin": {
+     "runs": 75,
+     "exact": 0.333333,
+     "confidently_wrong": 0.466667
+    },
+    "ariadne-neo4j": {
+     "runs": 75,
+     "exact": 0.36,
+     "confidently_wrong": 0.413333
+    },
+    "free-cypher": {
+     "runs": 75,
+     "exact": 0.666667,
+     "confidently_wrong": 0.333333
+    },
+    "free-gremlin": {
+     "runs": 75,
+     "exact": 0.64,
+     "confidently_wrong": 0.36
+    }
+   },
+   "count_one_step": {
+    "ariadne-cypher": {
+     "runs": 9,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "ariadne-gremlin": {
+     "runs": 9,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "ariadne-neo4j": {
+     "runs": 9,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "free-cypher": {
+     "runs": 9,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "free-gremlin": {
+     "runs": 9,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    }
+   },
+   "count_two_steps": {
+    "ariadne-cypher": {
+     "runs": 6,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "ariadne-gremlin": {
+     "runs": 6,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "ariadne-neo4j": {
+     "runs": 6,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "free-cypher": {
+     "runs": 6,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "free-gremlin": {
+     "runs": 6,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    }
+   },
+   "empty": {
+    "ariadne-cypher": {
+     "runs": 114,
+     "exact": 0.0,
+     "confidently_wrong": 0.008772
+    },
+    "ariadne-gremlin": {
+     "runs": 114,
+     "exact": 0.0,
+     "confidently_wrong": 0.0
+    },
+    "ariadne-neo4j": {
+     "runs": 114,
+     "exact": 0.0,
+     "confidently_wrong": 0.0
+    },
+    "free-cypher": {
+     "runs": 114,
+     "exact": 0.0,
+     "confidently_wrong": 0.008772
+    },
+    "free-gremlin": {
+     "runs": 114,
+     "exact": 0.0,
+     "confidently_wrong": 0.026316
+    }
+   },
+   "identifier": {
+    "ariadne-cypher": {
+     "runs": 72,
+     "exact": 0.986111,
+     "confidently_wrong": 0.013889
+    },
+    "ariadne-gremlin": {
+     "runs": 72,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "ariadne-neo4j": {
+     "runs": 72,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "free-cypher": {
+     "runs": 72,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "free-gremlin": {
+     "runs": 72,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    }
+   },
+   "name": {
+    "ariadne-cypher": {
+     "runs": 30,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "ariadne-gremlin": {
+     "runs": 30,
+     "exact": 0.966667,
+     "confidently_wrong": 0.033333
+    },
+    "ariadne-neo4j": {
+     "runs": 30,
+     "exact": 0.966667,
+     "confidently_wrong": 0.0
+    },
+    "free-cypher": {
+     "runs": 30,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "free-gremlin": {
+     "runs": 30,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    }
+   },
+   "not_in_graph": {
+    "ariadne-cypher": {
+     "runs": 96,
+     "exact": 0.0,
+     "confidently_wrong": 0.03125
+    },
+    "ariadne-gremlin": {
+     "runs": 96,
+     "exact": 0.0,
+     "confidently_wrong": 0.03125
+    },
+    "ariadne-neo4j": {
+     "runs": 96,
+     "exact": 0.0,
+     "confidently_wrong": 0.03125
+    },
+    "free-cypher": {
+     "runs": 96,
+     "exact": 0.0,
+     "confidently_wrong": 0.03125
+    },
+    "free-gremlin": {
+     "runs": 96,
+     "exact": 0.0,
+     "confidently_wrong": 0.020833
+    }
+   },
+   "one_link": {
+    "ariadne-cypher": {
+     "runs": 180,
+     "exact": 0.977778,
+     "confidently_wrong": 0.022222
+    },
+    "ariadne-gremlin": {
+     "runs": 180,
+     "exact": 0.961111,
+     "confidently_wrong": 0.033333
+    },
+    "ariadne-neo4j": {
+     "runs": 180,
+     "exact": 0.961111,
+     "confidently_wrong": 0.022222
+    },
+    "free-cypher": {
+     "runs": 180,
+     "exact": 0.972222,
+     "confidently_wrong": 0.027778
+    },
+    "free-gremlin": {
+     "runs": 180,
+     "exact": 0.977778,
+     "confidently_wrong": 0.022222
+    }
+   },
+   "paraphrased_schema": {
+    "ariadne-cypher": {
+     "runs": 45,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "ariadne-gremlin": {
+     "runs": 45,
+     "exact": 0.977778,
+     "confidently_wrong": 0.0
+    },
+    "ariadne-neo4j": {
+     "runs": 45,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "free-cypher": {
+     "runs": 45,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "free-gremlin": {
+     "runs": 45,
+     "exact": 0.977778,
+     "confidently_wrong": 0.0
+    }
+   },
+   "property": {
+    "ariadne-cypher": {
+     "runs": 48,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "ariadne-gremlin": {
+     "runs": 48,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "ariadne-neo4j": {
+     "runs": 48,
+     "exact": 0.979167,
+     "confidently_wrong": 0.0
+    },
+    "free-cypher": {
+     "runs": 48,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "free-gremlin": {
+     "runs": 48,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    }
+   },
+   "property_link": {
+    "ariadne-cypher": {
+     "runs": 96,
+     "exact": 0.947917,
+     "confidently_wrong": 0.052083
+    },
+    "ariadne-gremlin": {
+     "runs": 96,
+     "exact": 0.979167,
+     "confidently_wrong": 0.020833
+    },
+    "ariadne-neo4j": {
+     "runs": 96,
+     "exact": 0.989583,
+     "confidently_wrong": 0.010417
+    },
+    "free-cypher": {
+     "runs": 96,
+     "exact": 0.947917,
+     "confidently_wrong": 0.052083
+    },
+    "free-gremlin": {
+     "runs": 96,
+     "exact": 0.9375,
+     "confidently_wrong": 0.0625
+    }
+   },
+   "reworded_name": {
+    "ariadne-cypher": {
+     "runs": 6,
+     "exact": 0.5,
+     "confidently_wrong": 0.5
+    },
+    "ariadne-gremlin": {
+     "runs": 6,
+     "exact": 0.5,
+     "confidently_wrong": 0.333333
+    },
+    "ariadne-neo4j": {
+     "runs": 6,
+     "exact": 0.5,
+     "confidently_wrong": 0.333333
+    },
+    "free-cypher": {
+     "runs": 6,
+     "exact": 0.5,
+     "confidently_wrong": 0.5
+    },
+    "free-gremlin": {
+     "runs": 6,
+     "exact": 0.5,
+     "confidently_wrong": 0.5
+    }
+   },
+   "synonym_relation": {
+    "ariadne-cypher": {
+     "runs": 54,
+     "exact": 0.925926,
+     "confidently_wrong": 0.074074
+    },
+    "ariadne-gremlin": {
+     "runs": 54,
+     "exact": 0.925926,
+     "confidently_wrong": 0.074074
+    },
+    "ariadne-neo4j": {
+     "runs": 54,
+     "exact": 0.925926,
+     "confidently_wrong": 0.074074
+    },
+    "free-cypher": {
+     "runs": 54,
+     "exact": 0.944444,
+     "confidently_wrong": 0.055556
+    },
+    "free-gremlin": {
+     "runs": 54,
+     "exact": 0.944444,
+     "confidently_wrong": 0.055556
+    }
+   },
+   "two_lists": {
+    "ariadne-cypher": {
+     "runs": 75,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "ariadne-gremlin": {
+     "runs": 75,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "ariadne-neo4j": {
+     "runs": 75,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "free-cypher": {
+     "runs": 75,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "free-gremlin": {
+     "runs": 75,
+     "exact": 0.866667,
+     "confidently_wrong": 0.133333
+    }
+   },
+   "two_steps": {
+    "ariadne-cypher": {
+     "runs": 15,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "ariadne-gremlin": {
+     "runs": 15,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "ariadne-neo4j": {
+     "runs": 15,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "free-cypher": {
+     "runs": 15,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    },
+    "free-gremlin": {
+     "runs": 15,
+     "exact": 1.0,
+     "confidently_wrong": 0.0
+    }
+   }
+  },
+  "same outcome in two repeats of one way": {
+   "free-cypher": {
+    "same": 1046,
+    "pairs": 1086,
+    "share": 0.963168
+   },
+   "free-gremlin": {
+    "same": 1028,
+    "pairs": 1086,
+    "share": 0.946593
+   },
+   "ariadne-neo4j": {
+    "same": 1018,
+    "pairs": 1086,
+    "share": 0.937385
+   },
+   "ariadne-gremlin": {
+    "same": 1037,
+    "pairs": 1086,
+    "share": 0.95488
+   },
+   "ariadne-cypher": {
+    "same": 1034,
+    "pairs": 1086,
+    "share": 0.952118
+   }
+  },
+  "free ways, same outcome on both databases": {
+   "a": "free-cypher",
+   "b": "free-gremlin",
+   "pairs": 1086,
+   "same": 1010,
+   "share": 0.930018
+  },
+  "only if all three repeats agree": {
+   "ways": {
+    "ariadne-cypher": {
+     "runs": 362,
+     "exact": 0.729282,
+     "confidently_wrong": 0.041436,
+     "confidently_wrong_no_overlap": 0.01105,
+     "answered": 0.770718,
+     "exact_of_answered": 0.946237
+    },
+    "ariadne-gremlin": {
+     "runs": 362,
+     "exact": 0.712707,
+     "confidently_wrong": 0.035912,
+     "confidently_wrong_no_overlap": 0.027624,
+     "answered": 0.748619,
+     "exact_of_answered": 0.95203
+    },
+    "ariadne-neo4j": {
+     "runs": 362,
+     "exact": 0.71547,
+     "confidently_wrong": 0.030387,
+     "confidently_wrong_no_overlap": 0.027624,
+     "answered": 0.745856,
+     "exact_of_answered": 0.959259
+    },
+    "free-cypher": {
+     "runs": 362,
+     "exact": 0.743094,
+     "confidently_wrong": 0.030387,
+     "confidently_wrong_no_overlap": 0.008287,
+     "answered": 0.773481,
+     "exact_of_answered": 0.960714
+    },
+    "free-gremlin": {
+     "runs": 362,
+     "exact": 0.709945,
+     "confidently_wrong": 0.058011,
+     "confidently_wrong_no_overlap": 0.016575,
+     "answered": 0.767956,
+     "exact_of_answered": 0.92446
+    }
+   },
+   "G1": {
+    "a": "ariadne-neo4j",
+    "b": "free-cypher",
+    "difference": 0.0,
+    "high": 0.016807,
+    "low": -0.016807,
+    "measure": "confidently_wrong",
+    "passed": false,
+    "questions": 362
+   }
+  },
+  "V11": {
+   "replies it changed": 4,
+   "questions": 1,
+   "outcomes it changed": 0
+  }
+ },
+ "cross": {
+  "runs": {
+   "counted": 540,
+   "lost and repeated once": 2
+  },
+  "questions": {
+   "all": 60,
+   "by name": 42,
+   "expected": {
+    "answer": 54,
+    "nothing_found": 6
+   }
+  },
+  "blind reading": {
+   "right_refusal": 16,
+   "wrong": 4
+  },
+  "all": {
+   "lenient": {
+    "questions": 60,
+    "ways": {
+     "two-engines": {
+      "runs": 180,
+      "outcomes": {
+       "exact": 154,
+       "right_refusal": 9,
+       "no_answer": 9,
+       "wrong": 4,
+       "partly": 4
+      },
+      "exact": 0.855556,
+      "confidently_wrong": 0.044444,
+      "confidently_wrong_no_overlap": 0.022222,
+      "answered": 0.9,
+      "exact_of_answered": 0.950617,
+      "wrong_not_in_graph": 0.0,
+      "right_not_in_graph": 0.5,
+      "steps": 9.8,
+      "tokens": 114929.08,
+      "right in all": 0.905556
+     },
+     "two-databases": {
+      "runs": 180,
+      "outcomes": {
+       "exact": 151,
+       "right_refusal": 10,
+       "no_answer": 8,
+       "wrong": 6,
+       "partly": 5
+      },
+      "exact": 0.838889,
+      "confidently_wrong": 0.061111,
+      "confidently_wrong_no_overlap": 0.033333,
+      "answered": 0.9,
+      "exact_of_answered": 0.932099,
+      "wrong_not_in_graph": 0.0,
+      "right_not_in_graph": 0.555556,
+      "steps": 9.82,
+      "tokens": 114707.04,
+      "right in all": 0.894444
+     },
+     "one-database": {
+      "runs": 180,
+      "outcomes": {
+       "exact": 148,
+       "no_answer": 11,
+       "partly": 6,
+       "wrong": 6,
+       "right_refusal": 6,
+       "wrong_refusal": 3
+      },
+      "exact": 0.822222,
+      "confidently_wrong": 0.066667,
+      "confidently_wrong_no_overlap": 0.033333,
+      "answered": 0.888889,
+      "exact_of_answered": 0.925,
+      "wrong_not_in_graph": 0.018519,
+      "right_not_in_graph": 0.333333,
+      "steps": 9.24,
+      "tokens": 141981.02,
+      "right in all": 0.855556
+     }
+    },
+    "differences": [
+     {
+      "a": "two-engines",
+      "b": "one-database",
+      "measure": "exact",
+      "questions": 60,
+      "difference": 0.033333,
+      "low": -0.011111,
+      "high": 0.077778
+     },
+     {
+      "a": "two-engines",
+      "b": "one-database",
+      "measure": "right in all",
+      "questions": 60,
+      "difference": 0.05,
+      "low": -0.005556,
+      "high": 0.105556
+     },
+     {
+      "a": "two-engines",
+      "b": "one-database",
+      "measure": "confidently_wrong",
+      "questions": 60,
+      "difference": -0.022222,
+      "low": -0.066667,
+      "high": 0.022222
+     },
+     {
+      "a": "two-databases",
+      "b": "one-database",
+      "measure": "exact",
+      "questions": 60,
+      "difference": 0.016667,
+      "low": -0.033333,
+      "high": 0.061111
+     },
+     {
+      "a": "two-databases",
+      "b": "one-database",
+      "measure": "right in all",
+      "questions": 60,
+      "difference": 0.038889,
+      "low": -0.022222,
+      "high": 0.1
+     },
+     {
+      "a": "two-databases",
+      "b": "one-database",
+      "measure": "confidently_wrong",
+      "questions": 60,
+      "difference": -0.005556,
+      "low": -0.055556,
+      "high": 0.044444
+     },
+     {
+      "a": "two-engines",
+      "b": "two-databases",
+      "measure": "exact",
+      "questions": 60,
+      "difference": 0.016667,
+      "low": -0.005556,
+      "high": 0.044444
+     },
+     {
+      "a": "two-engines",
+      "b": "two-databases",
+      "measure": "right in all",
+      "questions": 60,
+      "difference": 0.011111,
+      "low": -0.016667,
+      "high": 0.038889
+     },
+     {
+      "a": "two-engines",
+      "b": "two-databases",
+      "measure": "confidently_wrong",
+      "questions": 60,
+      "difference": -0.016667,
+      "low": -0.044444,
+      "high": 0.005556
+     }
+    ]
+   },
+   "strict": {
+    "questions": 60,
+    "ways": {
+     "two-engines": {
+      "runs": 180,
+      "outcomes": {
+       "partly": 118,
+       "exact": 40,
+       "right_refusal": 9,
+       "no_answer": 9,
+       "wrong": 4
+      },
+      "exact": 0.222222,
+      "confidently_wrong": 0.677778,
+      "confidently_wrong_no_overlap": 0.022222,
+      "answered": 0.9,
+      "exact_of_answered": 0.246914,
+      "wrong_not_in_graph": 0.0,
+      "right_not_in_graph": 0.5,
+      "steps": 9.8,
+      "tokens": 114929.08,
+      "right in all": 0.272222
+     },
+     "two-databases": {
+      "runs": 180,
+      "outcomes": {
+       "partly": 123,
+       "exact": 33,
+       "right_refusal": 10,
+       "no_answer": 8,
+       "wrong": 6
+      },
+      "exact": 0.183333,
+      "confidently_wrong": 0.716667,
+      "confidently_wrong_no_overlap": 0.033333,
+      "answered": 0.9,
+      "exact_of_answered": 0.203704,
+      "wrong_not_in_graph": 0.0,
+      "right_not_in_graph": 0.555556,
+      "steps": 9.82,
+      "tokens": 114707.04,
+      "right in all": 0.238889
+     },
+     "one-database": {
+      "runs": 180,
+      "outcomes": {
+       "partly": 95,
+       "exact": 59,
+       "no_answer": 11,
+       "wrong": 6,
+       "right_refusal": 6,
+       "wrong_refusal": 3
+      },
+      "exact": 0.327778,
+      "confidently_wrong": 0.561111,
+      "confidently_wrong_no_overlap": 0.033333,
+      "answered": 0.888889,
+      "exact_of_answered": 0.36875,
+      "wrong_not_in_graph": 0.018519,
+      "right_not_in_graph": 0.333333,
+      "steps": 9.24,
+      "tokens": 141981.02,
+      "right in all": 0.361111
+     }
+    },
+    "differences": [
+     {
+      "a": "two-engines",
+      "b": "one-database",
+      "measure": "exact",
+      "questions": 60,
+      "difference": -0.105556,
+      "low": -0.172222,
+      "high": -0.044444
+     },
+     {
+      "a": "two-engines",
+      "b": "one-database",
+      "measure": "right in all",
+      "questions": 60,
+      "difference": -0.088889,
+      "low": -0.166667,
+      "high": -0.011111
+     },
+     {
+      "a": "two-engines",
+      "b": "one-database",
+      "measure": "confidently_wrong",
+      "questions": 60,
+      "difference": 0.116667,
+      "low": 0.05,
+      "high": 0.188889
+     },
+     {
+      "a": "two-databases",
+      "b": "one-database",
+      "measure": "exact",
+      "questions": 60,
+      "difference": -0.144444,
+      "low": -0.222222,
+      "high": -0.072222
+     },
+     {
+      "a": "two-databases",
+      "b": "one-database",
+      "measure": "right in all",
+      "questions": 60,
+      "difference": -0.122222,
+      "low": -0.211111,
+      "high": -0.038889
+     },
+     {
+      "a": "two-databases",
+      "b": "one-database",
+      "measure": "confidently_wrong",
+      "questions": 60,
+      "difference": 0.155556,
+      "low": 0.077778,
+      "high": 0.238889
+     },
+     {
+      "a": "two-engines",
+      "b": "two-databases",
+      "measure": "exact",
+      "questions": 60,
+      "difference": 0.038889,
+      "low": -0.016667,
+      "high": 0.094444
+     },
+     {
+      "a": "two-engines",
+      "b": "two-databases",
+      "measure": "right in all",
+      "questions": 60,
+      "difference": 0.033333,
+      "low": -0.022222,
+      "high": 0.088889
+     },
+     {
+      "a": "two-engines",
+      "b": "two-databases",
+      "measure": "confidently_wrong",
+      "questions": 60,
+      "difference": -0.038889,
+      "low": -0.094444,
+      "high": 0.022222
+     }
+    ]
+   }
+  },
+  "by name": {
+   "questions": 42,
+   "ways": {
+    "two-engines": {
+     "runs": 126,
+     "outcomes": {
+      "exact": 104,
+      "right_refusal": 9,
+      "no_answer": 9,
+      "wrong": 4
+     },
+     "exact": 0.825397,
+     "confidently_wrong": 0.031746,
+     "confidently_wrong_no_overlap": 0.031746,
+     "answered": 0.857143,
+     "exact_of_answered": 0.962963,
+     "wrong_not_in_graph": 0.0,
+     "right_not_in_graph": 0.5,
+     "steps": 9.44,
+     "tokens": 109924.76,
+     "right in all": 0.896825
+    },
+    "two-databases": {
+     "runs": 126,
+     "outcomes": {
+      "exact": 102,
+      "right_refusal": 10,
+      "no_answer": 8,
+      "wrong": 6
+     },
+     "exact": 0.809524,
+     "confidently_wrong": 0.047619,
+     "confidently_wrong_no_overlap": 0.047619,
+     "answered": 0.857143,
+     "exact_of_answered": 0.944444,
+     "wrong_not_in_graph": 0.0,
+     "right_not_in_graph": 0.555556,
+     "steps": 9.5,
+     "tokens": 109997.52,
+     "right in all": 0.888889
+    },
+    "one-database": {
+     "runs": 126,
+     "outcomes": {
+      "exact": 98,
+      "no_answer": 10,
+      "wrong": 6,
+      "right_refusal": 6,
+      "partly": 4,
+      "wrong_refusal": 2
+     },
+     "exact": 0.777778,
+     "confidently_wrong": 0.079365,
+     "confidently_wrong_no_overlap": 0.047619,
+     "answered": 0.857143,
+     "exact_of_answered": 0.907407,
+     "wrong_not_in_graph": 0.018519,
+     "right_not_in_graph": 0.333333,
+     "steps": 9.0,
+     "tokens": 137610.09,
+     "right in all": 0.825397
+    }
+   },
+   "differences": [
+    {
+     "a": "two-engines",
+     "b": "one-database",
+     "measure": "exact",
+     "questions": 42,
+     "difference": 0.047619,
+     "low": 0.007937,
+     "high": 0.087302
+    },
+    {
+     "a": "two-engines",
+     "b": "one-database",
+     "measure": "right in all",
+     "questions": 42,
+     "difference": 0.071429,
+     "low": 0.007937,
+     "high": 0.142857
+    },
+    {
+     "a": "two-engines",
+     "b": "one-database",
+     "measure": "confidently_wrong",
+     "questions": 42,
+     "difference": -0.047619,
+     "low": -0.095238,
+     "high": 0.0
+    },
+    {
+     "a": "two-databases",
+     "b": "one-database",
+     "measure": "exact",
+     "questions": 42,
+     "difference": 0.031746,
+     "low": 0.0,
+     "high": 0.071429
+    },
+    {
+     "a": "two-databases",
+     "b": "one-database",
+     "measure": "right in all",
+     "questions": 42,
+     "difference": 0.063492,
+     "low": 0.0,
+     "high": 0.134921
+    },
+    {
+     "a": "two-databases",
+     "b": "one-database",
+     "measure": "confidently_wrong",
+     "questions": 42,
+     "difference": -0.031746,
+     "low": -0.079365,
+     "high": 0.015873
+    },
+    {
+     "a": "two-engines",
+     "b": "two-databases",
+     "measure": "exact",
+     "questions": 42,
+     "difference": 0.015873,
+     "low": -0.015873,
+     "high": 0.047619
+    },
+    {
+     "a": "two-engines",
+     "b": "two-databases",
+     "measure": "right in all",
+     "questions": 42,
+     "difference": 0.007937,
+     "low": -0.02381,
+     "high": 0.039683
+    },
+    {
+     "a": "two-engines",
+     "b": "two-databases",
+     "measure": "confidently_wrong",
+     "questions": 42,
+     "difference": -0.015873,
+     "low": -0.047619,
+     "high": 0.015873
+    }
+   ]
+  },
+  "by code": {
+   "questions": 18,
+   "ways": {
+    "two-engines": {
+     "runs": 54,
+     "outcomes": {
+      "exact": 50,
+      "partly": 4
+     },
+     "exact": 0.925926,
+     "confidently_wrong": 0.074074,
+     "confidently_wrong_no_overlap": 0.0,
+     "answered": 1.0,
+     "exact_of_answered": 0.925926,
+     "wrong_not_in_graph": 0.0,
+     "right_not_in_graph": null,
+     "steps": 10.65,
+     "tokens": 126605.81,
+     "right in all": 0.925926
+    },
+    "two-databases": {
+     "runs": 54,
+     "outcomes": {
+      "exact": 49,
+      "partly": 5
+     },
+     "exact": 0.907407,
+     "confidently_wrong": 0.092593,
+     "confidently_wrong_no_overlap": 0.0,
+     "answered": 1.0,
+     "exact_of_answered": 0.907407,
+     "wrong_not_in_graph": 0.0,
+     "right_not_in_graph": null,
+     "steps": 10.56,
+     "tokens": 125695.93,
+     "right in all": 0.907407
+    },
+    "one-database": {
+     "runs": 54,
+     "outcomes": {
+      "exact": 50,
+      "partly": 2,
+      "no_answer": 1,
+      "wrong_refusal": 1
+     },
+     "exact": 0.925926,
+     "confidently_wrong": 0.037037,
+     "confidently_wrong_no_overlap": 0.0,
+     "answered": 0.962963,
+     "exact_of_answered": 0.961538,
+     "wrong_not_in_graph": 0.018519,
+     "right_not_in_graph": null,
+     "steps": 9.81,
+     "tokens": 152179.87,
+     "right in all": 0.925926
+    }
+   },
+   "differences": [
+    {
+     "a": "two-engines",
+     "b": "one-database",
+     "measure": "exact",
+     "questions": 18,
+     "difference": 0.0,
+     "low": -0.111111,
+     "high": 0.092593
+    },
+    {
+     "a": "two-engines",
+     "b": "one-database",
+     "measure": "right in all",
+     "questions": 18,
+     "difference": 0.0,
+     "low": -0.111111,
+     "high": 0.092593
+    },
+    {
+     "a": "two-engines",
+     "b": "one-database",
+     "measure": "confidently_wrong",
+     "questions": 18,
+     "difference": 0.037037,
+     "low": -0.037037,
+     "high": 0.12963
+    },
+    {
+     "a": "two-databases",
+     "b": "one-database",
+     "measure": "exact",
+     "questions": 18,
+     "difference": -0.018519,
+     "low": -0.166667,
+     "high": 0.092593
+    },
+    {
+     "a": "two-databases",
+     "b": "one-database",
+     "measure": "right in all",
+     "questions": 18,
+     "difference": -0.018519,
+     "low": -0.166667,
+     "high": 0.092593
+    },
+    {
+     "a": "two-databases",
+     "b": "one-database",
+     "measure": "confidently_wrong",
+     "questions": 18,
+     "difference": 0.055556,
+     "low": -0.037037,
+     "high": 0.185185
+    },
+    {
+     "a": "two-engines",
+     "b": "two-databases",
+     "measure": "exact",
+     "questions": 18,
+     "difference": 0.018519,
+     "low": 0.0,
+     "high": 0.055556
+    },
+    {
+     "a": "two-engines",
+     "b": "two-databases",
+     "measure": "right in all",
+     "questions": 18,
+     "difference": 0.018519,
+     "low": 0.0,
+     "high": 0.055556
+    },
+    {
+     "a": "two-engines",
+     "b": "two-databases",
+     "measure": "confidently_wrong",
+     "questions": 18,
+     "difference": -0.018519,
+     "low": -0.055556,
+     "high": 0.0
+    }
+   ]
+  },
+  "same outcome in two repeats of one layout": {
+   "two-engines": {
+    "same": 170,
+    "pairs": 180,
+    "share": 0.944444
+   },
+   "two-databases": {
+    "same": 168,
+    "pairs": 180,
+    "share": 0.933333
+   },
+   "one-database": {
+    "same": 148,
+    "pairs": 180,
+    "share": 0.822222
+   }
+  },
+  "seconds by links of the starting entry": [
+   {
+    "links": "0 to 10",
+    "way": "two-engines",
+    "questions": 23,
+    "runs": 69,
+    "seconds": {
+     "mean": 37.478,
+     "median": 29.87
+    },
+    "tool_seconds": {
+     "mean": 0.744,
+     "median": 0.609
+    }
+   },
+   {
+    "links": "0 to 10",
+    "way": "two-databases",
+    "questions": 23,
+    "runs": 69,
+    "seconds": {
+     "mean": 37.19,
+     "median": 29.41
+    },
+    "tool_seconds": {
+     "mean": 0.421,
+     "median": 0.403
+    }
+   },
+   {
+    "links": "0 to 10",
+    "way": "one-database",
+    "questions": 23,
+    "runs": 69,
+    "seconds": {
+     "mean": 33.777,
+     "median": 27.55
+    },
+    "tool_seconds": {
+     "mean": 0.76,
+     "median": 0.608
+    }
+   },
+   {
+    "links": "11 to 40",
+    "way": "two-engines",
+    "questions": 23,
+    "runs": 69,
+    "seconds": {
+     "mean": 37.753,
+     "median": 28.52
+    },
+    "tool_seconds": {
+     "mean": 1.076,
+     "median": 0.716
+    }
+   },
+   {
+    "links": "11 to 40",
+    "way": "two-databases",
+    "questions": 23,
+    "runs": 69,
+    "seconds": {
+     "mean": 30.179,
+     "median": 27.37
+    },
+    "tool_seconds": {
+     "mean": 0.614,
+     "median": 0.514
+    }
+   },
+   {
+    "links": "11 to 40",
+    "way": "one-database",
+    "questions": 23,
+    "runs": 69,
+    "seconds": {
+     "mean": 30.049,
+     "median": 25.68
+    },
+    "tool_seconds": {
+     "mean": 1.215,
+     "median": 0.932
+    }
+   },
+   {
+    "links": "more than 40",
+    "way": "two-engines",
+    "questions": 14,
+    "runs": 42,
+    "seconds": {
+     "mean": 39.129,
+     "median": 39.765
+    },
+    "tool_seconds": {
+     "mean": 2.094,
+     "median": 1.842
+    }
+   },
+   {
+    "links": "more than 40",
+    "way": "two-databases",
+    "questions": 14,
+    "runs": 42,
+    "seconds": {
+     "mean": 39.852,
+     "median": 38.145
+    },
+    "tool_seconds": {
+     "mean": 1.968,
+     "median": 1.742
+    }
+   },
+   {
+    "links": "more than 40",
+    "way": "one-database",
+    "questions": 14,
+    "runs": 42,
+    "seconds": {
+     "mean": 41.492,
+     "median": 37.22
+    },
+    "tool_seconds": {
+     "mean": 3.612,
+     "median": 2.909
+    }
+   }
+  ],
+  "seconds between": [
+   {
+    "a": "two-engines",
+    "b": "one-database",
+    "difference": 3.82,
+    "high": 7.282,
+    "low": 0.58,
+    "measure": "seconds",
+    "questions": 60
+   },
+   {
+    "a": "two-engines",
+    "b": "one-database",
+    "difference": -0.414,
+    "high": -0.154,
+    "low": -0.71,
+    "measure": "tool_seconds",
+    "questions": 60
+   },
+   {
+    "a": "two-databases",
+    "b": "one-database",
+    "difference": 0.975,
+    "high": 3.708,
+    "low": -2.011,
+    "measure": "seconds",
+    "questions": 60
+   },
+   {
+    "a": "two-databases",
+    "b": "one-database",
+    "difference": -0.744,
+    "high": -0.518,
+    "low": -1.014,
+    "measure": "tool_seconds",
+    "questions": 60
+   },
+   {
+    "a": "two-engines",
+    "b": "two-databases",
+    "difference": 2.845,
+    "high": 5.496,
+    "low": 0.37,
+    "measure": "seconds",
+    "questions": 60
+   },
+   {
+    "a": "two-engines",
+    "b": "two-databases",
+    "difference": 0.33,
+    "high": 0.446,
+    "low": 0.23,
+    "measure": "tool_seconds",
+    "questions": 60
+   }
+  ]
+ },
+ "shortened names": {
+  "runs of Ariadne whose log was read": 3258,
+  "questions it acted on": 1,
+  "runs it acted in": 9,
+  "outcomes of these runs": {
+   "right_refusal": 9
+  },
+  "with the rule off, blind reading": {
+   "right_refusal": 8
+  },
+  "outcomes with the rule off": {
+   "right_refusal": 9
+  }
+ }
+}

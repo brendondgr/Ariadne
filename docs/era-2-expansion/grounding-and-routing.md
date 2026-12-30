@@ -3,7 +3,8 @@
 **Status:** written 2026-11-26 (Era 2, Step 10, Phase C), before any ladder, link-choice,
 reading-check or router code. This document is the oracle for that code: the tests named in § 8
 check the code against it. When the code and this text disagree, the code is wrong. A change
-here is a dated amendment (§ 9), never a silent edit.
+here is a dated amendment (§ 9), never a silent edit. The code exists. The ladder (§ 3) is used by the agent loop; the relation
+choice, the reading check and the router (§§ 4 to 6) were measured in EXP-2026-11-024 and stay off.
 
 **Why it is written first.** Two paths answer a question: the rules-only fast path and the model
 path. Today each finds entities its own way, and the model path's look-up accepts a ranked match
@@ -29,12 +30,13 @@ card. A *relation* is an edge type. An *option* is one line of the card: a kind,
 direction and the kind it reaches. A *reading* of a question is an entity, an option and a
 shape. The plain-language pages call these the thing, the link and the reading.
 
-**Switches.** All off by default.
+**Switches.** All off by default, with one exception since D-043 (2026-12-14): inside the agent loop's `resolve_entity` the ladder
+is on unless `ARIADNE_GROUND_LADDER` is set to an off value.
 
 | Switch | Turns on |
 |---|---|
 | `ARIADNE_GROUND_LADDER` | § 3, the entity ladder, for the fast path and for `resolve_entity` |
-| `ARIADNE_GROUND_DECIDER` | L10, the decision model's ordering of candidates |
+| `ARIADNE_GROUND_DECIDER` | L10, the decision model's ordering of candidates. Checked 2026-12-30: no code reads this switch |
 | `ARIADNE_LINK_BY_MEANING` | § 4, the relation choice |
 | `ARIADNE_READING_CHECK` | § 5, whichever check passed its bar |
 | `ARIADNE_FAST_ROUTER` | § 6, the router |

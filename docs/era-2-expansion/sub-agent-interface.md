@@ -7,9 +7,10 @@ the same answer ([`EXP-2026-12-019`](../research/experiments/EXP-2026-12-019-era
 |---|---|---|
 | For | a program in the same environment | any client that speaks MCP |
 | Code | `utils/agent/api.py` | `utils/mcp_server/` |
-| Start | `Ariadne.open()` | `python -m utils.mcp_server` |
+| Start | `Ariadne.open()` | `uv run python -m utils.mcp_server` |
 
-Both need the graph stores running and the model server reachable. How the agent works inside: [`agent-loop.md`](agent-loop.md).
+Both need the graph stores running, and a question needs the model server. The model is the default of `utils/llm/models.yaml`, or the entry
+you name; a server that answers with another model is refused. The MCP server needs an optional package: `uv sync --extra mcp`. How the agent works inside: [`agent-loop.md`](agent-loop.md).
 
 ## Python
 
@@ -32,7 +33,7 @@ A client starts the server itself, from this repository's folder:
 {"mcpServers": {"ariadne": {"command": "uv", "args": ["run", "python", "-m", "utils.mcp_server"]}}}
 ```
 
-`--http` serves on `http://127.0.0.1` instead, for this computer only. `--graph` opens one graph only, and `--model` names a model of
+`--http` serves on `http://127.0.0.1:16502/mcp` instead (`--port` for another port), for this computer only. `--graph` opens one graph only (repeat it for more), and `--model` names a model of
 `utils/llm/models.yaml`.
 
 | Tool | What it does |
@@ -98,5 +99,8 @@ protection on (`ARIADNE_UNTRUSTED_WRAP=1`, off by default). The look-ups only re
 
 ## Known limits
 
+- One store for each kind of database: both ways read `NEO4J_URI` and `GREMLIN_URI`, and not `ARIADNE_ENDPOINT_<DATASET>`. Two graphs that each have a Neo4j of their own cannot be
+  opened together. `main.py --ask` and the workbench can do it.
+- It was not shown that Ariadne makes fewer confident errors than the same model writing its own queries, and it uses about 2.5 times the tokens of free Cypher ([what the study found](README.md#what-the-study-found)).
 - A calling model may not give up after `insufficient`: in 5 of 13 such runs it asked again until its turns ran out. Limit how often your program may ask.
 - The time limit is checked between steps, so a run can end a little after it.

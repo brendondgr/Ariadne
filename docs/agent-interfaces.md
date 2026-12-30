@@ -14,6 +14,9 @@ updating the seam tests deliberately. That is the change policy for everything
 below; see [Change policy](#change-policy). Where each seam sits in the
 pipeline is described in [`ARCHITECTURE.md`](ARCHITECTURE.md).
 
+They are the contracts of the pipeline. A program that calls the **agent** uses another one, the
+answer envelope: see [The agent's contract](#the-agents-contract).
+
 ## Overview
 
 ```
@@ -520,6 +523,28 @@ endpoints that survive in supported claims.
 
 ---
 
+## The agent's contract
+
+Since era 2 another program can call Ariadne as an agent, from Python or over MCP. It sends one request and gets one
+envelope, whichever way the run ends. The models are in `utils/agent/contracts.py`; their JSON Schemas are
+`utils/agent/schemas/request.schema.json` and `utils/agent/schemas/envelope.schema.json`. Fields nobody defined are refused.
+
+| Request field | Default | Meaning |
+|---|---|---|
+| `question` | required | |
+| `graph` | required | one graph's key, or a list of keys |
+| `mode` | `auto` | `fast`, `auto` or `thorough`; the Python interface refuses `fast` |
+| `interactive` | `false` | may the run stop to ask back? |
+| `budget` | 16 steps, 600 seconds | model calls (1 to 50) and time |
+| `caller` | `script` | who asks: `person`, `script`, `agent` or `mcp` |
+
+The envelope's `status` is `answered`, `partial`, `insufficient`, `needs_clarification`, `not_expressible` or `error`. An
+answered one has an `answer` with its text, the sets with every member's identifier, and the values it states; one that asks back has a `clarification`; the others have a `reason`. How to
+read and answer it, with the errors a wrong call raises, is in
+[`era-2-expansion/sub-agent-interface.md`](era-2-expansion/sub-agent-interface.md).
+
+---
+
 ## Change policy
 
 These four contracts are **integration-frozen** — changes to these shapes
@@ -550,5 +575,6 @@ make drift between the router, the CLI, and the API impossible.
 | Synthesis compose+verify entry point | `utils/synthesis/factory.py` |
 | Verification + reconciliation | `utils/synthesis/verifier.py`, `utils/synthesis/reconcile.py` |
 | All four seam contract tests | `utils/specialists/tests/test_seams.py` |
+| The agent's request and envelope, and their tests | `utils/agent/contracts.py`, `utils/agent/tests/test_contracts.py` |
 | Pipeline context for every seam (specialists §5, synthesis §7 incl. conflict detection) | `docs/ARCHITECTURE.md` |
 | Orchestration envelope (wraps, never redefines, these contracts) | `utils/orchestration/state.py` |
