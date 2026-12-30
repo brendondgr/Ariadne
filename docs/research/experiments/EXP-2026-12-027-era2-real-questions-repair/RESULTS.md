@@ -80,4 +80,24 @@ If only wrong answers counted, and not false statements beside an honest "no ful
 - One reader judged. The reader called a reply wrong for any false statement about the graph, as the protocol says. Three verdicts were checked against the graph files, and all three held.
 - The split into side detail, finding and answer was asked for after the marks were known. The reader did it without knowing the arms.
 
-Data: `data/metrics.json` (`data/read_live.py`) and `data/cause.json` (`data/cause.py`). Replies, reading and logs are in POINTERS.md.
+## Amendment 2: only the safe part of C
+
+Code bc618a26 for checks 1 and 2, 9c71b670 for checks 3 and 4 (the same program code). **Written before the rule for M3' was set and before the reader's key was opened; no M3' figure of the live pass exists yet.**
+
+| Check | Result | Passed |
+|---|---|---|
+| 1, recount without a model | 158 of 158 closing replies hold only words written by code, the model's text is whole and labelled in the log | yes |
+| 2, small proof, 34 runs | 6 of 6 closing replies; the nine spent pairs without a reason in 9 of 9 (old) and 0 of 9 (new); 8 of 8 controls right | yes |
+| 3, live pass, closing replies | 149 of 149, none with a word of the model, no old run touched | yes |
+| 3, live pass, M4' without a reason, at most 10% | 3 of 303, 1.0% (old 201 of 303) | yes |
+| 3, live pass, M4' right replies, not fewer | 33 (old 31) | yes |
+| 3, live pass, M3' | rule open | |
+| 4, full test suite | the two known failures, both databases reloaded and verified | yes |
+
+- **M5 from the recount:** 1 lost and 6 won of the touched pairs, none lost or won of the untouched.
+- **The recount gives for M3'** 8 of 170 (4.7%), and 5 of 90 for the 101. The accepted overrun is this 5 of 90. These are the runs of the full test closed again, so this is no new test.
+- **The live pass** had 1,422 runs and lost none. Its gain in right replies is small, 33 against 31. In the full test it was 38 against 24. So the repairs end runs with a reason; that they find more right answers is not shown.
+- **Reading:** one reader without the arms read 149 replies, 4 left open by the fixed rule and 145 mixed in, and called 14 wrong: one wrong answer, six that deny dates the graph holds, seven with a false side remark. The
+  verdicts were fixed before the key was opened (`reader-verdicts.jsonl`, sha256 323803c59a177fbd8546ad2624352256996c30fb1a1263278883ab01dd34392d).
+
+Data: `data/amendment2.json`, `data/metrics.json` (`data/read_live.py`) and `data/cause.json` (`data/cause.py`). Replies, reading and logs are in POINTERS.md.

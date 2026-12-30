@@ -10,10 +10,10 @@
 **Cause:** X12 checked parts of such a finish that the caller never gets, and only saw it as a call.
 **Resolution:** corrected before the full test; see the deviation in PROTOCOL.md.
 
-## 2026-12-29 — Closing texts hold false statements (open)
+## 2026-12-29 — Closing texts hold false statements
 **Impact:** mark M3' is missed. 48 of 141 closing texts that rule X12 lets the model write hold a false statement; 15 of them would leave a person with a wrong answer.
 **Cause:** the text is free, and only its identifiers are checked. Two known sources: entries shown as the first few of a ranked look-up are taken for all there are, and links are read the wrong way round.
-**Resolution:** none here. The protocol says to stop and report. What to do with repair C is the operator's decision.
+**Resolution:** the run stopped and was reported. The operator then decided that the caller gets only words written by code and the model's text goes to the log (Amendment 2, bc618a26).
 
 ## 2026-12-29 — The limit of M3' is too tight for the 101
 **Impact:** the 101 miss it although no harm is shown there (7 of 90, as many or more by chance in 34% of draws).
