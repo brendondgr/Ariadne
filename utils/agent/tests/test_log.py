@@ -49,7 +49,7 @@ def test_unknown_event_type_is_refused(log):
 
 def test_event_types_are_the_planned_set():
     assert set(EVENT_TYPES) == {"request", "fast_path", "model_call", "repair", "tool_call", "tool_result",
-                                "validator", "clarification", "answer", "envelope", "error", "state"}
+                                "validator", "unchecked_text", "clarification", "answer", "envelope", "error", "state"}
 
 
 def _writer(path: str, rid: str, tag: str, n: int) -> None:

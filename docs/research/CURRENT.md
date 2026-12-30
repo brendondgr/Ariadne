@@ -164,5 +164,6 @@ this file says which number is *current*.
 | [`EXP-2026-12-024`](experiments/EXP-2026-12-024-era2-identifier-origin-rule/) | 2026-12-28 | `origin_planted_on_carried_out` | 13.4000 ± 1.0198 (n=5) | — | — |
 | [`EXP-2026-12-025`](experiments/EXP-2026-12-025-era2-shortened-name/) | 2026-12-28 | `known_misses_right_on` | 5.0000 ± 0.0000 (n=1) | — | — |
 | [`EXP-2026-12-026`](experiments/EXP-2026-12-026-era2-very-large-entries/) | 2026-12-29 | `short_and_link_pairs_right_new` | 12.0000 ± 0.0000 (n=1) | — | — |
+| [`EXP-2026-12-027`](experiments/EXP-2026-12-027-era2-real-questions-repair/) | 2026-12-29 | `silent_pairs_turned_wrong` | 16.0000 ± 0.0000 (n=1) | — | — |
 
-**25 withdrawn figure(s), 7 superseded experiment(s), 104 current headline(s).**
+**25 withdrawn figure(s), 7 superseded experiment(s), 105 current headline(s).**

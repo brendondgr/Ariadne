@@ -49,6 +49,7 @@ EVENT_TYPES = (
     "tool_call",     # a call about to execute (after validation and coercion)
     "tool_result",   # its result: the bounded view, the handle, totals
     "validator",     # the answer validator's verdict on a finish
+    "unchecked_text",  # what the model wrote at the end of a run without a full answer: not checked, not in the envelope
     "clarification", # asked (the questions) or answered (the caller's answers)
     "answer",        # the composed answer before the envelope
     "envelope",      # the AnswerEnvelope returned to the caller; last event of a finished run

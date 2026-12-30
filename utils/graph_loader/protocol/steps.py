@@ -164,7 +164,7 @@ def _forget_names() -> None:
     from utils.specialists.resolve import ladder
     from utils.specialists.schema import namesearch
 
-    for f in (namesearch.index_for, namesearch.descriptions_for, ladder.exact_index):
+    for f in (namesearch.index_for, namesearch.text_index_for, namesearch.descriptions_for, ladder.exact_index):
         f.cache_clear()
 
 
