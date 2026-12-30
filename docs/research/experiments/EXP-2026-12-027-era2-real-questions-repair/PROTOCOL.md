@@ -100,3 +100,16 @@ nobody gets them. A, B and D do not change.
 
 **Forecast for check 3, made before it** (`data/forecast.py`). With the 188 silent pairs asked three times again, chance alone moves M3' a good deal. The old code against itself would be over 5% in 36% to 65% of the draws, and the new code with the safe part in
 about 90%, with 7% on average, although the recount gives 4.7%. The reason: a pair counts as turned when two of three replies change, and many pairs are wrong now and then with either code.
+
+**Written after checks 1 and 2 and before the first run of check 3.** Check 1 passed: all 158 closing replies are closed as X12 says; read from them, M3' is 8 of 170 and 5 of 90 for the 101, M4' 6 of 303 without a
+reason and 38 right replies against 24, M5 1 lost and 6 won of the touched pairs and none of the untouched. Check 2 passed: 6 of 6 closing replies, and all eight controls right with the new code.
+
+Check 3, the live pass:
+
+- **Size:** the 237 silent and spent pairs, 3 rounds, old and new: 1,422 runs.
+- **Limits:** (1) every closing reply holds only words written by code, and the log holds the model's text whole and labelled; (2) M4' with its old limits, at most 10% of the new replies to the spent pairs without a reason and right
+  replies not fewer than with the old code. Both by `data/closings.py`.
+- **M5** is read from the recount, because its pairs are not in the live pass.
+- **M3': the rule is open and will be set by the operator.** No M3' figure is computed or looked at before the rule is written here. Until then no count of wrong or silent replies by arm is printed.
+- **Reading:** one blind reader as before, without the arms, reads what the fixed rule leaves open and 145 other replies without an answer of both arms (`data/reader_packet.py OUT --safe`, seed 20261229). The key stays closed until the rule is written.
+  The closing replies are not read, because no word of the model is in them.

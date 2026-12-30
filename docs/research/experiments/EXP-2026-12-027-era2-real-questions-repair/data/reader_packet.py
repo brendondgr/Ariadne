@@ -8,6 +8,7 @@ from pathlib import Path
 
 from saved import OUT, questions
 
+SAFE = "--safe" in sys.argv         # the live pass of Amendment 2: no closing text to read, and 145 other replies as in the full test
 top, rnd = OUT / sys.argv[1], random.Random(20261229)
 CH = json.loads((Path(__file__).parent / "chosen.json").read_text())
 want = {tuple(x) for k in ("silent", "spent") for x in CH[k]}
@@ -27,11 +28,13 @@ for f in sorted(top.glob("*/*/rows.json")):
                 "answerable": f"The graph holds the answer ({len(cg.get('gold_ids') or [])} entries)."}.get(cg.get("kind"), "Not known.")
         item = {"key": "|".join(map(str, key)), "graph": g, "question": q.get("question") or CH["questions"].get(r["case_id"]), "known": fact,
                 "reply": (r.get("answer_text") if r["status"] in ("answered", "partial") else r.get("reason")) or ""}
+        if s["own_words"] and SAFE:
+            continue                                # Amendment 2: words written by code, checked by closings.py
         if s["own_words"] or s["beyond"] == "open":
             read.append(item)
         elif r["status"] in ("insufficient", "not_expressible"):
             others.append(item)
-mix = read + rnd.sample(others, min(len(read), len(others)))
+mix = read + rnd.sample(others, min(145 if SAFE else len(read), len(others)))
 rnd.shuffle(mix)
 (top / "reader-key.json").write_text(json.dumps({str(n): x["key"] for n, x in enumerate(mix, 1)}))
 (top / "reader-in.jsonl").write_text("".join(json.dumps({"n": n, **{k: v for k, v in x.items() if k != "key"}}, ensure_ascii=False) + "\n" for n, x in enumerate(mix, 1)))
