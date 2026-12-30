@@ -390,6 +390,17 @@ def score_row(row: dict[str, Any], q: dict[str, Any], entries: Entries) -> dict[
     return out
 
 
+def fact_of(q: dict[str, Any]) -> str | None:
+    """The fact a question was made from, as one text; ``None`` when its file names none. It says where the known answer comes from, so
+    only the intervals and the report's counts use it."""
+    return json.dumps(q["fact"], sort_keys=True, ensure_ascii=False) if q.get("fact") else None
+
+
+def draw_group(q: dict[str, Any]) -> tuple[str, ...]:
+    """What the intervals draw: a fact within its dataset, with all its questions, or a question that names no fact."""
+    return ("fact", str(q.get("dataset")), q["fact"]) if q.get("fact") else ("question", q["id"])
+
+
 def question(q: dict[str, Any]) -> dict[str, Any]:
     """What the scorer reads of a question of the study's files (docs/era-2-expansion/step-15-ways.md)."""
     want = q["expected_exit"]
@@ -401,7 +412,7 @@ def question(q: dict[str, Any]) -> dict[str, Any]:
     ids = [e.get("graph_id") or e["id"] for e in q.get("answer_entries") or []]
     use = ids if q["answer_type"] == "ids" and ids else q.get("answer")
     return {"id": q["id"], "dataset": q["dataset"], "group": q.get("group"), "expected_exit": want,
-            "answer_type": q["answer_type"], "answer": use, "named": [n for n in named if n], "links": q.get("links")}
+            "answer_type": q["answer_type"], "answer": use, "named": [n for n in named if n], "links": q.get("links"), "fact": fact_of(q)}
 
 
 # --------------------------------------------------------------------------- #
@@ -444,10 +455,15 @@ def if_all_agree(rows: list[dict[str, Any]], scores: list[dict[str, Any]], q: di
 # --------------------------------------------------------------------------- #
 
 
-def interval(diffs: list[float], *, draws: int = DRAWS, seed: int = SEED) -> tuple[float, float]:
-    """95% interval of a mean, resampling questions."""
-    rnd, n = random.Random(seed), len(diffs)
-    means = sorted(sum(rnd.choices(diffs, k=n)) / n for _ in range(draws))
+def interval(diffs: list[float], groups: list[Any] | None = None, *, draws: int = DRAWS, seed: int = SEED) -> tuple[float, float]:
+    """95% interval of a mean over questions. ``groups`` names the group of each question: whole groups are drawn, as many as there are, and
+    a draw's value is the mean over the questions drawn. Without it every question is a group of its own."""
+    held: dict[Any, list[float]] = defaultdict(list)
+    for g, d in zip(groups or range(len(diffs)), diffs, strict=True):
+        held[g].append(d)
+    rnd, whole = random.Random(seed), [(sum(v), len(v)) for v in held.values()]
+    drawn = (rnd.choices(whole, k=len(whole)) for _ in range(draws))
+    means = sorted(sum(x for x, _ in one) / sum(n for _, n in one) for one in drawn)
     return means[int(0.025 * draws)], means[min(draws - 1, int(0.975 * draws))]
 
 
@@ -475,9 +491,9 @@ def difference(scored: list[dict[str, Any]], a: str, b: str, measure: str) -> di
     both = sorted(x.keys() & y.keys())
     if not both:
         return None
-    d = [x[q] - y[q] for q in both]
-    lo, hi = interval(d)
-    return {"a": a, "b": b, "measure": measure, "questions": len(both), "difference": round(sum(d) / len(d), 6),
+    d, of = [x[q] - y[q] for q in both], {s["id"]: draw_group(s) for s in scored}
+    lo, hi = interval(d, [of[q] for q in both])
+    return {"a": a, "b": b, "measure": measure, "questions": len(both), "drawn": len({of[q] for q in both}), "difference": round(sum(d) / len(d), 6),
             "low": round(lo, 6), "high": round(hi, 6), "left_out": len(x.keys() ^ y.keys())}
 
 
@@ -553,8 +569,9 @@ def seconds_between(scored: list[dict[str, Any]], a: str, b: str, key: str) -> d
     if not both:
         return None
     d = [sum(got[a][q]) / len(got[a][q]) - sum(got[b][q]) / len(got[b][q]) for q in both]
-    lo, hi = interval(d)
-    return {"a": a, "b": b, "measure": key, "questions": len(both), "difference": round(sum(d) / len(d), 3), "low": round(lo, 3), "high": round(hi, 3)}
+    of = {s["id"]: draw_group(s) for s in scored}
+    lo, hi = interval(d, [of[q] for q in both])
+    return {"a": a, "b": b, "measure": key, "questions": len(both), "drawn": len({of[q] for q in both}), "difference": round(sum(d) / len(d), 3), "low": round(lo, 3), "high": round(hi, 3)}
 
 
 def gates(scored: list[dict[str, Any]], *, three: tuple[str, str, str, str] = ("free-cypher", "free-gremlin", "ariadne-neo4j",
@@ -614,7 +631,7 @@ def report(rows: list[dict[str, Any]], questions: dict[str, dict[str, Any]], ent
             if s["outcome"] == "needs_reading" and said in SETTLED:
                 s |= {"by_a_person": True, **_settled(s, said, x["status"])}
             out.append({"id": r["id"], "way": r["way"], "repeat": r["repeat"], "group": q["group"], "dataset": q["dataset"],
-                        "expected_exit": q["expected_exit"], "links": q.get("links"),
+                        "expected_exit": q["expected_exit"], "links": q.get("links"), "fact": q.get("fact"),
                         **{k: r.get(k) for k in ("steps", "tokens", "seconds", "model_seconds", "tool_seconds", "lost_calls")}, **s})
         return out
 
@@ -665,7 +682,7 @@ def report(rows: list[dict[str, Any]], questions: dict[str, dict[str, Any]], ent
                 q = questions[i]
                 if len(at) == max(repeats):
                     s = if_all_agree([without_v11(rows[n]) for n in at], [scored[n] for n in at], q, entries[q["dataset"]])
-                    got.append({"id": i, "way": way, "repeat": 1, "expected_exit": q["expected_exit"], **s,
+                    got.append({"id": i, "way": way, "repeat": 1, "dataset": q["dataset"], "fact": q.get("fact"), "expected_exit": q["expected_exit"], **s,
                                 **{k: sum(scored[n].get(k) or 0 for n in at) for k in ("steps", "tokens", "seconds", "model_seconds")}})
             return got
 
@@ -673,5 +690,5 @@ def report(rows: list[dict[str, Any]], questions: dict[str, dict[str, Any]], ent
     return out
 
 
-__all__ = ["MEASURES", "Entries", "agreement", "content", "difference", "exit_of", "gates", "if_all_agree", "interval", "norm",
+__all__ = ["MEASURES", "Entries", "agreement", "content", "difference", "draw_group", "exit_of", "fact_of", "gates", "if_all_agree", "interval", "norm",
            "question", "read_key", "report", "score_row", "strictly", "summary", "without_v11"]

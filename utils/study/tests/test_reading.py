@@ -14,7 +14,7 @@ from utils.study.tests.test_score import NODES, a_set, row, table
 
 SHOWN = {"d": R.Shown(NODES, {"SoldWith", "TRAINED"})}
 Q = {"q": {"id": "q", "dataset": "d", "question": "Which breads are sold with it?", "expected_exit": "nothing_found", "answer_type": "ids", "answer": [],
-           "means": "SECRET", "fact": "SECRET"}}
+           "means": "SECRET", "fact": ["SECRET", [["SOLD_WITH", "out", "SECRET"]], None, False]}}
 
 
 def test_a_set_and_a_query_that_say_the_same_look_the_same():

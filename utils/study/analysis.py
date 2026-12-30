@@ -10,6 +10,8 @@ from __future__ import annotations
 from collections import Counter
 from typing import Any
 
+from utils.study.score import draw_group, fact_of
+
 DECIDES = ("**The lenient rule decides the gates.** The strict rule stands beside it for comparison and decides nothing. This was settled on 2026-12-29, "
            "before any question of the study was run.")
 RULES = (("main", "lenient"), ("strict", "strict"))
@@ -53,6 +55,15 @@ def _n(v: Any, digits: int = 3) -> str:
 
 def _table(head: list[str], rows: list[list[Any]]) -> list[str]:
     return ["| " + " | ".join(head) + " |", "|" + "---|" * len(head), *("| " + " | ".join(map(str, r)) + " |" for r in rows), ""]
+
+
+def _facts(asked: dict[str, dict[str, Any]]) -> list[str]:
+    """How many questions and how many different facts each graph has."""
+    held: dict[str, list[tuple[str, ...]]] = {}
+    for q in asked.values():
+        held.setdefault(q["dataset"], []).append(draw_group({**q, "fact": fact_of(q)}))
+    return _table(["graph", "questions", "different facts", "most questions on one fact"],
+                  [[d, len(v), len(set(v)), max(Counter(v).values())] for d, v in sorted(held.items())])
 
 
 def _shares(lenient: dict[str, Any], strict: dict[str, Any]) -> list[str]:
@@ -108,6 +119,9 @@ def write(meta: dict[str, Any], scores: dict[str, Any], rows: list[dict[str, Any
             f"- Model {m['name']} (served as {m['served']}), thinking {m['thinking']}, at most {m['max_tokens']:,} tokens a call.",
             f"- Each run: at most {meta['budget']['steps']} model calls and {meta['budget']['seconds']:g} s. Answer check V11: {'on' if meta['in_force']['v11'] else 'off'}.",
             f"- {len(rows)} runs in {sum(s['seconds'] for s in sittings) / 60:.1f} minutes, with {'/'.join(str(s['workers']) for s in sittings)} at once.", "",
+            "## Questions and facts", "", "One fact can stand in several wordings, and those questions aren't independent. So every 95% interval below draws facts, not "
+            "questions, and a drawn fact brings all its questions. A question whose file names no fact counts as a fact of its own. The differences themselves "
+            "are plain means over questions.", "", *_facts(asked),
             "## Is every row sound?", "", *_table(["every run was", "runs for which this is not so"], [
                 [k, "none" if not v else f"{len(v)}: {', '.join(v[:5])}{' ...' if len(v) > 5 else ''}"] for k, v in held.items()]),
             "## Outcomes", "", "Where two numbers stand, the first is the lenient rule and the second the strict one "
@@ -127,7 +141,7 @@ def write(meta: dict[str, Any], scores: dict[str, Any], rows: list[dict[str, Any
                     [x["a"], x["b"], "the whole run" if x["measure"] == "seconds" else "the stores",
                      f"{x['difference']:+.2f} [{x['low']:+.2f}, {x['high']:+.2f}], {x['questions']} questions"] for x in scores["seconds_between"]])]
     else:
-        out += ["## Gates", "", DECIDES + " Differences are paired by question; the 95% interval resamples questions.", "",
+        out += ["## Gates", "", DECIDES + " Differences are paired by question; the 95% interval draws facts.", "",
                 *_gates(scores["main"]["gates"], scores["strict"]["gates"])]
     if "gates_if_open_runs_are" in scores and not layouts:
         g = scores["gates_if_open_runs_are"]

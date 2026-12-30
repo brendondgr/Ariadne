@@ -115,7 +115,10 @@ question itself names may be in or out.
 - **Lost runs** (the model or the harness failed) are in no share and are counted. G4 leaves out every pair with a lost call.
 - **"Only if all repeats agree":** the repeats agree when some list stands in all of them. The known answer is not looked at. When they agree and still score
   differently, the worst score counts.
-- **Intervals:** paired by question; each question's share over its repeats; 10,000 draws over questions; seed 20261229.
+- **Intervals:** paired by question; each question's share over its repeats; 10,000 draws; seed 20261229. **The draws are over facts, not questions:** on the closed graphs one fact can stand
+  in several wordings, and drawing those as if they were independent would make the intervals too narrow. A fact is the field `fact` of the question's file, within its graph; a question
+  without one is a fact of its own. A drawn fact brings all its questions, and the draw's value is the mean over the questions drawn. The difference itself stays the plain mean over
+  questions. The report says for each graph how many questions and how many different facts it has. `fact` tells where the known answer comes from, so no model and no reader sees it.
 
 Case (b) was added after the first try on 20 questions of an opened tuning bank: most "wrong" answers of the free ways there said correctly that there is
 none, and Ariadne has a rule (V9) that turns many such answers into "nothing found". Counting them as confident errors would have favoured Ariadne. At first it asked for a tool that had said "empty". A count of 0 or a description without the link says the same, so since the

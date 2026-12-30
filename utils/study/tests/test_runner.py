@@ -20,7 +20,7 @@ from utils.study.tests.test_ways import ANSWERS, Backend, FakeStore
 from utils.study.ways import WAYS
 
 SECRET = "do-not-show-this"
-QS = [{"id": f"q{n}", "dataset": "toy", "group": SECRET, "question": f"Which persons does p1 know? ({n})", "means": SECRET, "fact": SECRET,
+QS = [{"id": f"q{n}", "dataset": "toy", "group": SECRET, "question": f"Which persons does p1 know? ({n})", "means": SECRET, "fact": [SECRET, [["knows", "out", SECRET]], None, False],
        "named_entries": [{"id": SECRET, "graph_id": "p1"}], "expected_exit": "answer", "answer_type": "ids", "answer": [SECRET]} for n in range(3)]
 
 
@@ -97,7 +97,9 @@ def test_every_way_runs_and_a_row_holds_the_whole_record(tmp_path):
 
 def test_nothing_but_the_question_reaches_the_model(tmp_path):
     m = Model()
-    go(tmp_path, m)
+    rows = go(tmp_path, m)
+    assert SECRET not in json.dumps(rows) and SECRET not in (tmp_path / "rows.jsonl").read_text()
+    assert not any(SECRET.encode() in p.read_bytes() for p in tmp_path.rglob("*") if p.is_file())       # nor in a run's log
     assert m.seen and not any(SECRET in x for x in m.seen) and all("Which persons does p1 know?" in x for x in m.seen)
     assert {f for f in R.Job.__dataclass_fields__} == {"way", "repeat", "id", "dataset", "question"}
 
@@ -202,6 +204,7 @@ def test_every_row_can_be_checked_against_the_run_and_the_report_is_written(tmp_
     for purpose, said in (("proof", True), ("study", False)):
         text = analysis.write(meta, got, rows, held, [{"seconds": 36, "workers": 4}], purpose=purpose, asked=asked)
         assert ("This is no result" in text) is said and "| G5 |" in text and "lenient (decides) | strict (for comparison)" in text and "The lenient rule decides the gates" in text
+        assert "| toy | 3 | 1 | 3 |" in text and "draws facts" in text and SECRET not in text.split("## By group")[0]
 
 
 @pytest.mark.parametrize("sentence", ["I did not find a full answer.", "I found no answer."])

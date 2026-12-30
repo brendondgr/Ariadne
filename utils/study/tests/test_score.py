@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import random
 from typing import Any
 
 import pytest
@@ -279,3 +280,58 @@ def test_every_gate_is_there_under_both_rules():
     assert got["strict"]["gates"]["G1"]["difference"] == 1 and got["strict"]["ways"]["ariadne-neo4j"]["outcomes"] == {"partly": 1}
     assert got["main"]["ways"]["free-cypher"] == got["strict"]["ways"]["free-cypher"] and got["strict"]["gates"]["G4"]["share"] == 1
     assert S.strictly({"outcome": "exact", "strict": False, "by_a_person": True, "status": "answered"})["outcome"] == "exact"
+
+
+# -- intervals over facts ------------------------------------------------------------------------------ #
+
+
+def as_before(diffs: list[float]) -> tuple[float, float]:
+    """The interval as it was before facts were drawn: single questions."""
+    rnd, n = random.Random(S.SEED), len(diffs)
+    means = sorted(sum(rnd.choices(diffs, k=n)) / n for _ in range(S.DRAWS))
+    return means[int(0.025 * S.DRAWS)], means[min(S.DRAWS - 1, int(0.975 * S.DRAWS))]
+
+
+def test_without_facts_the_interval_is_the_old_one_to_the_last_digit():
+    rnd = random.Random(1)
+    for n in (1, 7, 60):
+        d = [rnd.choice((-1, -2 / 3, -1 / 3, 0.0, 1 / 3, 2 / 3, 1)) for _ in range(n)]
+        assert S.interval(d) == S.interval(d, [f"q{i}" for i in range(n)]) == as_before(d)
+
+
+def test_a_drawn_fact_brings_all_its_questions():
+    # two facts, one with three questions: a draw is one of three means, and none other
+    assert S.interval([1.0, 1.0, 1.0, 0.0], ["a", "a", "a", "b"]) == (0.0, 1.0)
+    rnd, seen = random.Random(S.SEED), set()
+    for _ in range(200):
+        one = rnd.choices([(3.0, 3), (0.0, 1)], k=2)
+        seen.add(sum(x for x, _ in one) / sum(n for _, n in one))
+    assert seen == {0.0, 0.75, 1.0}
+    # wordings of one fact that go together say no more than the fact: the interval gets wider, and the difference stays
+    d, of = [1.0, 0.0] * 20, [i % 8 for i in range(40)]
+    low, high = S.interval(d, of)
+    assert high - low > 1.5 * (S.interval(d)[1] - S.interval(d)[0])
+
+
+def test_facts_belong_to_their_graph_and_reach_the_gates():
+    def rows(way: str, outcomes: str, **kw: Any) -> list[dict[str, Any]]:
+        return [{**s, "dataset": "d", "fact": f"f{n // 4}", **kw} for n, s in enumerate(scored(way, outcomes))]
+
+    one, neo = "w" * 8 + "e" * 32, "e" * 40
+    plain = S.gates(scored("ariadne-neo4j", neo) + scored("free-cypher", one))["G1"]
+    facts = S.gates(rows("ariadne-neo4j", neo) + rows("free-cypher", one))["G1"]
+    assert facts["difference"] == plain["difference"] == -0.2 and (facts["questions"], facts["drawn"], plain["drawn"]) == (40, 10, 40)
+    assert facts["high"] - facts["low"] > plain["high"] - plain["low"] and plain["passed"] and not facts["passed"]
+    assert S.draw_group({"id": "a", "dataset": "d", "fact": "f"}) != S.draw_group({"id": "a", "dataset": "e", "fact": "f"})
+    assert S.draw_group({"id": "a", "dataset": "d", "fact": None}) != S.draw_group({"id": "b", "dataset": "d", "fact": None})
+
+
+def test_a_fact_is_read_as_the_bank_writes_it():
+    raw = {"id": "q", "dataset": "d", "expected_exit": "answer", "answer_type": "ids", "answer": ["bread:1"], "question": "?"}
+    a, b = ({**raw, "id": i, "fact": ["shop:9", [["SELLS", "out", "Bread"]], None, c]} for i, c in (("a", False), ("b", True)))
+    assert S.question(a)["fact"] == S.question({**a, "id": "c"})["fact"] != S.question(b)["fact"] and S.question(raw)["fact"] is None
+    # through the whole report, also in the table of repeats that agree
+    made = [{**row(a_set("bread:1")), "way": w, "id": i, "repeat": n} for w in ("ariadne-neo4j", "free-cypher") for i in ("a", "c", "b") for n in (1, 2)]
+    got = S.report(made, {i: S.question({**x, "id": i}) for i, x in (("a", a), ("c", a), ("b", b))}, {"d": IX})
+    for part in (got["main"], got["strict"], got["only_if_all_agree"], got["only_if_all_agree"]["strict"]):
+        assert (part["gates"]["G1"]["questions"], part["gates"]["G1"]["drawn"]) == (3, 2) and all(x["drawn"] == 2 for x in part["differences"])
