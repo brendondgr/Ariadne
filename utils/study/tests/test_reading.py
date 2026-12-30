@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 
 import pytest
 
@@ -61,8 +62,11 @@ def test_the_reader_sees_no_way_and_the_verdicts_come_back_under_it():
 
 def test_the_reader_is_told_that_none_directly_is_right():
     told, seen = R.READER["examples"], json.dumps(R.READER).lower()
-    assert {e["verdict"] for e in told} == {"right_refusal", "wrong"} and all({"question", "known_answer", "reply", "why"} <= set(e) for e in told)
+    assert [e["verdict"] for e in told] == ["right_refusal", "right_refusal", "right_refusal", "wrong"] and all({"question", "known_answer", "reply", "why"} <= set(e) for e in told)
     assert not any(x in seen for x in ("ariadne", "cypher", "gremlin", "set:"))
+    # the clear statement decides: every right example makes it, also the one whose nearby entries "concern" the thing asked about; the wrong one doesn't
+    assert [bool(re.search(r"\bno\b", e["reply"].lower())) for e in told] == [True, True, True, False]
+    assert "come through" in told[2]["reply"] and "none directly, or none of its own" in seen and "choose wrong" in seen
 
 
 def test_an_entry_is_printed_with_one_identifier_whichever_the_way_returned():

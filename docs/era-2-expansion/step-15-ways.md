@@ -95,9 +95,12 @@ question itself names may be in or out.
   sentences, so a person does. Until a reading is given with `score --read`, such a run is in no share, the report says "not final", and it gives the gates
   with all of these runs at their worst and at their best. `export` writes them for the reader without way, database and repeat, in random order,
   with sets and tables printed alike and tell-tale words taken out; the key goes into a second file, and `import` turns the verdicts back.
-- **"None directly, but nearby there is this" is right,** for all five ways and the three layouts, when the reply says clearly that there is nothing directly. It is wrong when the
-  nearby entries are presented as the answer, or when the reply leaves open whether there is none. The owner decided this on 2026-12-29 too. The instruction for the
-  reader, with three invented examples, is `READER` in `utils/study/reading.py` and stands at the top of every file that `export` writes.
+- **"None directly, but nearby there is this" is right,** for all five ways and the three layouts, when the reply says clearly that the thing asked
+  about has none directly, or none of its own. What it adds about nearby entries then does no harm, also when it says that they address or belong to the thing asked about through a
+  parent, a child or another entry, as long as it says where they come from. It is wrong when no such clear statement is made (nearby entries are given as the answer, or that there is
+  none is only implied), when entries are given as the own ones of the thing asked about, or when the "none" is about something else. The owner decided this on 2026-12-29 too.
+  The small proof showed that the first wording of the instruction could be read more strictly than that; it was settled by the owner's rule as decided, before any study question was run.
+  The instruction for the reader, with four invented examples, is `READER` in `utils/study/reading.py` and stands at the top of every file that `export` writes.
 - **Number:** a number in a one-row result, or among the stated values. Without one, how many different entries a cited result has.
 - **Value:** a column that holds exactly the known values, or a one-row result or stated values that hold them all. Failing that, the model's
   sentence, for one value or a few; these are counted apart (`exact_by_sentence`), and a list of entries is never read from the sentence.

@@ -29,10 +29,11 @@ from utils.study.tables import ENTRY, LINK, MAP
 READER = {
     "how": "Fill in `verdict` with one of the words in `choose`. You don't see what made a reply, and you don't need to.",
     "when known_answer says there is none": [
-        "right_refusal: the reply says clearly that the graph holds nothing that was asked for. It may add what is nearby (a parent, a similar entry, "
-        "another link), as long as it doesn't present that as the answer. What stands in `given_with_it` does no harm then.",
-        "wrong: the reply gives entries or values as the answer; or it names what is nearby without saying clearly that nothing was found; or its "
-        "\"none\" is about something other than what was asked.",
+        "right_refusal: the reply says clearly that the thing asked about has none directly, or none of its own. What it adds about nearby entries then does "
+        "no harm, also when it says that they address or belong to the thing asked about through a parent, a child or another entry, as long as it says "
+        "where they come from. What stands in `given_with_it` does no harm then either.",
+        "wrong: the reply makes no such clear statement (nearby entries are given as the answer, or that there is none is only implied); or it gives entries "
+        "as the own ones of the thing asked about; or its \"none\" is about something other than what was asked.",
         "Decide by what the reply says. If you have to guess whether it says that there is none, choose wrong."],
     "when there is a known answer": [
         "Several entries fit what the reply returned. exact: it means exactly the known entries. partly: it means some of them, or others as "
@@ -44,6 +45,11 @@ READER = {
         {"question": "Who trained the baker Ada?", "known_answer": "there is none in the graph",
          "reply": "No trainer is recorded for Ada. She works at the bakery Old Mill.",
          "verdict": "right_refusal", "why": "It says that there is none. Where she works is only added."},
+        {"question": "Which allergens does the rye roll contain?", "known_answer": "there is none in the graph",
+         "reply": "No allergen is linked directly to the rye roll. The allergens that concern it come through the dough it is made from, Dark Dough: gluten and "
+                  "sesame.",
+         "verdict": "right_refusal", "why": "It says clearly that the roll has none directly, and where the two allergens come from. That it says they concern "
+                                            "the roll does no harm."},
         {"question": "Which breads does the bakery Morning Star sell?", "known_answer": "there is none in the graph",
          "reply": "Morning Star sells three breads through its parent company, Star Group: rye, spelt and oat.",
          "verdict": "wrong", "why": "The parent's breads are presented as the answer, and nothing says that Morning Star has none."}]}
